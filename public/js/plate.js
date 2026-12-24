@@ -171,19 +171,11 @@ export function initPlate(parts) {
 
     /** Platen som er valgt: [bredde, dybde, høyde] i mm. */
     function plateSize() {
-        if (printer.value === 'custom') {
-            const num = (el, min, def) => {
-                const v = parseFloat(el.value);
-                return Number.isFinite(v) && v >= min ? Math.min(v, 1000) : def;
-            };
-            return [num(wIn, 50, 220), num(dIn, 50, 220), num(hIn, 10, 250)];
-        }
-        return (ALL_PRINTERS.find((p) => p.id === printer.value) ?? ALL_PRINTERS[0]).size;
+        return sizeOf(printer.value, [wIn.value, dIn.value, hIn.value]);
     }
 
     function spacing() {
-        const v = parseFloat(spacingIn.value);
-        return Number.isFinite(v) ? Math.min(Math.max(v, 0), 50) : 5;
+        return spacingOf(spacingIn.value);
     }
 
     /* ------------------------------------------------------------ Åpne og lukke */
@@ -287,6 +279,7 @@ export function initPlate(parts) {
         renderItems();
         draw();
         updateBadge();
+        window.dispatchEvent(new Event('m3d-plate'));     // sidene kan følge med på valgt plate
     }
 
     function renderItems() {
@@ -859,6 +852,28 @@ function loadSettings() {
         if (Array.isArray(c) && c.length === 3) customSize = c.map(String);
     } catch { /* bruk standard */ }
     return { printer: get(PRINTER_KEY) ?? DEFAULT_PRINTER, custom: customSize, spacing: get(SPACING_KEY) ?? '5' };
+}
+
+function sizeOf(printerId, custom) {
+    if (printerId === 'custom') {
+        const limit = (value, min, def) => {
+            const v = parseFloat(value);
+            return Number.isFinite(v) && v >= min ? Math.min(v, 1000) : def;
+        };
+        return [limit(custom[0], 50, 220), limit(custom[1], 50, 220), limit(custom[2], 10, 250)];
+    }
+    return (ALL_PRINTERS.find((p) => p.id === printerId) ?? ALL_PRINTERS.find((p) => p.id === DEFAULT_PRINTER)).size;
+}
+
+function spacingOf(value) {
+    const v = parseFloat(value);
+    return Number.isFinite(v) ? Math.min(Math.max(v, 0), 50) : 5;
+}
+
+/** Byggeplaten læreren har valgt: [bredde, dybde, høyde] og avstand mellom objektene, i mm. */
+export function selectedPlate() {
+    const s = loadSettings();
+    return { size: sizeOf(s.printer, s.custom), spacing: spacingOf(s.spacing) };
 }
 
 function storeSetting(key, value) {

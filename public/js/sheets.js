@@ -42,6 +42,11 @@ const ICONS = {
         + ' font-weight="700" fill="currentColor">PDF</text></svg>',
 };
 
+/** Frigjør et pdf.js-dokument (nyere pdf.js har ikke destroy() på selve dokumentet). */
+function closeDoc(doc) {
+    doc?.loadingTask?.destroy();
+}
+
 export function initSheets({ threeD = {}, docs = [], stl = () => [] }) {
     // 3MF-knappen: STL-filene på siden kan legges på byggeplaten.
     initPlate(stl);
@@ -203,14 +208,14 @@ export function initSheets({ threeD = {}, docs = [], stl = () => [] }) {
             if (cur.key === key && (cur.doc || cur.error)) return;
             try {
                 const got = await fetchPdf(req, false);
-                if (seq !== state.seq) { got.doc.destroy(); return; }
-                cur.doc?.destroy();
-                cur.fasit?.doc.destroy();
+                if (seq !== state.seq) { closeDoc(got.doc); return; }
+                closeDoc(cur.doc);
+                closeDoc(cur.fasit?.doc);
                 Object.assign(cur, { key, doc: got.doc, bytes: got.bytes, titles: got.titles, answers: got.answers, fasit: null, error: null });
             } catch (err) {
                 if (seq !== state.seq) return;
-                cur.doc?.destroy();
-                cur.fasit?.doc.destroy();
+                closeDoc(cur.doc);
+                closeDoc(cur.fasit?.doc);
                 Object.assign(cur, { key, doc: null, bytes: null, titles: [], answers: [], fasit: null, error: err.message || 'Arket kunne ikke lages.' });
             }
         }));
@@ -225,7 +230,7 @@ export function initSheets({ threeD = {}, docs = [], stl = () => [] }) {
             if (!cur.doc || !cur.answers.length || cur.fasit) return;
             try {
                 const got = await fetchPdf(d.request(), true);
-                if (seq !== state.seq) { got.doc.destroy(); return; }
+                if (seq !== state.seq) { closeDoc(got.doc); return; }
                 cur.fasit = { doc: got.doc, bytes: got.bytes };
             } catch {
                 /* fasiten mangler; oppgaven vises fortsatt */

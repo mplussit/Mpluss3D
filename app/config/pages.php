@@ -131,5 +131,19 @@ return [
             'template'    => 'marble.php',
             'script'      => 'js/pages/marble.js',
         ],
+        'regnenokkel' => [
+            // Vises bare på test til målene er prøvd på utskrevne ark fra M+.
+            'draft'       => true,
+            'model'       => 'wrapkey',
+            'title'       => 'Regnenøkkel',
+            'h1'          => 'Regnenøkkel',
+            'group'       => 'konkreter',
+            'themes'      => ['tall'],
+            'description' => 'Lag en regnenøkkel til 3D-printeren, med hakk til snor. Elevene legger snoren mellom uttrykk med samme verdi '
+                . 'og kontrollerer svarene på baksiden. Oppgavene skriver du ut fra siden Regnenøkkel i M+.',
+            'preview'     => 'assets/previews/regnenokkel.jpg',
+            'template'    => 'wrapkey.php',
+            'script'      => 'js/pages/wrapkey.js',
+        ],
     ],
 ];

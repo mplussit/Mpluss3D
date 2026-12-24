@@ -16,6 +16,7 @@ Modellene i dag:
 | **Romfigurer** (`?side=romfigurer`) | `solids` | én figur (massiv eller hul) | utbrettingsfigur i 1:1 med limfliker, og oppgaver på tre nivåer med fasit (5 sider) |
 | **Regn med Lego** (`?side=regnmedlego`) | `lego` | én fil per ramme + ZIP | oversikt over rammene og regnestykket, og papiretiketter i faktisk størrelse |
 | **Kulespill** (`?side=kulespill`) | `marble` | fem deler (faste filer) | hullark i 1:1 under spillet, verdiark, oppgaver og fasit |
+| **Regnenøkkel** (`?side=regnenokkel`) | `wrapkey` | én nøkkel | veiledning og teststrimmel i 1:1 (1 side) |
 
 STL og PDF bygges fra **samme validerte parametersett**. Kulespillet er unntaket: delene er faste STL-filer tegnet i SolidCraft, og det læreren lager, er arkene. Forhåndsvisningen i nettleseren viser **de genererte STL-filene**, så det som vises, er nøyaktig det som lastes ned.
 
@@ -38,14 +39,15 @@ STL og PDF bygges fra **samme validerte parametersett**. Kulespillet er unntaket
 13. [Romfigurer og utbrettingsmodeller](#romfigurer-og-utbrettingsmodeller)
 14. [Regn med Lego](#regn-med-lego)
 15. [Kulespill](#kulespill)
-16. [Modellbeskrivelse (JSON) for M+](#modellbeskrivelse-json-for-m)
-17. [API](#api)
-18. [Legge til nye modellparametere](#legge-til-nye-modellparametere)
-19. [Legge til en ny modellgenerator](#legge-til-en-ny-modellgenerator)
-20. [Tester](#tester)
-21. [Drift på server](#drift-på-server)
-22. [Kjente begrensninger](#kjente-begrensninger)
-23. [Beslutninger og avvik fra spesifikasjonen](#beslutninger-og-avvik-fra-spesifikasjonen)
+16. [Regnenøkkel](#regnenøkkel)
+17. [Modellbeskrivelse (JSON) for M+](#modellbeskrivelse-json-for-m)
+18. [API](#api)
+19. [Legge til nye modellparametere](#legge-til-nye-modellparametere)
+20. [Legge til en ny modellgenerator](#legge-til-en-ny-modellgenerator)
+21. [Tester](#tester)
+22. [Drift på server](#drift-på-server)
+23. [Kjente begrensninger](#kjente-begrensninger)
+24. [Beslutninger og avvik fra spesifikasjonen](#beslutninger-og-avvik-fra-spesifikasjonen)
 
 ---
 
@@ -873,6 +875,25 @@ I **3D-visningen** er de fem delene satt sammen og står i riktig helling. Hulla
 
 API: `POST api.php?action=describe&model=marble` og `POST api.php?action=pdf&model=marble` med valgene som JSON (GET med de samme nøklene virker også).
 
+## Regnenøkkel
+
+En plate med ti hakk på hver langside. Oppgavene lages ikke her: de skrives ut fra M+ (S389 og S389C). Siden er utkast (`draft`) til målene er prøvd på utskrevne ark.
+
+* **Mål:** `app/config/models/wrap_key.php`. De er regnet ut fra M+-koden. Ikke endre dem uten å måle arkene på nytt.
+* **Form:** `WrapKeyShape` regner ut omrisset. `models/wrapkey/key.scad` gjør det om til en plate med 0,4 mm fas og to hull.
+* **Koordinater:** x = 0 er brettekanten, og håndtaket ligger mot +x. Forsiden er +z. Snorhullet ligger på −y. Modellen må ikke speilvendes.
+* **Brettelinjen ligger midt på tykkelsen T.** Derfor står hakk n på `F − T/2 + (n − 1) · P`, mens uttrykket på papiret står på `F + (n − 1) · P`.
+* **Avstand fra første til siste uttrykk** skalerer F, P, strikksporet og starten på håndtaket. Hakkdybden og bredden på bladet endres ikke.
+* **Antall** begrenses av byggeplaten som er valgt i 3MF-dialogen (`selectedPlate()` og `arrange()` i `plate.js`).
+* **Fingerhullet i kort håndtak** har midten 16 mm inn, som bestilt. Da er det 6 mm gods ytterst, ikke 8 mm som bestillingen også ber om. De to kravene kan ikke oppfylles samtidig.
+* **Papirstrimmel og snor** i 3D-visningen er bare illustrasjon og er aldri med i filene.
+
+Prøves for hånd før siden publiseres:
+
+- [ ] Skriv ut ett ark fra S389 og ett fra S389C i 100 %. Mål fra første til siste uttrykk (forventet 111,6 og 110,6 mm). Er et av dem utenfor 110–112 mm, må F og P justeres.
+- [ ] Print standardnøkkelen, monter begge strimlene og løs en hel nøkkel.
+- [ ] Sjekk at strikken holder papiret, at snoren ligger godt i hakkene, og at den følger strekene på baksiden.
+
 ## Modellbeskrivelse (JSON) for M+
 
 `DiceModel::describe()` gir en selvstendig beskrivelse av modellen. Den returneres fra `generate` og fra `api.php?action=describe&…`, og kan senere sendes til M+ for å lage tilpasset dekor:
@@ -897,7 +918,7 @@ API: `POST api.php?action=describe&model=marble` og `POST api.php?action=pdf&mod
 
 ## API
 
-Modellen velges med `model=` (`dice`, `fractions`, `base10`, `rods`, `solids`, `lego` eller `marble`, se `app/config/models.php`). Uten `model` brukes terningen, så alle eldre kall virker som før.
+Modellen velges med `model=` (`dice`, `fractions`, `base10`, `rods`, `solids`, `lego`, `marble` eller `wrapkey`, se `app/config/models.php`). Uten `model` brukes terningen, så alle eldre kall virker som før.
 
 | Metode og URL | Beskrivelse |
 |---|---|
@@ -980,7 +1001,7 @@ php tests/run.php          # alle tester (ca. 40 s)
 php tests/run.php brøk     # bare tester med «brøk» i navnet
 ```
 
-Testene dekker 172 tilfeller.
+Testene dekker 189 tilfeller.
 
 **Kulespill (12, i `tests/marble.php`):**
 

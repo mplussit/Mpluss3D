@@ -368,6 +368,17 @@ $shown = static fn(string $slug): bool => isset($site['pages'][$slug]);
             <li>Hullarket skal skrives ut i 100 %, ellers står ikke tallene midt i hullene.</li></ul>
     </article>
 <?php endif; ?>
+
+<?php if ($shown('regnenokkel')): ?>
+    <article id="regnenokkel" class="model">
+        <h3>Regnenøkkel</h3>
+        <p>En nøkkel med ti hakk på hver side. Elevene legger en snor mellom uttrykk med samme verdi, og ser på baksiden om
+            svarene er riktige. Velg hakk, håndtak, tykkelse og snor. PDF-en har veiledning og en teststrimmel.</p>
+        <ul><li>Oppgavene skriver du ut fra siden Regnenøkkel i M+, i 100 % (faktisk størrelse).</li>
+            <li>Får nøkkelen ikke plass på byggeplaten, velger du kort håndtak. Ikke forminsk den i sliceren, for da passer den ikke til arkene.</li>
+            <li>Krymper skriveren arket, kan du skrive inn din egen avstand under <em>Avansert</em>.</li></ul>
+    </article>
+<?php endif; ?>
 </section>
 
 <!-- ------------------------------------------------------------------ Ord -->

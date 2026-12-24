@@ -541,8 +541,8 @@ echo "\nModellregister og API\n";
 
 $registry = new ModelRegistry(__DIR__ . '/../app/config');
 
-test('registeret har terning, brøksirkler, base 10, tallstaver, romfigurer, Regn med Lego og kulespill', function () use ($registry) {
-    eq(['dice', 'fractions', 'base10', 'rods', 'solids', 'lego', 'marble'], $registry->keys());
+test('registeret har terning, brøksirkler, base 10, tallstaver, romfigurer, Regn med Lego, kulespill og regnenøkkel', function () use ($registry) {
+    eq(['dice', 'fractions', 'base10', 'rods', 'solids', 'lego', 'marble', 'wrapkey'], $registry->keys());
     ok($registry->get('lego') instanceof LegoModel);
     ok($registry->get('solids') instanceof SolidModel);
     ok($registry->get('marble') instanceof MarbleModel);
@@ -1871,6 +1871,7 @@ test('fasit: alle svarfelt får et svar (tallstaver og brøksirkler)', function 
 
 require __DIR__ . '/lego.php';
 require __DIR__ . '/marble.php';
+require __DIR__ . '/wrapkey.php';
 
 // Rydd opp
 $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($tmp, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);

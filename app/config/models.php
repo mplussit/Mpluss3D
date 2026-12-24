@@ -17,4 +17,5 @@ return [
     'solids'    => SolidModel::class,
     'lego'      => LegoModel::class,
     'marble'    => MarbleModel::class,
+    'wrapkey'   => WrapKeyModel::class,
 ];

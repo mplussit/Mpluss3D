@@ -673,6 +673,8 @@ p { margin: 0; }
 .props dd .muted { font-size: 13px; font-weight: 500; font-family: var(--font-body); }
 #props-note { margin-top: 10px; }
 .props-more { margin-top: 12px; }
+#controls .props-more summary::before { content: '▸'; margin-right: 8px; }
+#controls .props-more[open] summary::before { content: '▾'; }
 .props-more summary { cursor: pointer; font-weight: 600; min-height: var(--tap); display: flex; align-items: center; }
 .props-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .props-table th, .props-table td { text-align: left; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line-soft); vertical-align: top; }

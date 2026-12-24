@@ -10,6 +10,7 @@
  *   index.php?side=romfigurer   romfigurer og utbrettingsmodeller
  *   index.php?side=regnmedlego  Regn med Lego (rammer til LEGO-klosser)
  *   index.php?side=kulespill    Kulespill med ark (hullark, verdiark, oppgaver)
+ *   index.php?side=regnenokkel  Regnenøkkel (nøkkel med hakk til snor)
  *
  * Sidene er definert i app/config/pages.php. Bare sider som står der,
  * kan vises (side-parameteren brukes aldri som filsti). Utkast ('draft') vises
@@ -18,7 +19,7 @@
 declare(strict_types=1);
 
 header('X-Content-Type-Options: nosniff');
-$v = '23';   // øk for å tvinge ny CSS/JS i nettleseren
+$v = '24';   // øk for å tvinge ny CSS/JS i nettleseren
 
 $site = require __DIR__ . '/../app/config/pages.php';
 $site = published_pages($site);
