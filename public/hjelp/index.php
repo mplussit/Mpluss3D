@@ -363,6 +363,7 @@ $shown = static fn(string $slug): bool => isset($site['pages'][$slug]);
                 Sidedelene og pinnen får plass sammen på én plate. Delene ligger riktig vei for utskrift.</li>
             <li>Skyv festene på hoveddelen ned i hakkene på sidedelene, og skyv pinnen ned i hakket foran. Hakkene er skrå, så
                 delene passer selv om printere skriver ut litt ulikt. Legg arket i papirbrettet, og skyv det inn under spillet.</li>
+            <li>Skal du bytte ark, dytter du det ut nedenfra gjennom det avlange hullet i papirbrettet.</li>
             <li>Bøy pinnen bakover og slipp for å skyte ut kula.</li>
             <li>Hullarket skal skrives ut i 100 %, ellers står ikke tallene midt i hullene.</li></ul>
     </article>

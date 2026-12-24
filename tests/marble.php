@@ -373,5 +373,25 @@ test('kulespill: STL-filene og forhåndsbildet finnes, og ingen OpenSCAD-deler',
         }
         near(0.0, $z, 0.001, "{$f['filename']}: ligger på byggeplaten");
     }
+    // Det avlange hullet (til å dytte arket ut nedenfra) er bare i papirbrettet, ikke i hoveddelene.
+    $covered = function (array $f, float $px, float $py): bool {
+        $bin = file_get_contents(__DIR__ . '/../public/' . $f['path']);
+        for ($i = 0, $n = unpack('V', substr($bin, 80, 4))[1]; $i < $n; $i++) {
+            $v = unpack('g9', substr($bin, 84 + 50 * $i + 12, 36));
+            $s = [];
+            foreach ([[1, 4], [4, 7], [7, 1]] as [$a, $b]) {
+                $s[] = ($v[$b] - $v[$a]) * ($py - $v[$a + 1]) - ($v[$b + 1] - $v[$a + 1]) * ($px - $v[$a]);
+            }
+            if ((min($s) > 0 || max($s) < 0)) {
+                return true;
+            }
+        }
+        return false;
+    };
+    ok(!$covered($mdef['files']['parts']['tray'], 0.13, 55.07), 'papirbrettet mangler hullet');
+    foreach ($mdef['layouts'] as $key => $layout) {
+        ok($covered($layout['file'], 0.13, 55.07), "hoveddel $key har hull i gulvet øverst");
+        ok(!$covered($layout['file'], $layout['holes'][0][0] + 0.13, $layout['holes'][0][1] + 0.07), "hoveddel $key: lommene er åpne");
+    }
     eq([], $marble->parts($mp()));
 });

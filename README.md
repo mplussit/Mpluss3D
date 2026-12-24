@@ -837,7 +837,7 @@ Tre kulespill, A, B og C, tegnet i SolidCraft (`kulespill_v5.sc`, `kulespill_v5_
 | Hoveddel B | `hoveddel-b.stl` | Samme mål. 6 hull, 12 pinner |
 | Hoveddel C | `hoveddel-c.stl` | Samme mål. 8 hull, 6 pinner |
 | Høyre og venstre sidedel | `sidedel-hoyre.stl`, `sidedel-venstre.stl` | 56 × 164 × 12,5 mm. Holder spillet i 10,9° helling, med hylle og stopper til papirbrettet |
-| Papirbrett | `papirbrett.stl` | 160 × 238,5 × 2 mm, lomme på 155 × 233,5 × 1 mm til arket |
+| Papirbrett | `papirbrett.stl` | 160 × 238,5 × 2 mm, lomme på 155 × 233,5 × 1 mm til arket. Avlangt hull øverst for å dytte arket ut nedenfra (bare her, ikke i hoveddelen) |
 | Pinne | `pinne.stl` | 93 × 16 × 11 mm. Bøyes bakover og slippes for å skyte ut kula |
 
 * Filene er eksportert fra SolidCraft og er ikke parametriske i appen. De er snudd slik de skal skrives ut. `place` i `app/config/models/marble_game.php` setter dem på plass i 3D-visningen. Endres modellen, eksporteres STL-ene på nytt, og hullkoordinatene i samme fil oppdateres.
