@@ -11,6 +11,7 @@
  *   index.php?side=regnmedlego  Regn med Lego (rammer til LEGO-klosser)
  *   index.php?side=kulespill    Kulespill med ark (hullark, verdiark, oppgaver)
  *   index.php?side=regnenokkel  Regnenøkkel (nøkkel med hakk til snor)
+ *   index.php?side=snurrebass   Snurrebass (mangekant på en pinne, brukes som terning)
  *
  * Sidene er definert i app/config/pages.php. Bare sider som står der,
  * kan vises (side-parameteren brukes aldri som filsti). Utkast ('draft') vises

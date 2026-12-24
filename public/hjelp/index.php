@@ -379,6 +379,17 @@ $shown = static fn(string $slug): bool => isset($site['pages'][$slug]);
             <li>Krymper skriveren arket, kan du skrive inn din egen avstand under <em>Avansert</em>.</li></ul>
     </article>
 <?php endif; ?>
+
+<?php if ($shown('snurrebass')): ?>
+    <article id="snurrebass" class="model">
+        <h3>Snurrebass</h3>
+        <p>En flat mangekant på en pinne, som brukes som en terning. Verdien står i feltet med kanten ned mot bordet.
+            Velg størrelse, 3 til 12 kanter, og tall, bokstaver, symboler eller egne verdier. PDF-en har veiledning, papirskiver og oppgaver om sannsynlighet.</p>
+        <ul><li>To farger: Legg inn et filamentbytte i sliceren ved det første laget over platen. Høyden står på siden, under innstillingene.</li>
+            <li>Står samme verdi i flere felt, får den større sjanse. Slik kan du lage en urettferdig snurrebass.</li>
+            <li>Er pinnen for trang eller for løs, endrer du klaringen og skriver ut platen på nytt.</li></ul>
+    </article>
+<?php endif; ?>
 </section>
 
 <!-- ------------------------------------------------------------------ Ord -->

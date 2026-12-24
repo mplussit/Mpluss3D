@@ -18,4 +18,5 @@ return [
     'lego'      => LegoModel::class,
     'marble'    => MarbleModel::class,
     'wrapkey'   => WrapKeyModel::class,
+    'spinner'   => SpinnerModel::class,
 ];

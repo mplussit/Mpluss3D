@@ -17,6 +17,7 @@ Modellene i dag:
 | **Regn med Lego** (`?side=regnmedlego`) | `lego` | én fil per ramme + ZIP | oversikt over rammene og regnestykket, og papiretiketter i faktisk størrelse |
 | **Kulespill** (`?side=kulespill`) | `marble` | fem deler (faste filer) | hullark i 1:1 under spillet, verdiark, oppgaver og fasit |
 | **Regnenøkkel** (`?side=regnenokkel`) | `wrapkey` | én nøkkel | veiledning og teststrimmel i 1:1 (1 side) |
+| **Snurrebass** (`?side=snurrebass`) | `spinner` | plate og pinne | veiledning, papirskiver i 1:1 og oppgaver om sannsynlighet med fasit (3 sider) |
 
 STL og PDF bygges fra **samme validerte parametersett**. Kulespillet er unntaket: delene er faste STL-filer tegnet i SolidCraft, og det læreren lager, er arkene. Forhåndsvisningen i nettleseren viser **de genererte STL-filene**, så det som vises, er nøyaktig det som lastes ned.
 
@@ -40,14 +41,15 @@ STL og PDF bygges fra **samme validerte parametersett**. Kulespillet er unntaket
 14. [Regn med Lego](#regn-med-lego)
 15. [Kulespill](#kulespill)
 16. [Regnenøkkel](#regnenøkkel)
-17. [Modellbeskrivelse (JSON) for M+](#modellbeskrivelse-json-for-m)
-18. [API](#api)
-19. [Legge til nye modellparametere](#legge-til-nye-modellparametere)
-20. [Legge til en ny modellgenerator](#legge-til-en-ny-modellgenerator)
-21. [Tester](#tester)
-22. [Drift på server](#drift-på-server)
-23. [Kjente begrensninger](#kjente-begrensninger)
-24. [Beslutninger og avvik fra spesifikasjonen](#beslutninger-og-avvik-fra-spesifikasjonen)
+17. [Snurrebass](#snurrebass)
+18. [Modellbeskrivelse (JSON) for M+](#modellbeskrivelse-json-for-m)
+19. [API](#api)
+20. [Legge til nye modellparametere](#legge-til-nye-modellparametere)
+21. [Legge til en ny modellgenerator](#legge-til-en-ny-modellgenerator)
+22. [Tester](#tester)
+23. [Drift på server](#drift-på-server)
+24. [Kjente begrensninger](#kjente-begrensninger)
+25. [Beslutninger og avvik fra spesifikasjonen](#beslutninger-og-avvik-fra-spesifikasjonen)
 
 ---
 
@@ -894,6 +896,23 @@ Prøves for hånd før siden publiseres:
 - [ ] Print standardnøkkelen, monter begge strimlene og løs en hel nøkkel.
 - [ ] Sjekk at strikken holder papiret, at snoren ligger godt i hakkene, og at den følger strekene på baksiden.
 
+## Snurrebass
+
+En flat mangekant med 3 til 12 kanter på en sekskantet pinne, brukt som terning. Verdien står i feltet med kanten ned mot bordet. Siden er utkast (`draft`) til pinnen og hullet er prøvd på en printer.
+
+* **Mål:** `app/config/models/spinner_top.php`. Størrelsen er diameteren på sirkelen gjennom hjørnene, før de rundes av.
+* **Koordinater:** Midten er i origo. Felt 1 har kanten mot −y, og feltene går med klokka. Symbolene står med foten mot kanten.
+* **To farger:** Symboler og streker er opphøyde og er det eneste over `color_change` (platetykkelsen). Ett filamentbytte der er nok. Pinnen er aldri høyere enn platen, så den blir ensfarget. 3MF-filen inneholder ikke selve byttet; det legges inn i sliceren.
+* **Verdier:** `content` er `numbers`, `letters`, `symbols` eller `custom`. Egne verdier sendes i `values` (liste, eller tekst delt med `|` i spørrestrengen), høyst fire tegn per felt. Formene (★ ● ▲ …) tegnes i `SpinnerShapes`, ikke med en font.
+* **Størrelsen på symbolene** regnes ut i `SpinnerModel::sectors()`. Blir de lavere enn 3,5 mm, avvises valget.
+* **Pinnen** skrives ut liggende, så lagene går på langs. Den har lik spiss i begge ender.
+
+Prøves for hånd før siden publiseres:
+
+- [ ] Skriv ut standardmodellen. Sitter pinnen fast med 0,1 mm klaring? Prøv også 2 mm pinne.
+- [ ] Legg inn filamentbytte ved første lag over 3 mm, og se at bare symboler og streker skifter farge.
+- [ ] Snurr med 3, 6 og 12 kanter. Legger den seg tydelig på én kant?
+
 ## Modellbeskrivelse (JSON) for M+
 
 `DiceModel::describe()` gir en selvstendig beskrivelse av modellen. Den returneres fra `generate` og fra `api.php?action=describe&…`, og kan senere sendes til M+ for å lage tilpasset dekor:
@@ -918,7 +937,7 @@ Prøves for hånd før siden publiseres:
 
 ## API
 
-Modellen velges med `model=` (`dice`, `fractions`, `base10`, `rods`, `solids`, `lego`, `marble` eller `wrapkey`, se `app/config/models.php`). Uten `model` brukes terningen, så alle eldre kall virker som før.
+Modellen velges med `model=` (`dice`, `fractions`, `base10`, `rods`, `solids`, `lego`, `marble`, `wrapkey` eller `spinner`, se `app/config/models.php`). Uten `model` brukes terningen, så alle eldre kall virker som før.
 
 | Metode og URL | Beskrivelse |
 |---|---|

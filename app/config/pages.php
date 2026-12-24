@@ -145,5 +145,19 @@ return [
             'template'    => 'wrapkey.php',
             'script'      => 'js/pages/wrapkey.js',
         ],
+        'snurrebass' => [
+            // Vises bare på test til pinnen og hullet er prøvd på en printer.
+            'draft'       => true,
+            'model'       => 'spinner',
+            'title'       => 'Snurrebass',
+            'h1'          => 'Lag din egen snurrebass',
+            'group'       => 'konkreter',
+            'themes'      => ['sannsynlighet', 'tall'],
+            'description' => 'En flat mangekant på en pinne, som brukes som en terning. Velg størrelse, 3 til 12 kanter, og tall, bokstaver eller '
+                . 'symboler i feltene. Med ett filamentbytte får symbolene en egen farge. PDF-en har veiledning, papirskiver og oppgaver om sannsynlighet.',
+            'preview'     => 'assets/previews/snurrebass.jpg',
+            'template'    => 'spinner.php',
+            'script'      => 'js/pages/spinner.js',
+        ],
     ],
 ];

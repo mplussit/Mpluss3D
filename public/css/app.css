@@ -1251,3 +1251,18 @@ p { margin: 0; }
 
 /* Knapper som skjules med hidden (f.eks. «Slett» og «Tøm byggeplaten» når det er tomt). */
 .btn[hidden] { display: none; }
+
+/* ------------------------------------------------------------ Snurrebass */
+.spinner-controls { align-items: center; }
+.spinner-result { font: 700 18px var(--font-display); }
+.spinner-values { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; font-variant-emoji: text; }
+.spinner-values + .field-help { margin-top: 10px; }
+.spinner-values .text-input { margin-top: 0; padding: 0 4px; text-align: center; min-width: 0; }
+.spinner-values .text-input.current { border-color: var(--ink); }
+.spinner-shapes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 6px; }
+.spinner-shapes button {
+    display: grid; place-items: center; min-height: var(--tap);
+    background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-ctl); color: var(--ink); cursor: pointer;
+}
+.spinner-shapes button:hover { border-color: var(--ink); }
+.spinner-shapes button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
