@@ -4,7 +4,7 @@
         <nav id="sheet-tabs" class="sheet-tabs"></nav>
         <div class="viewer-surface marble-views" id="marble-views" data-show="3d">
             <div class="marble-3d">
-                <div id="viewer" class="viewer" tabindex="0" aria-label="3D-modell av kulespillet med bunnen og hullarket. Dra for å rotere, rull eller knip for å zoome."></div>
+                <div id="viewer" class="viewer" tabindex="0" aria-label="3D-modell av kulespillet med sidedeler, papirbrett, pinne og hullark. Dra for å rotere, rull eller knip for å zoome."></div>
                 <div class="view-buttons" role="group" aria-label="Velg retning">
                     <button type="button" data-view="iso" aria-pressed="true" title="Tilbakestill visningen">Standard</button>
                     <button type="button" data-view="top" aria-pressed="false">Ovenfra</button>

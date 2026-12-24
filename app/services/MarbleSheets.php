@@ -17,7 +17,7 @@ declare(strict_types=1);
  *       elementer i et eget koordinatsystem: (x, y) → (a·x + c·y + e, b·x + d·y + f),
  *       som SVG-attributtet transform="matrix(a b c d e f)"
  *
- * Alle sidene er liggende A4. Hullarket (160 × 250 mm) er for høyt til å stå
+ * Alle sidene er liggende A4. Hullarket (154 × 232,5 mm) er for høyt til å stå
  * rett på en liggende side, så selve arket ligger i en gruppe som er dreid 90°
  * (toppen mot venstre). Inne i gruppen er koordinatene de samme som før
  * (toSheet(), SHEET_X og SHEET_Y), så 3D-visningen kan bruke dem direkte.
@@ -37,15 +37,15 @@ final class MarbleSheets
     public const PAGE_W = 210.0;
     public const PAGE_H = 297.0;
     /**
-     * Arkets øvre venstre hjørne (160 × 250 mm) i hullarkets egne koordinater,
+     * Arkets øvre venstre hjørne (154 × 232,5 mm) i hullarkets egne koordinater,
      * som er en stående A4 med arket midt på. På den liggende siden dreies dette
      * 90° (se sheetMatrix()).
      */
-    public const SHEET_X = 25.0;
-    public const SHEET_Y = 23.5;
+    public const SHEET_X = 28.0;
+    public const SHEET_Y = 32.25;
     /** Der arket havner på den liggende siden: øvre venstre hjørne av det dreide arket. */
-    public const SHEET_LX = 23.5;
-    public const SHEET_LY = 27.0;
+    public const SHEET_LX = 32.25;
+    public const SHEET_LY = 30.0;
 
     private const M = 18.0;                 // marg på oppgavesidene
     private const BOTTOM = 276.0;           // innhold slutter over bunnteksten
@@ -346,11 +346,11 @@ final class MarbleSheets
      */
     public function sheetMatrix(): array
     {
-        $W = $this->def['board']['width'];
+        $W = $this->def['sheet']['width'];
         return [0.0, -1.0, 1.0, 0.0, self::SHEET_LX - self::SHEET_Y, self::SHEET_LY + $W + self::SHEET_X];
     }
 
-    /** Arket som legges under spillet: 160 × 250 mm med innholdet over hullene, dreid 90° på en liggende side. */
+    /** Arket som legges på papirbrettet: 154 × 232,5 mm med rund topp, med innholdet over hullene, dreid 90° på en liggende side. */
     private function holeSheet(array $v, ?int $num): void
     {
         $this->orient(true);
@@ -358,33 +358,31 @@ final class MarbleSheets
         $items = [];
         $x0 = self::SHEET_X;
         $y0 = self::SHEET_Y;
-        $W = $this->def['board']['width'];
-        $L = $this->def['board']['length'];
+        $W = $this->def['sheet']['width'];
+        $L = $this->def['sheet']['length'];
         $board = $this->p['layout'];
         $title = "Kulespill $board · Hullark" . ($num ? " · Sett $num" : ($this->p['variants'] > 1 ? ' · alle sett' : ''));
         // Topptekst på den liggende siden (ikke dreid).
         $lx = self::SHEET_LX;
         array_push($page, ...$this->badge($lx, 5.0, 9.0));
         $page[] = $this->text($lx + 12, 13.5, $title, 3.9, true, self::INK);
-        $page[] = $this->text($lx + $L, 13.5, 'Skriv ut i 100 % (faktisk størrelse) · klipp langs hjørnemerkene: 160 × 250 mm', 2.6, false, self::INK2, 'R');
+        $page[] = $this->text($lx + $L, 13.5, 'Skriv ut i 100 % (faktisk størrelse) · klipp langs streken: 154 × 232,5 mm, rund topp', 2.6, false, self::INK2, 'R');
         $page[] = $this->text($lx + $L, 18.0, 'Toppen av spillet er mot venstre', 2.6, false, self::INK2, 'R');
 
-        // Skjærelinje (svak) og hjørnemerker.
-        $items[] = ['k' => 'rect', 'x' => $x0, 'y' => $y0, 'w' => $W, 'h' => $L, 's' => self::RULE, 'lw' => 0.2, 'd' => [1.5, 1.5]];
-        foreach ([[$x0, $y0, -1, -1], [$x0 + $W, $y0, 1, -1], [$x0, $y0 + $L, -1, 1], [$x0 + $W, $y0 + $L, 1, 1]] as [$cx, $cy, $sx, $sy]) {
+        // Skjærelinje: rette sider og rund topp, som lomma i papirbrettet. Merker ved hjørnene nederst.
+        $r = $this->def['sheet']['arc_r'];
+        $ax = $x0 + $W / 2;
+        $ay = $y0 + $r;
+        $cut = [[$x0 + $W, $y0 + $L], [$x0, $y0 + $L]];
+        for ($i = 0; $i <= 48; $i++) {
+            $a = M_PI + M_PI * $i / 48;
+            $cut[] = [$ax + $r * cos($a), $ay + $r * sin($a)];
+        }
+        $items[] = ['k' => 'poly', 'p' => $cut, 's' => self::INK2, 'lw' => 0.2];
+        foreach ([[$x0, $y0 + $L, -1, 1], [$x0 + $W, $y0 + $L, 1, 1]] as [$cx, $cy, $sx, $sy]) {
             $items[] = ['k' => 'line', 'x1' => $cx + $sx * 2, 'y1' => $cy, 'x2' => $cx + $sx * 9, 'y2' => $cy, 's' => self::INK, 'lw' => 0.25];
             $items[] = ['k' => 'line', 'x1' => $cx, 'y1' => $cy + $sy * 2, 'x2' => $cx, 'y2' => $cy + $sy * 9, 's' => self::INK, 'lw' => 0.25];
         }
-
-        // Omrisset av spillets runde topp (orientering; ligger under spillet).
-        [$ax, $ay] = $this->toSheet(0, 0);
-        $r = $this->def['board']['arc_r'];
-        $arc = [];
-        for ($i = 0; $i <= 48; $i++) {
-            $a = M_PI + M_PI * $i / 48;
-            $arc[] = [$ax + $r * cos($a), $ay + $r * sin($a)];
-        }
-        $items[] = ['k' => 'poly', 'p' => $arc, 's' => self::RULE, 'lw' => 0.2, 'd' => [0.6, 1.2], 'open' => true];
         $items[] = $this->text($ax, $y0 + 9, 'TOPP', 2.6, true, self::RULE, 'C');
 
         $R = $this->def['hole_diameter'] / 2;
@@ -430,8 +428,8 @@ final class MarbleSheets
     public function toSheet(float $x, float $y): array
     {
         return [
-            self::SHEET_X + $x + $this->def['board']['width'] / 2,
-            self::SHEET_Y + $this->def['board']['top_y'] - $y,
+            self::SHEET_X + $x + $this->def['sheet']['width'] / 2,
+            self::SHEET_Y + $this->def['sheet']['top_y'] - $y,
         ];
     }
 
@@ -582,10 +580,10 @@ final class MarbleSheets
     private function taskLead(): string
     {
         return match ($this->p['content']) {
-            'numbers'     => 'Legg hullarket i bunnen og sett kulespillet oppå. Tallet i hullet er poengene kula gir.',
-            'expressions' => 'Legg hullarket i bunnen og sett kulespillet oppå. Regn ut stykket i hullet kula havner i. Svaret er poengene.',
-            'letters'     => 'Legg hullarket i bunnen og sett kulespillet oppå. Finn verdien til bokstaven på verdiarket.',
-            default       => 'Legg hullarket i bunnen og sett kulespillet oppå. Finn verdien til symbolet på verdiarket.',
+            'numbers'     => 'Legg hullarket i papirbrettet og skyv det inn under kulespillet. Tallet i hullet er poengene kula gir.',
+            'expressions' => 'Legg hullarket i papirbrettet og skyv det inn under kulespillet. Regn ut stykket i hullet kula havner i. Svaret er poengene.',
+            'letters'     => 'Legg hullarket i papirbrettet og skyv det inn under kulespillet. Finn verdien til bokstaven på verdiarket.',
+            default       => 'Legg hullarket i papirbrettet og skyv det inn under kulespillet. Finn verdien til symbolet på verdiarket.',
         };
     }
 

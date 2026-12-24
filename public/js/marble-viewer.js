@@ -1,11 +1,13 @@
 /**
- * 3D-visning av kulespillet: bunnen, hullarket og spillet oppå.
+ * 3D-visning av kulespillet, satt sammen av de fem delene: hoveddel, to
+ * sidedeler, papirbrett og pinne, med hullarket på papirbrettet.
  *
- * Spillet og bunnen er de faste STL-filene (tegnet i SolidCraft). Spillbrettet
- * (A, B eller C) kan byttes med setBoard(). Arket er
- * hullarket fra serveren, tegnet som SVG og lagt som tekstur på en plate på
- * 160 × 250 mm i bunnens lomme, så innholdet syns gjennom hullene slik det
- * vil gjøre på det ferdige spillet.
+ * Delene er faste STL-filer (tegnet i SolidCraft), snudd slik de skrives ut.
+ * «place» i konfigurasjonen setter hver del på plass. Alt ligger i gruppen
+ * «game», som er vippet slik spillet står på bordet. Hoveddelen (A, B eller C)
+ * kan byttes med setBoard(). Arket er hullarket fra serveren, tegnet som SVG og
+ * lagt som tekstur, så innholdet syns gjennom hullene slik det vil gjøre på
+ * det ferdige spillet.
  */
 import * as THREE from 'three';
 import { ModelViewer } from './viewer.js';
@@ -19,30 +21,40 @@ const VIEWS = {
 
 const BOARD = 0xf36d21;
 const BASE = 0xcfc8bb;
-const FLOOR = 2.0;              // bunnens gulvtykkelse
+const PIN = 0x2e6db4;
 const PAPER = 0.1;              // arkets tykkelse
-const LIFT = 45;                // så høyt spillet løftes for å vise arket
+const LIFT = 150;               // så høyt spillet løftes for å vise arket
 const PX_PER_MM = 8;
 
 export class MarbleViewer extends ModelViewer {
-    constructor(container) {
+    /** @param {object} schema  fra api.php?action=schema: files.parts, sheet og stand */
+    constructor(container, schema) {
         super(container, VIEWS);
         this.fitFactor = 1.05;
+        this.parts = schema.files.parts;
         this.board = null;
-        this.base = null;
+        this.pin = null;
         this.lift = 0;
         this.liftTarget = 0;
         this.sheetKey = '';
         this.boardUrl = '';
         this.geometries = new Map();     // url → Promise<BufferGeometry>
-        this.boardMat = new THREE.MeshStandardMaterial({ color: BOARD, roughness: 0.55, metalness: 0, flatShading: true });
-        this.baseMat = new THREE.MeshStandardMaterial({ color: BASE, roughness: 0.7, metalness: 0, flatShading: true });
+        const material = (color, roughness) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0, flatShading: true });
+        this.boardMat = material(BOARD, 0.55);
+        this.baseMat = material(BASE, 0.7);
+        this.pinMat = material(PIN, 0.55);
         this.sheetMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
-        this.sheet = new THREE.Mesh(new THREE.PlaneGeometry(160, 250), this.sheetMat);
-        this.sheet.position.set(0, -45, FLOOR + PAPER / 2);
+
+        this.game = new THREE.Group();
+        this.game.rotation.x = THREE.MathUtils.degToRad(schema.stand.angle);
+        this.game.position.z = schema.stand.lift;
+        this.scene.add(this.game);
+
+        this.sheet = new THREE.Mesh(sheetGeometry(schema.sheet), this.sheetMat);
+        this.sheet.position.z = schema.sheet.z + PAPER;
         this.sheet.receiveShadow = true;
-        this.scene.add(this.sheet);
-        this.setFocus(new THREE.Vector3(0, -45, 8), 140, false, { fade: [220, 520], min: 120, max: 1400, shadow: 180 });
+        this.game.add(this.sheet);
+        this.setFocus(new THREE.Vector3(0, -45, 35), 150, false, { fade: [220, 520], min: 120, max: 1400, shadow: 180 });
         this.setView('iso', false);
     }
 
@@ -58,23 +70,32 @@ export class MarbleViewer extends ModelViewer {
         return this.geometries.get(url);
     }
 
-    /** Laster STL-filene til spillet og bunnen. */
-    async load(boardUrl, baseUrl) {
+    /** Laster alle delene. Hoveddelen og pinnen løftes sammen. */
+    async load(boardUrl) {
         this.boardUrl = boardUrl;
-        const s = await this.geometry(baseUrl);
+        const keys = Object.keys(this.parts);
+        const loaded = await Promise.all(keys.map((k) => this.geometry(this.parts[k].path)));
         // Brettet kan ha blitt byttet mens filene ble hentet: bruk det siste.
-        const b = await this.geometry(this.boardUrl);
-        this.board = new THREE.Mesh(b, this.boardMat);
-        this.board.castShadow = true;
-        this.board.receiveShadow = true;
-        this.base = new THREE.Mesh(s, this.baseMat);
-        this.base.castShadow = true;
-        this.base.receiveShadow = true;
-        this.scene.add(this.base, this.board);
+        const board = await this.geometry(this.boardUrl);
+        const add = (geometry, material) => {
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            this.game.add(mesh);
+            return mesh;
+        };
+        keys.forEach((k, i) => {
+            const mesh = add(loaded[i], k === 'pin' ? this.pinMat : this.baseMat);
+            const m = new THREE.Matrix4().set(...this.parts[k].place, 0, 0, 0, 1);
+            m.decompose(mesh.position, mesh.quaternion, mesh.scale);
+            if (k === 'pin') this.pin = mesh;
+        });
+        this.pinZ = this.pin.position.z;
+        this.board = add(board, this.boardMat);
         this.placeBoard();
     }
 
-    /** Bytter spillbrett (A, B eller C). Bunnen og arket er de samme. */
+    /** Bytter spillbrett (A, B eller C). De andre delene er de samme. */
     async setBoard(url) {
         this.boardUrl = url;
         if (!this.board) return;            // load() bruker boardUrl når filene er hentet
@@ -115,13 +136,15 @@ export class MarbleViewer extends ModelViewer {
         }
     }
 
-    /** Løfter spillet over bunnen så arket syns (animert). */
+    /** Løfter hoveddelen fra sidedelene så arket syns (animert). */
     setLifted(on) {
         this.liftTarget = on ? LIFT : 0;
     }
 
     placeBoard() {
-        if (this.board) this.board.position.z = FLOOR + PAPER + this.lift;
+        if (!this.board) return;
+        this.board.position.z = this.lift;
+        this.pin.position.z = this.pinZ + this.lift;
     }
 
     tick() {
@@ -132,4 +155,21 @@ export class MarbleViewer extends ModelViewer {
         }
         super.tick();
     }
+}
+
+/** Arket med rund topp, i spillets koordinater. Teksturen dekker hele rektangelet rundt. */
+function sheetGeometry({ width, length, top_y: top, arc_r: r }) {
+    const w = width / 2;
+    const bottom = top - length;
+    const shape = new THREE.Shape();
+    shape.moveTo(-w, bottom);
+    shape.lineTo(w, bottom);
+    shape.absarc(0, top - r, r, 0, Math.PI, false);
+    shape.closePath();
+    const g = new THREE.ShapeGeometry(shape, 48);
+    const { position, uv } = g.attributes;
+    for (let i = 0; i < position.count; i++) {
+        uv.setXY(i, (position.getX(i) + w) / width, (position.getY(i) - bottom) / length);
+    }
+    return g;
 }

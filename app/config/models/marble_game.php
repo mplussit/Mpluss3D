@@ -1,24 +1,25 @@
 <?php
 /**
- * Kulespill: arkene som legges mellom bunnen og kulespillet.
+ * Kulespill: arkene som ligger på papirbrettet under kulespillet.
  *
- * Kulespillet og bunnen er tegnet i SolidCraft (kulespill.sc, kulespill_B.sc,
- * kulespill_C.sc og kulespill_bunn.sc) og ligger ferdig som STL i
- * public/assets/kulespill/. Det finnes tre spillbrett, A, B og C, med ulike
+ * Kulespillet har fem deler, tegnet i SolidCraft (kulespill_v5.sc,
+ * kulespill_v5_B.sc og kulespill_v5_C.sc): hoveddel, høyre og venstre sidedel,
+ * papirbrett og pinne. De ligger ferdig som STL i public/assets/kulespill/,
+ * snudd slik de skal skrives ut. Det finnes tre spillbrett, A, B og C, med ulike
  * lommer og pinner. Under hver lomme er det et gjennomgående hull på Ø20 mm,
  * så arket under syns gjennom hullene. Koordinatene under er hentet fra
  * modellene (mm, X mot høyre, Y mot toppen av spillet, origo i sentrum av
  * den runde toppen).
  *
- * Arket er 160 × 250 mm, nøyaktig spillets ytre mål, og ligger i en lomme
- * på 161 × 251 mm i bunnen. Det skrives ut på A4 med skjæremerker.
+ * Arket er 154 × 232,5 mm med rund topp, og ligger i lomma i papirbrettet
+ * (155 × 233,5 mm). Papirbrettet hviler på stopperne nederst på sidedelene.
  */
 
 declare(strict_types=1);
 
 return [
     'id'      => 'marble_game',
-    'version' => 1,
+    'version' => 2,
 
     // Spillet (fra SolidCraft-modellen).
     'board' => [
@@ -26,16 +27,24 @@ return [
         'length' => 250.0,          // Y: −170 … 80
         'top_y'  => 80.0,           // Y-verdien til toppen av arket
         'arc_r'  => 80.0,           // radius på den runde toppen, sentrum i origo
-        'height' => 18.0,
+        'height' => 15.0,
+    ],
+    // Arket i lomma på papirbrettet, i spillets koordinater når delene er satt sammen.
+    'sheet' => [
+        'width'  => 154.0,
+        'length' => 232.5,
+        'top_y'  => 75.8,
+        'arc_r'  => 77.0,           // rund topp, sentrum i (0, top_y − arc_r)
+        'z'      => -2.0,           // bunnen av lomma, under spillets underside
     ],
     'hole_diameter' => 20.0,
 
     // Tre spillbrett med ulik plassering og ulikt antall hull og pinner.
-    // Alle er laget fra samme SolidCraft-modell (kulespill.sc, kulespill_B.sc,
-    // kulespill_C.sc): lommene står i et rutenett med kolonner på x = −59,5,
+    // Alle er laget fra samme SolidCraft-modell (kulespill_v5.sc, kulespill_v5_B.sc,
+    // kulespill_v5_C.sc): lommene står i et rutenett med kolonner på x = −59,5,
     // −9,5 og 40,5 og rader på y = 12,5, −37,5, −87,5 og −137,5. Hullene står
     // i lesefølge på arket: rad for rad ovenfra, venstre mot høyre.
-    // Brettene bruker samme bunn og samme ark (160 × 250 mm).
+    // Brettene bruker de samme sidedelene, papirbrettet og pinnen.
     'layouts' => [
         'A' => [
             'pins'  => 8,
@@ -45,7 +54,7 @@ return [
                 [-59.5, -87.5], [-9.5, -87.5], [40.5, -87.5],
                 [-59.5, -137.5], [-9.5, -137.5], [40.5, -137.5],
             ],
-            'file'  => ['path' => 'assets/kulespill/kulespill.stl', 'filename' => 'kulespill-a.stl'],
+            'file'  => ['path' => 'assets/kulespill/hoveddel-a.stl', 'filename' => 'kulespill-a-hoveddel.stl'],
         ],
         'B' => [
             'pins'  => 12,
@@ -55,7 +64,7 @@ return [
                 [-9.5, -87.5],
                 [-59.5, -137.5], [40.5, -137.5],
             ],
-            'file'  => ['path' => 'assets/kulespill/kulespill-b.stl', 'filename' => 'kulespill-b.stl'],
+            'file'  => ['path' => 'assets/kulespill/hoveddel-b.stl', 'filename' => 'kulespill-b-hoveddel.stl'],
         ],
         'C' => [
             'pins'  => 6,
@@ -64,17 +73,33 @@ return [
                 [-59.5, -87.5], [40.5, -87.5],
                 [-59.5, -137.5], [-9.5, -137.5], [40.5, -137.5],
             ],
-            'file'  => ['path' => 'assets/kulespill/kulespill-c.stl', 'filename' => 'kulespill-c.stl'],
+            'file'  => ['path' => 'assets/kulespill/hoveddel-c.stl', 'filename' => 'kulespill-c-hoveddel.stl'],
         ],
     ],
     // Innholdet holdes innenfor denne diameteren, så det syns gjennom kula.
     'content_diameter' => 17.0,
 
     'files' => [
-        'board' => ['label' => 'Kulespill', 'size' => '160 × 250 × 18 mm'],
-        'base'  => ['path' => 'assets/kulespill/kulespill-bunn.stl', 'filename' => 'kulespill-bunn.stl',
-            'label' => 'Bunn med arklomme', 'size' => '166 × 256 × 5 mm'],
+        'board' => ['label' => 'Hoveddel', 'size' => '170 × 255 × 15 mm'],
+        // Delene som er like for A, B og C. 'place' setter delen fra utskriftsretningen
+        // på plass i spillet (3 × 4-matrise, rad for rad).
+        'parts' => [
+            'right' => ['path' => 'assets/kulespill/sidedel-hoyre.stl', 'filename' => 'kulespill-sidedel-hoyre.stl',
+                'label' => 'Høyre sidedel', 'size' => '56 × 164 × 12,5 mm',
+                'place' => [0, 0, -1, 82.5, 0, 1, 0, 0, 1, 0, 0, 0]],
+            'left'  => ['path' => 'assets/kulespill/sidedel-venstre.stl', 'filename' => 'kulespill-sidedel-venstre.stl',
+                'label' => 'Venstre sidedel', 'size' => '56 × 164 × 12,5 mm',
+                'place' => [0, 0, 1, -82.5, 0, 1, 0, 0, -1, 0, 0, 0]],
+            'tray'  => ['path' => 'assets/kulespill/papirbrett.stl', 'filename' => 'kulespill-papirbrett.stl',
+                'label' => 'Papirbrett', 'size' => '160 × 238,5 × 2 mm',
+                'place' => [1, 0, 0, 0, 0, 1, 0, -0.7, 0, 0, 1, -3]],
+            'pin'   => ['path' => 'assets/kulespill/pinne.stl', 'filename' => 'kulespill-pinne.stl',
+                'label' => 'Pinne', 'size' => '93 × 16 × 11 mm',
+                'place' => [1, 0, 0, 0, 0, -1, 0, 0, 0, 0, -1, 13]],
+        ],
     ],
+    // Slik står spillet på bordet: sidedelene er skrå under (grader), og laveste punkt er løftet til 0 (mm).
+    'stand' => ['angle' => 10.92, 'lift' => 42.27],
 
     'contents' => [
         'numbers'     => 'Tall',

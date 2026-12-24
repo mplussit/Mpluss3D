@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Kulespill: arkene som legges mellom bunnen og kulespillet.
+ * Kulespill: arkene som ligger på papirbrettet under kulespillet.
  *
  * Kulespillet og bunnen er faste modeller (STL i public/assets/kulespill/),
  * så modellen har ingen OpenSCAD-deler. Det læreren lager, er arkene:
@@ -44,6 +44,8 @@ final class MarbleModel implements ParametricModel
             'letters'        => $d['letters'],
             'symbols'        => $d['symbols'],
             'files'          => $d['files'],
+            'sheet'          => $d['sheet'],
+            'stand'          => $d['stand'],
             'layouts'        => array_map(fn($l) => ['holes' => count($l['holes']), 'pins' => $l['pins'], 'file' => $l['file']], $d['layouts']),
             'defaults'       => $this->defaults(),
         ];
@@ -175,7 +177,7 @@ final class MarbleModel implements ParametricModel
         return new MarbleSheets($this->boardDefinition($params), $params);
     }
 
-    /** Ingen OpenSCAD-deler: spillet og bunnen er faste STL-filer. */
+    /** Ingen OpenSCAD-deler: delene til spillet er faste STL-filer. */
     public function parts(array $params): array
     {
         return [];
@@ -204,7 +206,7 @@ final class MarbleModel implements ParametricModel
             'units'    => 'mm',
             'page'     => ['width' => MarbleSheets::PAGE_W, 'height' => MarbleSheets::PAGE_H],
             'sheet'    => ['x' => MarbleSheets::SHEET_X, 'y' => MarbleSheets::SHEET_Y,
-                'width' => $d['board']['width'], 'height' => $d['board']['length']],
+                'width' => $d['sheet']['width'], 'height' => $d['sheet']['length']],
             'board'    => $d['board'],
             'holes'    => $d['holes'],
             'hole_diameter' => $d['hole_diameter'],

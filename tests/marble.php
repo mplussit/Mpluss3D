@@ -65,17 +65,20 @@ test('kulespill: hullene fra SolidCraft-modellene ligger på arket, med plass ti
             ok(in_array($x, $cols, true) && in_array($y, $rows, true), "$key: hull ($x, $y) utenfor rutenettet");
             [$sx, $sy] = $sh->toSheet($x, $y);
             $r = $mdef['hole_diameter'] / 2;
-            ok($sx - $r >= MarbleSheets::SHEET_X && $sx + $r <= MarbleSheets::SHEET_X + 160, "$key: hull ($x, $y) utenfor arket i x");
-            ok($sy - $r >= MarbleSheets::SHEET_Y && $sy + $r <= MarbleSheets::SHEET_Y + 250, "$key: hull ($x, $y) utenfor arket i y");
-            ok(hypot($x, $y) + $r <= 80 || $y < 0, "$key: hull ($x, $y) utenfor den runde toppen");
+            ok($sx - $r >= MarbleSheets::SHEET_X && $sx + $r <= MarbleSheets::SHEET_X + 154, "$key: hull ($x, $y) utenfor arket i x");
+            ok($sy - $r >= MarbleSheets::SHEET_Y && $sy + $r <= MarbleSheets::SHEET_Y + 232.5, "$key: hull ($x, $y) utenfor arket i y");
+            ok(hypot($x, $y - ($mdef['sheet']['top_y'] - $mdef['sheet']['arc_r'])) + $r <= $mdef['sheet']['arc_r'] || $y < 0, "$key: hull ($x, $y) utenfor den runde toppen");
         }
     }
     // Arket ligger midt på A4.
-    near(25.0, MarbleSheets::SHEET_X, 1e-9);
-    near((297 - 250) / 2, MarbleSheets::SHEET_Y, 1e-9);
-    // Toppen av arket er toppen av spillet, venstre kant er X = −80.
-    eq([25.0, 23.5], $sh->toSheet(-80, 80));
-    eq([185.0, 273.5], $sh->toSheet(80, -170));
+    near((210 - 154) / 2, MarbleSheets::SHEET_X, 1e-9);
+    near((297 - 232.5) / 2, MarbleSheets::SHEET_Y, 1e-9);
+    // Arkets hjørner i spillets koordinater: X = ±77, Y fra 75,8 ned til −156,7.
+    foreach ([[-77, 75.8, 28.0, 32.25], [77, -156.7, 182.0, 264.75]] as [$x, $y, $px, $py]) {
+        [$sx, $sy] = $sh->toSheet($x, $y);
+        near($px, $sx, 1e-9);
+        near($py, $sy, 1e-9);
+    }
 });
 
 test('kulespill: standardverdier og validering', function () use ($marble, $mp) {
@@ -336,7 +339,7 @@ test('kulespill: fasiten har de samme sidene, med svarene på oppgavearket', fun
         eq(array_column($plain, 'label'), array_column($fasit, 'label'), "$c: samme sider");
         eq(array_column($plain, 'answers'), array_column($fasit, 'answers'), "$c: samme sider med svar");
         foreach ($plain as $i => $page) {
-            eq($page['kind'] === 'tasks', $page['answers'], "$c: «{$page['label']}» har svar bare på oppgavearket");
+            eq($page['kind'] === 'tasks', $page['answers'] ?? false, "$c: «{$page['label']}» har svar bare på oppgavearket");
         }
         $red = fn(array $pages) => count(array_filter(iterator_to_array($allItems($pages), false), fn($it) => ($it['c'] ?? '') === '#c81e1e'));
         eq(0, $red($plain), "$c: ingen svar uten fasit");
@@ -355,14 +358,20 @@ test('kulespill: fasiten har de samme sidene, med svarene på oppgavearket', fun
 });
 
 test('kulespill: STL-filene og forhåndsbildet finnes, og ingen OpenSCAD-deler', function () use ($marble, $mdef, $mp) {
-    $files = [$mdef['files']['base'], ...array_column($mdef['layouts'], 'file')];
-    eq(4, count(array_unique(array_column($files, 'path'))), 'egen STL-fil per brett');
+    $files = [...array_values($mdef['files']['parts']), ...array_column($mdef['layouts'], 'file')];
+    eq(7, count(array_unique(array_column($files, 'path'))), 'tre hoveddeler og fire felles deler');
     foreach ($files as $f) {
         $path = __DIR__ . '/../public/' . $f['path'];
         ok(is_file($path), "{$f['path']} mangler");
         $bin = file_get_contents($path);
         $n = unpack('V', substr($bin, 80, 4))[1];
         eq(84 + 50 * $n, strlen($bin), "{$f['filename']}: binær STL med $n trekanter");
+        $z = INF;
+        for ($i = 0; $i < $n; $i++) {
+            $v = unpack('g9', substr($bin, 84 + 50 * $i + 12, 36));
+            $z = min($z, $v[3], $v[6], $v[9]);
+        }
+        near(0.0, $z, 0.001, "{$f['filename']}: ligger på byggeplaten");
     }
     eq([], $marble->parts($mp()));
 });

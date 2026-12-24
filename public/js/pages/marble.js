@@ -44,10 +44,9 @@ const sheets = initSheets({
     stl: () => {
         if (!state.schema) return [];
         const board = boardFile();
-        const base = state.schema.files.base;
         return [
-            { stl_url: board.path, filename: board.filename, count: 1, label: `Kulespill ${state.values.layout}` },
-            { stl_url: base.path, filename: base.filename, count: 1, label: base.label },
+            { stl_url: board.path, filename: board.filename, count: 1, label: `Hoveddel ${state.values.layout}` },
+            ...Object.values(state.schema.files.parts).map((p) => ({ stl_url: p.path, filename: p.filename, count: 1, label: p.label })),
         ];
     },
 });
@@ -259,7 +258,7 @@ async function show3d() {
     if (!viewerReady) {
         viewerReady = (async () => {
             try {
-                viewer = new MarbleViewer($('#viewer'));
+                viewer = new MarbleViewer($('#viewer'), state.schema);
             } catch {
                 $('#viewer').innerHTML = '<p class="muted" style="padding:20px">3D-visning er ikke tilgjengelig i denne nettleseren (WebGL mangler).</p>';
                 return;
@@ -268,7 +267,7 @@ async function show3d() {
             viewer.setLifted($('#lift-board').checked);
             setStatus('Laster kulespillet …', true);
             try {
-                await viewer.load(boardFile().path, state.schema.files.base.path);
+                await viewer.load(boardFile().path);
                 setStatus(null);
             } catch (err) {
                 console.error(err);

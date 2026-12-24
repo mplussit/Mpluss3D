@@ -15,9 +15,9 @@ Modellene i dag:
 | **Tallstaver** (`?side=tallstaver`) | `rods` | én fil per stavlengde + ZIP | lærerveiledning, tall, regning, brøk og arbeidsark (7 sider) |
 | **Romfigurer** (`?side=romfigurer`) | `solids` | én figur (massiv eller hul) | utbrettingsfigur i 1:1 med limfliker, og oppgaver på tre nivåer med fasit (5 sider) |
 | **Regn med Lego** (`?side=regnmedlego`) | `lego` | én fil per ramme + ZIP | oversikt over rammene og regnestykket, og papiretiketter i faktisk størrelse |
-| **Kulespill** (`?side=kulespill`) | `marble` | kulespillet og bunnen (faste filer) | hullark i 1:1 under spillet, verdiark, oppgaver og fasit |
+| **Kulespill** (`?side=kulespill`) | `marble` | fem deler (faste filer) | hullark i 1:1 under spillet, verdiark, oppgaver og fasit |
 
-STL og PDF bygges fra **samme validerte parametersett**. Kulespillet er unntaket: spillet og bunnen er faste STL-filer tegnet i SolidCraft, og det læreren lager, er arkene. Forhåndsvisningen i nettleseren viser **de genererte STL-filene**, så det som vises, er nøyaktig det som lastes ned.
+STL og PDF bygges fra **samme validerte parametersett**. Kulespillet er unntaket: delene er faste STL-filer tegnet i SolidCraft, og det læreren lager, er arkene. Forhåndsvisningen i nettleseren viser **de genererte STL-filene**, så det som vises, er nøyaktig det som lastes ned.
 
 ---
 
@@ -68,7 +68,7 @@ mplus-3d/
 │       ├── rod-combos.js           Tallkombinasjoner (samme regler som RodTasks i PHP)
 │       ├── solids-viewer.js        SolidViewer: romfigur med flater, kanter og hjørner fra geometrimodellen
 │       ├── lego-viewer.js          LegoViewer: valgt ramme / alle rammer, klosser som illustrasjon
-│       ├── marble-viewer.js        MarbleViewer: kulespillet på bunnen, med hullarket som tekstur
+│       ├── marble-viewer.js        MarbleViewer: de fem delene satt sammen, med hullarket som tekstur
 │       ├── sheet-svg.js            Kulespill: hullarket som SVG, brukt som tekstur i MarbleViewer
 │       ├── net-svg.js              Utbrettingsnettet som SVG (samme nett og A4-plassering som PDF-en)
 │       └── pages/
@@ -226,7 +226,7 @@ Alle sidene i alle PDF-ene er liggende A4, som i M+ matematikk.
   * Arbeidsflaten for brøksirkler har sirklene ved siden av hverandre, med skrivelinjer under (to sirkler med 100 mm diameter). Er sirklene større enn ca. 105 mm, står én sirkel til venstre og linjene og linjalen til høyre. Da får også 150 mm plass i 1:1.
   * Lego-etikettene og terningdekoren bruker hele bredden. Terningdekoren har etikettene til venstre og monteringen til høyre (`templates/dice-labels/a4-landscape.php`).
   * Utbrettingsnettet prøver bare liggende ark (`NetLayout::ORIENTATIONS`). Et høyt nett dreies 90°, fordi rotasjonene er egne nettvarianter. Store nett kan trenge flere ark enn på stående A4.
-  * Hullarket i kulespillet (160 × 250 mm) er dreid 90° med toppen mot venstre (se «Kulespill»).
+  * Hullarket i kulespillet (154 × 232,5 mm) er dreid 90° med toppen mot venstre (se «Kulespill»).
 * I kulespillet er verdiark, oppgaver og fasit liggende med to spalter.
 
 ## Serveravhengigheter
@@ -827,21 +827,25 @@ Passformen mot ekte klosser er **uprøvd** til en ramme er skrevet ut og testet.
 
 ## Kulespill
 
-Tre kulespill, A, B og C, tegnet i SolidCraft (`kulespill.sc`, `kulespill_B.sc` og `kulespill_C.sc`), og en felles bunn med lomme til et ark (`kulespill_bunn.sc`). Under hver lomme er det et gjennomgående hull på Ø20 mm. Arket mellom bunnen og spillet syns derfor gjennom hullene, og læreren bestemmer hva som står der. En klinkekule i glass blir liggende i lommen, og innholdet kan leses gjennom den.
+Tre kulespill, A, B og C, tegnet i SolidCraft (`kulespill_v5.sc`, `kulespill_v5_B.sc` og `kulespill_v5_C.sc`). Under hver lomme er det et gjennomgående hull på Ø20 mm. Et ark på papirbrettet under spillet syns gjennom hullene, og læreren bestemmer hva som står der. En klinkekule i glass blir liggende i lommen, og innholdet kan leses gjennom den.
 
-### Spillet og bunnen
+### Delene
 
-| Del | Fil | Mål |
+| Del | Fil i `public/assets/kulespill/` | Mål i utskriftsretning |
 |---|---|---|
-| Kulespill A | `public/assets/kulespill/kulespill.stl` | 160 × 250 × 18 mm, rund topp (R80), utskytingsbane til høyre. 9 hull, 8 pinner |
-| Kulespill B | `public/assets/kulespill/kulespill-b.stl` | Samme mål. 6 hull, 12 pinner |
-| Kulespill C | `public/assets/kulespill/kulespill-c.stl` | Samme mål. 8 hull, 6 pinner |
-| Bunn | `public/assets/kulespill/kulespill-bunn.stl` | 166 × 256 × 5 mm: 2 mm gulv, 3 mm kant, lomme 161 × 251 mm og to grephakk |
+| Hoveddel A | `hoveddel-a.stl` | 170 × 255 × 15 mm med ører mot krølling i hjørnene. 9 hull, 8 pinner |
+| Hoveddel B | `hoveddel-b.stl` | Samme mål. 6 hull, 12 pinner |
+| Hoveddel C | `hoveddel-c.stl` | Samme mål. 8 hull, 6 pinner |
+| Høyre og venstre sidedel | `sidedel-hoyre.stl`, `sidedel-venstre.stl` | 56 × 164 × 12,5 mm. Holder spillet i 10,9° helling, med hylle og stopper til papirbrettet |
+| Papirbrett | `papirbrett.stl` | 160 × 238,5 × 2 mm, lomme på 155 × 233,5 × 1 mm til arket |
+| Pinne | `pinne.stl` | 93 × 16 × 11 mm. Bøyes bakover og slippes for å skyte ut kula |
 
-* Filene er eksportert fra SolidCraft og er ikke parametriske i appen. Endres modellen, eksporteres STL-ene på nytt, og hullkoordinatene i `app/config/models/marble_game.php` oppdateres fra modellen.
-* Kanten på bunnen (5 mm over bordet) slutter under stempelhullet foran i spillet, som starter ca. 6,6 mm over bordet.
+* Filene er eksportert fra SolidCraft og er ikke parametriske i appen. De er snudd slik de skal skrives ut. `place` i `app/config/models/marble_game.php` setter dem på plass i 3D-visningen. Endres modellen, eksporteres STL-ene på nytt, og hullkoordinatene i samme fil oppdateres.
+* **Hoveddel og sidedeler:** tre fester på hver side skyves ned i skrå hakk (5°). Er festet litt for bredt, blir hoveddelen bare sittende litt høyere.
+* **Pinnen** har et svalehaleformet feste med 5° skråning på hver side, og hakket i hoveddelen har samme skråning med 0,1 mm klaring. Det er 2 mm luft under festet. 0,1 mm avvik per side flytter pinnen ca. 1,1 mm opp eller ned. Hullet til støteren er Ø10 mm, så støteren (Ø5–7 mm) går klar da også.
+* Papirbrettet slutter 0,7 mm over stopperne på sidedelene når det er tegnet, og hviler på dem når spillet står på bordet.
 * Lommene står i et rutenett på 3 × 4 plasser (mm, origo i sentrum av den runde toppen): x = −59,5, −9,5 og 40,5, y = 12,5, −37,5, −87,5 og −137,5. Hvert brett bruker noen av plassene (`layouts` i `app/config/models/marble_game.php`). Plassen øverst til venstre brukes ikke, for der får ikke fasen mot gulvet plass inntil den runde kanten.
-* B og C er laget fra `kulespill.sc` ved å velge andre profiler i Extrude1 (gulvet, tette hull) og Extrude2 (lommer og pinner) og andre kanter i Chamfer3, og ved å legge til pinner (Ø3,5 × 18 mm med 2,5 mm fas) der skissen ikke har noen. Pinnene står minst 18 mm fra vegger, lommer og andre pinner, så en kule på 16 mm ikke kan bli sittende fast.
+* B og C er laget fra `kulespill_v5.sc` ved å velge andre profiler i Extrude1 (gulvet, tette hull) og Extrude2 (lommer og pinner) og andre kanter i Chamfer3, og ved å legge til pinner (Ø3,5 mm, opp til 15 mm, med 2,5 mm fas) der skissen ikke har noen. Pinnene står minst 18 mm fra vegger, lommer og andre pinner, så en kule på 16 mm ikke kan bli sittende fast.
 
 ### Arkene
 
@@ -857,13 +861,13 @@ Læreren velger:
 * **Sett:** 1–10 sett med ulike verdier. Med tall og regnestykker får hvert sett sitt eget hullark. Med bokstaver og symboler er hullarket det samme for alle, og settene har hvert sitt verdiark og oppgaveark.
 * **Lag stykker** gir et nytt tilfeldig frø (`seed`). Alt innhold lages deterministisk av frøet (`MarbleRandom`, xorshift32), så samme valg gir alltid de samme arkene.
 
-**Hullarket** er liggende A4 i 1:1. Arket på 160 × 250 mm er dreid 90° med toppen mot venstre, og har hjørnemerker, omrisset av den runde toppen og en kontrollinje på 100 mm. Selve arket er en `group` med en transformasjon (`MarbleSheets::sheetMatrix()`). Inne i gruppen har elementene arkets egne koordinater (`toSheet()`, `SHEET_X`, `SHEET_Y`), så 3D-teksturen bruker dem uten å dreie noe. Innholdet står midt over hvert hull, innenfor Ø17 mm. Alle hullene på et ark har samme tekststørrelse: den største som får plass i alle.
+**Hullarket** er liggende A4 i 1:1. Arket på 154 × 232,5 mm har rund topp og er dreid 90° med toppen mot venstre. Det har skjærelinje, hjørnemerker nederst og en kontrollinje på 100 mm. Selve arket er en `group` med en transformasjon (`MarbleSheets::sheetMatrix()`). Inne i gruppen har elementene arkets egne koordinater (`toSheet()`, `SHEET_X`, `SHEET_Y`), så 3D-teksturen bruker dem uten å dreie noe. Innholdet står midt over hvert hull, innenfor Ø17 mm. Alle hullene på et ark har samme tekststørrelse: den største som får plass i alle.
 
 ### Forhåndsvisning = PDF
 
 `MarbleSheets` legger ut alle sidene som enkle tegneelementer i mm (rektangel, linje, sirkel, mangekant, tekst med størrelse og justering). Tekstbredder måles med FPDFs Helvetica-metrikk. `MarblePdf` tegner elementene i PDF-en, og PDF-fanene viser den samme PDF-en (se «Toppfelt, arkfaner og forhåndsvisning av PDF-en»). Alle sidene er liggende. Verdiark, oppgaver og fasit har to spalter. Elementtypen `group` (med `m` = [a, b, c, d, e, f] som i SVG-ens `matrix()`) tegnes med `LabelPdf::StartTransform()` i PDF-en og som `<g transform>` i `sheet-svg.js`. Minus skrives som tankestrek (–), som har samme bredde som sifrene og finnes i PDF-fontene.
 
-I **3D-visningen** står spillet på bunnen, og hullarket for siden som er valgt, er lagt som tekstur på arket. «Løft spillet og se arket» løfter spillet 45 mm.
+I **3D-visningen** er de fem delene satt sammen og står i riktig helling. Hullarket for siden som er valgt, er lagt som tekstur på arket. «Løft spillet og se arket» løfter hoveddelen og pinnen 150 mm.
 
 API: `POST api.php?action=describe&model=marble` og `POST api.php?action=pdf&model=marble` med valgene som JSON (GET med de samme nøklene virker også).
 
@@ -1179,11 +1183,13 @@ Regn med Lego:
 
 Kulespill:
 
-- [ ] Skriv ut kulespillet og bunnen. Arket (160 × 250 mm) skal ligge flatt i lomma, og spillet skal stå stødig oppå.
-- [ ] Skriv ut hullarket i 100 %, mål kontrollinja (100 mm) og klipp langs hjørnemerkene. Innholdet skal stå midt i alle hullene, på A, B og C.
+- [ ] Skriv ut alle fem delene. Festene skal gli ned i hakkene på sidedelene, papirbrettet skal gli inn på hyllene, og spillet skal stå stødig.
+- [ ] Sett pinnen i hakket, gjerne med deler fra to ulike printere. Den skal sitte fast uten slark, og støteren skal gå fritt i hullet.
+- [ ] Skyt ut kula 50 ganger: pinnen skal ikke sprekke eller løsne.
+- [ ] Legg arket (154 × 232,5 mm) i papirbrettet. Det skal ligge flatt i lomma.
+- [ ] Skriv ut hullarket i 100 %, mål kontrollinja (100 mm) og klipp langs streken. Innholdet skal stå midt i alle hullene, på A, B og C.
 - [ ] Skriv ut B og C og kontroller at kula ikke blir sittende fast mellom pinner, lommer og vegger.
 - [ ] Kontroller at innholdet kan leses gjennom en klinkekule i glass, også lange regnestykker.
-- [ ] Kontroller at stempelet ikke tar borti kanten på bunnen.
 
 ## Drift på server
 

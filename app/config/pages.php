@@ -124,7 +124,7 @@ return [
             'h1'          => 'Kulespill med ark',
             'group'       => 'konkreter',
             'themes'      => ['tall', 'plassverdi', 'sannsynlighet'],
-            'description' => 'Tre kulespill, A, B og C, med ulike lommer og pinner, og en bunn. Mellom bunnen og spillet ligger et ark '
+            'description' => 'Tre kulespill, A, B og C, med ulike lommer og pinner. Under spillet ligger et papirbrett med et ark '
                 . 'som syns gjennom hullene i lommene. Velg tall, regnestykker, bokstaver eller symboler, og hvilke oppgaver elevene skal få. '
                 . '«Lag stykker» gir nye verdier, og PDF-en har hullark, verdiark, oppgaver og fasit.',
             'preview'     => 'assets/previews/kulespill.jpg',

@@ -356,10 +356,14 @@ $shown = static fn(string $slug): bool => isset($site['pages'][$slug]);
 <?php if ($shown('kulespill')): ?>
     <article id="kulespill" class="model">
         <h3>Kulespill</h3>
-        <p>Tre kulespill, A, B og C, og en bunn. Et ark legges mellom bunnen og spillet og syns gjennom hullene. Velg tall,
+        <p>Tre kulespill, A, B og C. Et ark ligger på et papirbrett under spillet og syns gjennom hullene. Velg tall,
             regnestykker, bokstaver eller symboler. «Lag stykker» gir nye verdier. PDF-en har hullark, verdiark, oppgaver og fasit.</p>
-        <ul><li>Spillet (160 × 250 mm) og bunnen (166 × 256 mm) er så store at de må printes hver for seg, og printeren må ha
-                en byggeplate på minst 256 mm. Lag én 3MF-fil for spillet og én for bunnen.</li>
+        <ul><li>Spillet har fem deler: hoveddel, høyre og venstre sidedel, papirbrett og pinne. Hoveddelen (170 × 255 mm) og
+                papirbrettet (160 × 239 mm) må printes hver for seg, og printeren må ha en byggeplate på minst 256 mm.
+                Sidedelene og pinnen får plass sammen på én plate. Delene ligger riktig vei for utskrift.</li>
+            <li>Skyv festene på hoveddelen ned i hakkene på sidedelene, og skyv pinnen ned i hakket foran. Hakkene er skrå, så
+                delene passer selv om printere skriver ut litt ulikt. Legg arket i papirbrettet, og skyv det inn under spillet.</li>
+            <li>Bøy pinnen bakover og slipp for å skyte ut kula.</li>
             <li>Hullarket skal skrives ut i 100 %, ellers står ikke tallene midt i hullene.</li></ul>
     </article>
 <?php endif; ?>
