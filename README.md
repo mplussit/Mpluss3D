@@ -833,19 +833,21 @@ Tre kulespill, A, B og C, tegnet i SolidCraft (`kulespill_v5.sc`, `kulespill_v5_
 
 | Del | Fil i `public/assets/kulespill/` | Mål i utskriftsretning |
 |---|---|---|
-| Hoveddel A | `hoveddel-a.stl` | 170 × 255 × 15 mm med ører mot krølling i hjørnene. 9 hull, 8 pinner |
-| Hoveddel B | `hoveddel-b.stl` | Samme mål. 6 hull, 12 pinner |
-| Hoveddel C | `hoveddel-c.stl` | Samme mål. 8 hull, 6 pinner |
+| Hoveddel A | `hoveddel-a.stl` | 170 × 255 × 15 mm med ører mot krølling i hjørnene. 9 hull, 9 pinner |
+| Hoveddel B | `hoveddel-b.stl` | Samme mål. 6 hull, 13 pinner |
+| Hoveddel C | `hoveddel-c.stl` | Samme mål. 8 hull, 7 pinner |
 | Høyre og venstre sidedel | `sidedel-hoyre.stl`, `sidedel-venstre.stl` | 56 × 164 × 12,5 mm. Holder spillet i 10,9° helling, med hylle og stopper til papirbrettet |
 | Papirbrett | `papirbrett.stl` | 160 × 238,5 × 2 mm, lomme på 155 × 233,5 × 1 mm til arket. Avlangt hull øverst for å dytte arket ut nedenfra (bare her, ikke i hoveddelen) |
 | Pinne | `pinne.stl` | 93 × 16 × 11 mm. Bøyes bakover og slippes for å skyte ut kula |
 
 * Filene er eksportert fra SolidCraft og er ikke parametriske i appen. De er snudd slik de skal skrives ut. `place` i `app/config/models/marble_game.php` setter dem på plass i 3D-visningen. Endres modellen, eksporteres STL-ene på nytt, og hullkoordinatene i samme fil oppdateres.
-* **Hoveddel og sidedeler:** tre fester på hver side skyves ned i skrå hakk (5°). Er festet litt for bredt, blir hoveddelen bare sittende litt høyere.
+* **Hoveddel og sidedeler:** tre fester på hver side skyves ned i skrå hakk (5°). Hakkene er 3,7 mm brede i bunnen og festene 4,0 mm, så festene stopper før de når bunnen: 1,7–3,2 mm høyere enn tegnet, målt med nøyaktige mål. 0,1 mm avvik i bredden flytter hoveddelen ca. 0,6 mm opp eller ned.
 * **Pinnen** har et svalehaleformet feste med 5° skråning på hver side, og hakket i hoveddelen har samme skråning med 0,1 mm klaring. Det er 2 mm luft under festet. 0,1 mm avvik per side flytter pinnen ca. 1,1 mm opp eller ned. Hullet til støteren er Ø10 mm, så støteren (Ø5–7 mm) går klar da også.
 * Papirbrettet slutter 0,7 mm over stopperne på sidedelene når det er tegnet, og hviler på dem når spillet står på bordet.
 * Lommene står i et rutenett på 3 × 4 plasser (mm, origo i sentrum av den runde toppen): x = −59,5, −9,5 og 40,5, y = 12,5, −37,5, −87,5 og −137,5. Hvert brett bruker noen av plassene (`layouts` i `app/config/models/marble_game.php`). Plassen øverst til venstre brukes ikke, for der får ikke fasen mot gulvet plass inntil den runde kanten.
-* B og C er laget fra `kulespill_v5.sc` ved å velge andre profiler i Extrude1 (gulvet, tette hull) og Extrude2 (lommer og pinner) og andre kanter i Chamfer3, og ved å legge til pinner (Ø3,5 mm, opp til 15 mm, med 2,5 mm fas) der skissen ikke har noen. Pinnene står minst 18 mm fra vegger, lommer og andre pinner, så en kule på 16 mm ikke kan bli sittende fast.
+* B og C er laget fra `kulespill_v5.sc` ved å velge andre profiler i Extrude1 (gulvet, tette hull) og Extrude2 (lommer og pinner) og andre kanter i Chamfer3, og ved å legge til pinner (Ø3,5 mm, opp til 15 mm, med 2,5 mm fas) der skissen ikke har noen.
+* **Kantpinnen** på (−65,7, 20,5) er lik på A, B og C. Kula følger kanten rundt buen, og pinnen slår den ut før den går i det øverste hullet til venstre. Det er 6,9 mm mellom pinnen og kanten, så kula ikke kan passere der. En kule på 14–20 mm får tyngdepunktet 1,5–5,6 mm til høyre for pinnen og ruller av. En kule på 12 mm kan bli liggende.
+* De andre pinnene står minst 18 mm fra vegger, lommer og andre pinner, så en kule på 16 mm ikke kan bli sittende fast.
 
 ### Arkene
 

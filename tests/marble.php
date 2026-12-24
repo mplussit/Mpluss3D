@@ -48,7 +48,7 @@ $sheetItems = fn(array $page): array => array_merge(...array_map(fn($it) => $it[
 
 test('kulespill: hullene fra SolidCraft-modellene ligger på arket, med plass til innholdet', function () use ($marble, $mdef, $mp) {
     eq(['A' => 9, 'B' => 6, 'C' => 8], array_map(fn($l) => count($l['holes']), $mdef['layouts']));
-    eq(['A' => 8, 'B' => 12, 'C' => 6], array_map(fn($l) => $l['pins'], $mdef['layouts']));
+    eq(['A' => 9, 'B' => 13, 'C' => 7], array_map(fn($l) => $l['pins'], $mdef['layouts']));
     $sh = $marble->sheets($mp());
     // Lommene i SolidCraft-modellene står i et rutenett på 3 × 4 plasser.
     $cols = [-59.5, -9.5, 40.5];
@@ -392,6 +392,36 @@ test('kulespill: STL-filene og forhåndsbildet finnes, og ingen OpenSCAD-deler',
     foreach ($mdef['layouts'] as $key => $layout) {
         ok($covered($layout['file'], 0.13, 55.07), "hoveddel $key har hull i gulvet øverst");
         ok(!$covered($layout['file'], $layout['holes'][0][0] + 0.13, $layout['holes'][0][1] + 0.07), "hoveddel $key: lommene er åpne");
+        // Kantpinnen som slår kula ut fra kanten før det øverste hullet til venstre.
+        $bin = file_get_contents(__DIR__ . '/../public/' . $layout['file']['path']);
+        $top = 0;
+        for ($i = 0, $n = unpack('V', substr($bin, 80, 4))[1]; $i < $n; $i++) {
+            [$x, $y, $z] = array_values(unpack('g3', substr($bin, 84 + 50 * $i + 12, 12)));
+            $top += (int) (hypot($x + 65.7, $y - 20.5) < 1.8 && abs($z - 15) < 0.01);
+        }
+        ok($top > 0, "hoveddel $key mangler kantpinnen");
+    }
+    // Festene på hoveddelen er bredere enn bunnen av hakkene i sidedelene, så de aldri går helt til bunns.
+    $width = function (string $path, callable $match): float {
+        $bin = file_get_contents(__DIR__ . '/../public/' . $path);
+        $ys = [];
+        for ($i = 0, $n = unpack('V', substr($bin, 80, 4))[1]; $i < $n; $i++) {
+            foreach (array_chunk(array_values(unpack('g9', substr($bin, 84 + 50 * $i + 12, 36))), 3) as [$x, $y, $z]) {
+                if ($y > -86 && $y < -78 && $match($x, $z)) {
+                    $ys[] = $y;
+                }
+            }
+        }
+        ok($ys !== [], "fant ikke festet eller hakket i $path");
+        return max($ys) - min($ys);
+    };
+    foreach (['right' => 1, 'left' => -1] as $side => $sign) {
+        // I utskriftsretning er bunnen av hakket ved x = 0, og innsiden av veggen ved z = 2,5.
+        $notch = $width($mdef['files']['parts'][$side]['path'], fn($x, $z) => abs($x) < 0.01 && abs($z - 2.5) < 0.01);
+        foreach ($mdef['layouts'] as $key => $layout) {
+            $tab = $width($layout['file']['path'], fn($x, $z) => abs($x - $sign * 80) < 0.01 && abs($z) < 0.01);
+            ok($tab - $notch > 0.25 && $tab - $notch < 0.35, "hoveddel $key, $side: feste $tab mm, hakk $notch mm");
+        }
     }
     eq([], $marble->parts($mp()));
 });

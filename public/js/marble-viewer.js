@@ -20,7 +20,8 @@ const VIEWS = {
 };
 
 const BOARD = 0xf36d21;
-const BASE = 0xcfc8bb;
+const SIDE = 0x3fb56e;
+const TRAY = 0xcfc8bb;
 const PIN = 0x2e6db4;
 const PAPER = 0.1;              // arkets tykkelse
 const LIFT = 150;               // så høyt spillet løftes for å vise arket
@@ -41,7 +42,8 @@ export class MarbleViewer extends ModelViewer {
         this.geometries = new Map();     // url → Promise<BufferGeometry>
         const material = (color, roughness) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0, flatShading: true });
         this.boardMat = material(BOARD, 0.55);
-        this.baseMat = material(BASE, 0.7);
+        this.sideMat = material(SIDE, 0.6);
+        this.trayMat = material(TRAY, 0.7);
         this.pinMat = material(PIN, 0.55);
         this.sheetMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
 
@@ -84,8 +86,9 @@ export class MarbleViewer extends ModelViewer {
             this.game.add(mesh);
             return mesh;
         };
+        const mats = { right: this.sideMat, left: this.sideMat, pin: this.pinMat };
         keys.forEach((k, i) => {
-            const mesh = add(loaded[i], k === 'pin' ? this.pinMat : this.baseMat);
+            const mesh = add(loaded[i], mats[k] ?? this.trayMat);
             const m = new THREE.Matrix4().set(...this.parts[k].place, 0, 0, 0, 1);
             m.decompose(mesh.position, mesh.quaternion, mesh.scale);
             if (k === 'pin') this.pin = mesh;

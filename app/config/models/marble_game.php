@@ -47,7 +47,7 @@ return [
     // Brettene bruker de samme sidedelene, papirbrettet og pinnen.
     'layouts' => [
         'A' => [
-            'pins'  => 8,
+            'pins'  => 9,
             'holes' => [
                 [-9.5, 12.5],
                 [-59.5, -37.5], [40.5, -37.5],
@@ -57,7 +57,7 @@ return [
             'file'  => ['path' => 'assets/kulespill/hoveddel-a.stl', 'filename' => 'kulespill-a-hoveddel.stl'],
         ],
         'B' => [
-            'pins'  => 12,
+            'pins'  => 13,
             'holes' => [
                 [-9.5, 12.5],
                 [-59.5, -37.5], [40.5, -37.5],
@@ -67,7 +67,7 @@ return [
             'file'  => ['path' => 'assets/kulespill/hoveddel-b.stl', 'filename' => 'kulespill-b-hoveddel.stl'],
         ],
         'C' => [
-            'pins'  => 6,
+            'pins'  => 7,
             'holes' => [
                 [-59.5, -37.5], [-9.5, -37.5], [40.5, -37.5],
                 [-59.5, -87.5], [40.5, -87.5],
