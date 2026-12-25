@@ -360,7 +360,8 @@ $shown = static fn(string $slug): bool => isset($site['pages'][$slug]);
             regnestykker, bokstaver eller symboler. «Lag stykker» gir nye verdier. PDF-en har hullark, verdiark, oppgaver og fasit.</p>
         <ul><li>Spillet har fem deler: hoveddel, høyre og venstre sidedel, papirbrett og pinne. Hoveddelen (170 × 255 mm) og
                 papirbrettet (160 × 239 mm) må printes hver for seg, og printeren må ha en byggeplate på minst 256 mm.
-                Sidedelene og pinnen får plass sammen på én plate. Delene ligger riktig vei for utskrift.</li>
+                Sidedelene får plass sammen på én plate. Pinnen er smal og får plass ved siden av hvilken som helst av de andre delene.
+                Delene ligger riktig vei for utskrift.</li>
             <li>Skyv festene på hoveddelen ned i hakkene på sidedelene, og skyv pinnen ned i hakket foran. Hakkene er skrå, så
                 delene passer selv om printere skriver ut litt ulikt. Legg arket i papirbrettet, og skyv det inn under spillet.</li>
             <li>Skal du bytte ark, dytter du det ut nedenfra gjennom det avlange hullet i papirbrettet.</li>

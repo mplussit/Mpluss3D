@@ -401,6 +401,17 @@ test('kulespill: STL-filene og forhåndsbildet finnes, og ingen OpenSCAD-deler',
         }
         ok($top > 0, "hoveddel $key mangler kantpinnen");
     }
+    // Pinnen ligger på den største flaten, med lengden i y-retning, så den får plass ved siden av de andre delene.
+    $bin = file_get_contents(__DIR__ . '/../public/' . $mdef['files']['parts']['pin']['path']);
+    $pts = [[], [], []];
+    for ($i = 0, $n = unpack('V', substr($bin, 80, 4))[1]; $i < $n; $i++) {
+        foreach (array_values(unpack('g9', substr($bin, 84 + 50 * $i + 12, 36))) as $k => $c) {
+            $pts[$k % 3][] = $c;
+        }
+    }
+    eq([11.0, 93.0, 16.0], array_map(fn($p) => round(max($p) - min($p), 1), $pts));
+    ok(abs(min($pts[2])) < 0.01, 'pinnen ligger ikke på platen');
+
     // Festene på hoveddelen er bredere enn bunnen av hakkene i sidedelene, så de aldri går helt til bunns.
     $width = function (string $path, callable $match): float {
         $bin = file_get_contents(__DIR__ . '/../public/' . $path);
