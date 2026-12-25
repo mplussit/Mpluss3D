@@ -14,6 +14,8 @@ declare(strict_types=1);
  *   GET  api.php?action=pdf[&model=…]&…            PDF fra de samme parameterne (&fasit=1: med svarene fylt inn)
  *   POST api.php?action=zip|pdf&model=… (JSON)     som over, med parameterne i JSON
  *                                                  (prosjekter som er for store for adressen)
+ *   POST api.php?action=plate&navn=… (3MF)         byggeplaten, så sliceren kan hente den. Svar: url
+ *   GET  api.php?action=plate&id=…&fil=/….3mf      henter byggeplaten (fil= er der bare fordi slicerne leser navnet i adressen)
  *   GET  api.php?action=describe[&model=…]&…       modellbeskrivelse (JSON) for M+
  *   POST api.php?action=describe&model=… (JSON)    som over, med parameterne i JSON
  */
@@ -39,6 +41,8 @@ final class Api
                 ['GET', 'schema']     => $this->schema(),
                 ['POST', 'generate']  => $this->generate(),
                 ['GET', 'stl']        => $this->stl(),
+                ['POST', 'plate']     => $this->storePlate(),
+                ['GET', 'plate']      => $this->plate(),
                 ['GET', 'zip'], ['POST', 'zip'] => $this->zip(),
                 ['GET', 'pdf'], ['POST', 'pdf'] => $this->pdf(),
                 ['GET', 'describe'], ['POST', 'describe'] => $this->describe(),
@@ -171,6 +175,35 @@ final class Api
         }
         $download = isset($_GET['download']);
         $this->sendFile($file, 'model/stl', $meta['filename'], $download);
+    }
+
+    /** Lagrer byggeplaten en kort stund, så sliceren på lærerens maskin kan hente den. */
+    private function storePlate(): void
+    {
+        // Bare fra våre egne sider.
+        if (($_SERVER['HTTP_SEC_FETCH_SITE'] ?? 'same-origin') !== 'same-origin') {
+            throw new GenerationException('Ugyldig forespørsel.', 'Opplasting fra et annet nettsted.', 403, 'forbidden');
+        }
+        $bytes = (string) file_get_contents('php://input', false, null, 0, PlateUpload::MAX_BYTES + 1);
+        $name = is_string($_GET['navn'] ?? null) ? $_GET['navn'] : '';
+        $saved = $this->plates()->store($bytes, $name);
+        // Slicerne leser filnavnet etter siste skråstrek i adressen, og Bambu Studio krever .3mf til slutt.
+        $this->json(['ok' => true, 'url' => 'api.php?action=plate&id=' . $saved['id'] . '&fil=/' . $saved['filename']]);
+    }
+
+    private function plate(): void
+    {
+        $file = $this->plates()->find(is_string($_GET['id'] ?? null) ? $_GET['id'] : '');
+        if (!$file) {
+            $this->json(['ok' => false, 'error' => 'Filen finnes ikke lenger. Åpne den fra M+ 3D på nytt.'], 404);
+            return;
+        }
+        $this->sendFile($file['path'], 'model/3mf', $file['filename'], true);
+    }
+
+    private function plates(): PlateUpload
+    {
+        return new PlateUpload($this->files, $this->config['storage_dir']);
     }
 
     /** Alle delene i én ZIP-fil, med en oversikt over hvor mange som skal skrives ut. */

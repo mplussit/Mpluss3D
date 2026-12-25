@@ -43,7 +43,7 @@ final class GeneratedFiles
     /** Full sti til en fil i et arbeidsområde, eller null hvis den ikke finnes. */
     public function file(string $token, string $name): ?string
     {
-        if (!self::isValidToken($token) || !preg_match('/^[a-z0-9_-]+\.[a-z]+$/', $name)) {
+        if (!self::isValidToken($token) || !preg_match('/^[a-z0-9_-]+\.[a-z0-9]+$/', $name)) {
             return null;
         }
         $path = $this->storageDir . '/generated/' . $token . '/' . $name;

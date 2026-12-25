@@ -1,5 +1,5 @@
 /**
- * M+ 3D – 3MF-dialogen: bygg en byggeplate og lagre den som 3MF-fil.
+ * M+ 3D – 3MF-dialogen: bygg en byggeplate, og lagre den som 3MF eller STL eller åpne den i sliceren.
  *
  * Læreren legger objekter (STL-filene på siden) på byggeplaten, med antall,
  * og kan gå videre til en annen modell og legge til flere, slik som med
@@ -9,13 +9,16 @@
  *
  * «Lagre 3MF» skriver én 3MF-fil (ZIP med 3D/3dmodel.model) der hvert objekt
  * er ett <object> og hvert eksemplar ett <item> med plassering på platen.
- * Alt skjer i nettleseren; STL-filene lagres i IndexedDB, så byggeplaten
+ * STL kan lagres som én fil med hele platen (samme plassering), eller én fil per figur.
+ * «Åpne i <slicer>» legger 3MF-filen på serveren en kort stund (api.php?action=plate)
+ * og starter sliceren med en lenke (slicers.js). Ellers skjer alt i nettleseren; STL-filene lagres i IndexedDB, så byggeplaten
  * er med selv om læreren bytter side.
  *
  * Bruk (fra sheets.js):
  *   initPlate(() => [{ filename, stl_url, count, label? }, …]);
  */
 
+import { SLICERS, slicerById, slicerLink } from './slicers.js';
 import { currentSide, sendForSider } from './stats.js';
 
 const DB_NAME = 'mplus3d-byggeplate';
@@ -23,6 +26,8 @@ const STORE = 'objekter';
 const PRINTER_KEY = 'mplus3d.plate.printer';
 const CUSTOM_KEY = 'mplus3d.plate.custom';
 const SPACING_KEY = 'mplus3d.plate.spacing';
+const FORMAT_KEY = 'mplus3d.plate.format';
+const SLICER_KEY = 'mplus3d.plate.slicer';
 const EDGE_MM = 5;          // fri kant langs platen
 const MAX_COUNT = 99;
 
@@ -120,13 +125,28 @@ export function initPlate(parts) {
             </div>
         </div>
         <section class="pdf-section pdf-options">
-            <label class="pdf-filename">Filnavn
-                <span><input type="text" id="plate-filename" maxlength="80"> .3mf</span></label>
+            <div class="plate-output">
+                <label>Slicer (programmet til printeren)
+                    <select id="plate-slicer" class="plate-select">
+                        <option value="">Velg slicer …</option>
+                        ${SLICERS.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}
+                    </select></label>
+                <label>Filtype når du lagrer
+                    <select id="plate-format" class="plate-select">
+                        <option value="3mf">3MF (anbefalt)</option>
+                        <option value="stl">STL – hele byggeplaten i én fil</option>
+                        <option value="stl-deler">STL – én fil per figur</option>
+                    </select></label>
+            </div>
+            <label class="pdf-filename" id="plate-filename-label">Filnavn
+                <span><input type="text" id="plate-filename" maxlength="80"> <span id="plate-ext">.3mf</span></span></label>
             <div class="pdf-actions">
+                <button type="button" class="btn btn-primary btn-small" id="plate-launch" hidden></button>
                 <button type="button" class="btn btn-primary btn-small" id="plate-save">Lagre 3MF</button>
                 <button type="button" class="btn btn-secondary btn-small" id="plate-clear">Tøm byggeplaten</button>
             </div>
-            <p class="hint">NB: 3MF-filen lagres i nettleserens nedlastningsmappe. Åpne den i Bambu Studio, PrusaSlicer, OrcaSlicer, Cura eller en annen slicer.</p>
+            <p class="pdf-feedback" id="plate-launch-feedback" role="status"></p>
+            <p class="hint" id="plate-hint"></p>
         </section>
         <form method="dialog"><button class="btn btn-secondary btn-small">Lukk</button></form>`;
     document.body.appendChild(dialog);
@@ -139,6 +159,9 @@ export function initPlate(parts) {
     const filename = q('#plate-filename');
     const feedback = q('#plate-feedback');
     const canvas = q('#plate-canvas');
+    const slicer = q('#plate-slicer');
+    const format = q('#plate-format');
+    const launchFeedback = q('#plate-launch-feedback');
 
     let items = [];             // objektene på platen (fra IndexedDB)
     let layout = null;          // siste plassering
@@ -154,6 +177,42 @@ export function initPlate(parts) {
     [wIn.value, dIn.value, hIn.value] = saved.custom;
     spacingIn.value = saved.spacing;
     custom.hidden = printer.value !== 'custom';
+    slicer.value = slicerById(saved.slicer) ? saved.slicer : '';
+    format.value = [...format.options].some((o) => o.value === saved.format) ? saved.format : '3mf';
+    renderOutput();
+
+    slicer.addEventListener('change', () => {
+        storeSetting(SLICER_KEY, slicer.value);
+        renderOutput();
+    });
+    format.addEventListener('change', () => {
+        storeSetting(FORMAT_KEY, format.value);
+        renderOutput();
+    });
+
+    /** Knappene og teksten under følger sliceren og filtypen som er valgt. */
+    function renderOutput() {
+        const s = slicerById(slicer.value);
+        const launch = q('#plate-launch');
+        launch.hidden = !s?.link;
+        launch.textContent = s?.link ? `Åpne i ${s.name}` : '';
+        q('#plate-save').className = `btn ${s?.link ? 'btn-secondary' : 'btn-primary'} btn-small`;
+        q('#plate-save').textContent = { '3mf': 'Lagre 3MF', stl: 'Lagre STL', 'stl-deler': 'Lagre STL-filene' }[format.value];
+        q('#plate-ext').textContent = format.value === '3mf' ? '.3mf' : '.stl';
+        q('#plate-filename-label').hidden = format.value === 'stl-deler' && !s?.link;
+        launchFeedback.textContent = '';
+        const save = format.value === 'stl-deler'
+            ? 'Hver figur lagres én gang, i egen fil. Antallet står i filnavnet, og du plasserer figurene selv i sliceren.'
+            : format.value === 'stl'
+                ? 'STL-filen inneholder hele byggeplaten som ett objekt. Velg STL hvis sliceren ikke kan åpne 3MF.'
+                : '«Lagre 3MF» legger filen i nettleserens nedlastingsmappe.';
+        const open = s?.link
+            ? `«Åpne i ${s.name}» sender byggeplaten som 3MF rett til programmet på denne maskinen. ${s.note ?? ''}`
+            : s && s.id !== 'annen'
+                ? `${s.name} kan ikke startes herfra. Lagre filen, og åpne den i ${s.name}.`
+                : 'Lagre filen, og åpne den i sliceren.';
+        q('#plate-hint').textContent = `${open} ${save}`.replace(/ +/g, ' ');
+    }
 
     printer.addEventListener('change', () => {
         custom.hidden = printer.value !== 'custom';
@@ -362,18 +421,63 @@ export function initPlate(parts) {
         run(async () => { await store.clear(); feedback.textContent = ''; await reload(); });
     });
 
-    q('#plate-save').addEventListener('click', () => run(async () => {
-        if (!layout.placed.length) return;
+    /** Spør hvis noe ikke får plass. Gir true når filen skal lages. */
+    function confirmMissing() {
+        if (!layout.placed.length) return false;
         const total = items.reduce((n, it) => n + it.count, 0);
-        if (layout.placed.length < total
-            && !confirm(`${total - layout.placed.length} av ${total} objekter får ikke plass på platen og blir ikke med i filen. Vil du lagre likevel?`)) return;
-        const bytes = await write3mf(items, layout, filename.value.trim() || 'M+ 3D');
-        save(bytes, fileName());
+        return layout.placed.length === total
+            || confirm(`${total - layout.placed.length} av ${total} objekter får ikke plass på platen og blir ikke med i filen. Vil du fortsette likevel?`);
+    }
+
+    q('#plate-save').addEventListener('click', () => run(async () => {
+        if (!confirmMissing()) return;
+        if (format.value === 'stl-deler') {
+            for (const [i, f] of partFiles(items, layout).entries()) {
+                if (i) await new Promise((r) => setTimeout(r, 400));     // nettleseren hopper ellers over filer
+                save(f.bytes, f.name, 'model/stl');
+            }
+        } else if (format.value === 'stl') {
+            save(writeStl(items, layout), `${baseName()}.stl`, 'model/stl');
+        } else {
+            save(await write3mf(items, layout, filename.value.trim() || 'M+ 3D'), `${baseName()}.3mf`, 'model/3mf');
+        }
+        countFile();
+    }));
+
+    q('#plate-launch').addEventListener('click', () => run(async () => {
+        const s = slicerById(slicer.value);
+        if (!s?.link || !confirmMissing()) return;
+        launchFeedback.textContent = 'Gjør klar byggeplaten …';
+        let link;
+        let error = `Kunne ikke sende byggeplaten til ${s.name}. Lagre filen i stedet.`;
+        try {
+            const bytes = await write3mf(items, layout, filename.value.trim() || 'M+ 3D');
+            const res = await fetch(`api.php?action=plate&navn=${encodeURIComponent(baseName())}`,
+                { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: bytes });
+            const data = await res.json().catch(() => null);
+            if (!data?.ok) {
+                error = data?.error ?? error;
+                throw new Error(error);
+            }
+            link = slicerLink(s.id, new URL(data.url, document.baseURI).href, navigator.userAgentData?.platform ?? navigator.platform);
+        } catch (err) {
+            console.error(err);
+            launchFeedback.textContent = error;
+            return;
+        }
+        // Lenken blir stående, i tilfelle nettleseren ikke starter programmet av seg selv.
+        launchFeedback.innerHTML = `Starter ${esc(s.name)} … Svar ja hvis nettleseren spør. Skjedde det ingenting? `
+            + `<a href="${esc(link)}">Prøv en gang til</a>, eller lagre filen. ${esc(s.name)} må være installert på denne maskinen.`;
+        window.location.href = link;
+        countFile();
+    }));
+
+    function countFile() {
         // Statistikk: én «fil» per modell som har objekter i filen.
         sendForSider(items.filter((it) => layout.placed.some((p) => p.id === it.id))
             .map((it) => it.side || currentSide()), 'fil');
         feedback.textContent = '';
-    }));
+    }
 
     /* ------------------------------------------------------------ Toppvisning */
 
@@ -473,7 +577,7 @@ export function initPlate(parts) {
     /* ------------------------------------------------------------ Felles */
 
     function updateButtons() {
-        q('#plate-save').disabled = busy || !layout?.placed.length;
+        for (const id of ['#plate-save', '#plate-launch']) q(id).disabled = busy || !layout?.placed.length;
         q('#plate-clear').hidden = !items.length;
         dialog.querySelectorAll('#plate-parts button').forEach((b) => (b.disabled = busy));
     }
@@ -502,9 +606,9 @@ export function initPlate(parts) {
         }
     }
 
-    function fileName() {
-        const base = filename.value.trim().replace(/\.3mf$/i, '').replace(/[\\/:*?"<>|]+/g, '-') || `Mpluss3D_byggeplate_${today()}`;
-        return `${base}.3mf`;
+    /** Filnavnet uten filtype. */
+    function baseName() {
+        return filename.value.trim().replace(/\.(3mf|stl)$/i, '').replace(/[\\/:*?"<>|]+/g, '-') || `Mpluss3D_byggeplate_${today()}`;
     }
 
     store.all().then((all) => { items = all; updateBadge(); }).catch(() => {});
@@ -698,6 +802,57 @@ export async function write3mf(items, layout, title) {
     ]);
 }
 
+/* ------------------------------------------------------------ Lagre STL */
+
+/** Hele byggeplaten som én binær STL, med figurene der de ligger på platen. */
+export function writeStl(items, layout) {
+    const meshes = new Map(items.map((it) => [it.id, parseStl(it.bytes)]));
+    return binaryStl(layout.placed.map((pl) => {
+        const mesh = meshes.get(pl.id);
+        const cx = (mesh.min[0] + mesh.max[0]) / 2;
+        const cy = (mesh.min[1] + mesh.max[1]) / 2;
+        // Samme plassering som i 3MF-filen: dreiing 90° mot klokka gir (x, y) → (−y, x).
+        return { positions: mesh.positions, map: (x, y, z) => (pl.rot === 90
+            ? [pl.cx - (y - cy), pl.cy + (x - cx), z - mesh.min[2]]
+            : [pl.cx + (x - cx), pl.cy + (y - cy), z - mesh.min[2]]) };
+    }));
+}
+
+/** Én STL per figur på platen, med antallet i filnavnet: «hoveddel.stl», «ener_x20.stl». */
+export function partFiles(items, layout) {
+    const taken = new Set();
+    return items.flatMap((it) => {
+        const count = layout.placed.filter((p) => p.id === it.id).length;
+        if (!count) return [];
+        const base = String(it.filename).replace(/\.stl$/i, '') + (count > 1 ? `_x${count}` : '');
+        let name = base;
+        for (let n = 2; taken.has(name); n++) name = `${base}-${n}`;
+        taken.add(name);
+        return [{ name: `${name}.stl`, bytes: new Uint8Array(it.bytes) }];
+    });
+}
+
+function binaryStl(parts) {
+    const count = parts.reduce((n, p) => n + p.positions.length / 9, 0);
+    const out = new Uint8Array(84 + 50 * count);
+    out.set(new TextEncoder().encode('M+ 3D byggeplate'));     // ikke «solid», det er tekst-STL
+    const view = new DataView(out.buffer);
+    view.setUint32(80, count, true);
+    let at = 84;
+    for (const { positions: p, map } of parts) {
+        for (let i = 0; i < p.length; i += 9) {
+            const [a, b, c] = [0, 3, 6].map((k) => map(p[i + k], p[i + k + 1], p[i + k + 2]));
+            const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+            const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+            const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+            const len = Math.hypot(...n) || 1;
+            [...n.map((x) => x / len), ...a, ...b, ...c].forEach((x, k) => view.setFloat32(at + 4 * k, x, true));
+            at += 50;
+        }
+    }
+    return out;
+}
+
 /* ------------------------------------------------------------ ZIP */
 
 /** Enkel ZIP-skriver: deflate med CompressionStream når nettleseren har det, ellers lagret ukomprimert. */
@@ -851,7 +1006,8 @@ function loadSettings() {
         const c = JSON.parse(get(CUSTOM_KEY) ?? 'null');
         if (Array.isArray(c) && c.length === 3) customSize = c.map(String);
     } catch { /* bruk standard */ }
-    return { printer: get(PRINTER_KEY) ?? DEFAULT_PRINTER, custom: customSize, spacing: get(SPACING_KEY) ?? '5' };
+    return { printer: get(PRINTER_KEY) ?? DEFAULT_PRINTER, custom: customSize, spacing: get(SPACING_KEY) ?? '5',
+        slicer: get(SLICER_KEY) ?? '', format: get(FORMAT_KEY) ?? '3mf' };
 }
 
 function sizeOf(printerId, custom) {
@@ -889,9 +1045,9 @@ function clampCount(v) {
     return Number.isFinite(n) ? Math.min(Math.max(n, 1), MAX_COUNT) : 1;
 }
 
-function save(bytes, name) {
+function save(bytes, name, type) {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([bytes], { type: 'model/3mf' }));
+    a.href = URL.createObjectURL(new Blob([bytes], { type }));
     a.download = name;
     document.body.appendChild(a);
     a.click();

@@ -19,6 +19,7 @@ esac
 
 IMAGE=mplus3d/php-fpm:1
 
+BEFORE=$(git rev-parse HEAD)
 echo "== Henter siste versjon ($(git branch --show-current))"
 git pull --ff-only
 
@@ -37,6 +38,12 @@ docker run --rm -v "$PWD/storage":/s "$IMAGE" chown -R www-data:www-data /s
 
 echo "== Ruller ut stakken $STACK på port $PORT"
 MPLUS3D_PORT=$PORT MPLUS_RETURN_HOSTS=$HOSTS M3D_SHOW_DRAFTS=$DRAFTS docker stack deploy -c docker-compose.yml "$STACK"
+
+# nginx.conf er montert som enkeltfil og leses bare når nginx starter.
+if ! git diff --quiet "$BEFORE" HEAD -- docker/nginx.conf; then
+  echo "== nginx.conf er endret: starter nginx på nytt"
+  docker service update --force --quiet "${STACK}_nginx"
+fi
 
 echo "== Ferdig. Status:"
 docker stack services "$STACK"

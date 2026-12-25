@@ -1873,6 +1873,7 @@ require __DIR__ . '/lego.php';
 require __DIR__ . '/marble.php';
 require __DIR__ . '/wrapkey.php';
 require __DIR__ . '/spinner.php';
+require __DIR__ . '/plate.php';
 
 // Rydd opp
 $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($tmp, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);

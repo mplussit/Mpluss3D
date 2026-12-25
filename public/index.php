@@ -90,7 +90,7 @@ if ($page && $helpHref !== '') {
         <?= $mplusBack ? 'Meny i M+' : 'Meny' ?>
     </a>
     <h1><?= $e($page['h1']) ?></h1>
-    <button type="button" class="help-btn plate-btn" id="plate-open" title="Bygg en byggeplate med ett eller flere objekter og lagre den som 3MF-fil">
+    <button type="button" class="help-btn plate-btn" id="plate-open" title="Bygg en byggeplate med ett eller flere objekter og lagre den som 3MF eller STL, eller åpne den i sliceren">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14 4.75v6.5L8 14.5 2 11.25v-6.5Z M2 4.75 8 8l6-3.25 M8 8v6.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
         3MF <span class="pdf-count" id="plate-count" hidden>0</span>
     </button>

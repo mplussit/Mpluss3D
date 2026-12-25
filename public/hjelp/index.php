@@ -176,7 +176,7 @@ $shown = static fn(string $slug): bool => isset($site['pages'][$slug]);
 
     <h3>1. Velg printer og legg til figurer</h3>
     <figure class="shot" data-shot="3mf-tom">
-        <img src="bilder/3mf-tom.webp" width="940" height="940" loading="lazy" alt="3MF-dialogen med tom byggeplate til venstre, og valg av printer, avstand og lista over figurene som kan legges til.">
+        <img src="bilder/3mf-tom.webp" width="940" height="889" loading="lazy" alt="3MF-dialogen med tom byggeplate til venstre, og valg av printer, avstand og lista over figurene som kan legges til.">
         <span class="pin" data-key="printer" data-pos="left">1</span>
         <span class="pin" data-key="avstand" data-pos="left">2</span>
         <span class="pin" data-key="leggtil" data-pos="left">3</span>
@@ -194,7 +194,7 @@ $shown = static fn(string $slug): bool => isset($site['pages'][$slug]);
 
     <h3>2. Juster og lagre</h3>
     <figure class="shot" data-shot="3mf-plate">
-        <img src="bilder/3mf-plate.webp" width="940" height="940" loading="lazy" alt="3MF-dialogen med ni brøkbrikker plassert på byggeplaten, og lista over figurene med knapper for antall, drei og fjern.">
+        <img src="bilder/3mf-plate.webp" width="940" height="962" loading="lazy" alt="3MF-dialogen med ni brøkbrikker plassert på byggeplaten, og lista over figurene med knapper for antall, drei og fjern.">
         <span class="pin" data-key="plate" data-pos="left">1</span>
         <span class="pin" data-key="antall">2</span>
         <span class="pin" data-key="drei">3</span>
@@ -212,6 +212,26 @@ $shown = static fn(string $slug): bool => isset($site['pages'][$slug]);
         <li><span class="kbd">Lagre 3MF</span> lagrer filen i Nedlastinger.</li>
     </ol>
 
+    <h3 id="direkte">Åpne byggeplaten rett i sliceren</h3>
+    <p>Velg programmet dere bruker under <strong>Slicer</strong>. M+ 3D husker valget på denne maskinen. Med
+        <em>Bambu Studio</em>, <em>OrcaSlicer</em> eller <em>UltiMaker Cura</em> (5.7 eller nyere) får du knappen
+        <span class="kbd">Åpne i …</span>. Den starter programmet med byggeplaten ferdig lagt inn, uten at du lagrer en fil først.</p>
+    <ul>
+        <li>Programmet må være installert på maskinen. Svar ja når nettleseren spør om å åpne det.</li>
+        <li>Bambu Studio spør også om filen er til å stole på, fordi den ikke kommer fra deres eget nettsted. Svar ja.</li>
+        <li><em>PrusaSlicer</em> og <em>Creality Print</em> kan ikke startes fra M+ 3D, fordi de bare henter filer fra
+            bestemte nettsteder. Lagre filen, og åpne den i programmet.</li>
+        <li>Byggeplaten ligger på serveren til M+ 3D i omtrent en time, så sliceren kan hente den. Så slettes den.</li>
+    </ul>
+
+    <h3 id="stl">Lagre som STL</h3>
+    <p>Noen eldre slicere kan ikke åpne 3MF. Velg da STL under <strong>Filtype når du lagrer</strong>:</p>
+    <ul>
+        <li><em>Hele byggeplaten i én fil</em>: figurene ligger slik du ser dem på platen, men sliceren ser dem som ett objekt.</li>
+        <li><em>Én fil per figur</em>: du plasserer figurene selv i sliceren. Antallet står i filnavnet, for eksempel
+            <em>_x4</em>. Nettleseren kan spørre om siden får laste ned flere filer. Svar ja.</li>
+    </ul>
+
     <h3>Figurer fra flere modeller på samme plate</h3>
     <p>Byggeplaten huskes mens du går mellom modellene. Legg for eksempel til terninger, gå til Brøksirkler og legg til brikker
         der, og lagre alt i én 3MF-fil. Tallet på knappene viser hvor mange figurer som ligger på byggeplaten, og hvor mange
@@ -221,7 +241,7 @@ $shown = static fn(string $slug): bool => isset($site['pages'][$slug]);
         denne maskinen.</p>
 
     <h3>Når figurene ikke får plass</h3>
-    <figure class="shot narrow"><img src="bilder/3mf-full.webp" width="488" height="494" loading="lazy" alt="En liten byggeplate der bare 6 av 47 figurer får plass, med en rød melding under."></figure>
+    <figure class="shot narrow"><img src="bilder/3mf-full.webp" width="487" height="493" loading="lazy" alt="En liten byggeplate der bare 6 av 47 figurer får plass, med en rød melding under."></figure>
     <p>Står det med rødt at noen figurer ikke får plass, kan du</p>
     <ul>
         <li>velge færre figurer, eller dreie noen av dem med <span class="kbd">⟳</span>,</li>
@@ -243,7 +263,7 @@ $shown = static fn(string $slug): bool => isset($site['pages'][$slug]);
         <em>UltiMaker Cura</em>. Ofte har skolen allerede satt opp sliceren med printeren og filamentet dere bruker.</p>
     <ol class="steps">
         <li><h3>Åpne filen</h3>
-            <p>Start sliceren. Velg <em>Fil → Importer</em> (eller <em>Åpne</em>) og velg 3MF-filen i Nedlastinger. Du kan
+            <p>Brukte du <a href="#direkte">Åpne i …</a>, er filen allerede åpen. Ellers starter du sliceren. Velg <em>Fil → Importer</em> (eller <em>Åpne</em>) og velg 3MF-filen i Nedlastinger. Du kan
                 også dra filen inn i vinduet.</p></li>
         <li><h3>Svar på spørsmålet om filen</h3>
             <p>Noen slicere kan si at filen ikke er laget i det samme programmet, og at bare figurene lastes inn. Bambu
@@ -400,7 +420,7 @@ $shown = static fn(string $slug): bool => isset($site['pages'][$slug]);
         <div><dt>3D-printer</dt><dd>Maskin som bygger en figur lag for lag av smeltet plast.</dd></div>
         <div><dt>Byggeplate</dt><dd>Den flate platen i printeren som figurene printes på.</dd></div>
         <div><dt>3MF</dt><dd>Filtype for 3D-utskrift. Inneholder figurene og hvor de ligger på byggeplaten.</dd></div>
-        <div><dt>STL</dt><dd>En eldre filtype med én figur. M+ 3D bruker STL inni 3MF-filen.</dd></div>
+        <div><dt>STL</dt><dd>En eldre filtype uten informasjon om byggeplaten. Bruk den når sliceren ikke kan åpne 3MF.</dd></div>
         <div><dt>Slicer</dt><dd>Programmet som gjør 3MF-filen om til instruksjoner for printeren.</dd></div>
         <div><dt>Filament / PLA</dt><dd>Plasttråden printeren bruker. PLA er den vanligste, og passer til alt i M+ 3D.</dd></div>
         <div><dt>Klaring</dt><dd>En liten luft mellom deler som skal passe sammen, så de ikke blir for trange.</dd></div>
