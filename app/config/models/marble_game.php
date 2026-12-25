@@ -94,8 +94,8 @@ return [
                 'label' => 'Papirbrett', 'size' => '160 × 238,5 × 2 mm',
                 'place' => [1, 0, 0, 0, 0, 1, 0, -0.7, 0, 0, 1, -3]],
             'pin'   => ['path' => 'assets/kulespill/pinne.stl', 'filename' => 'kulespill-pinne.stl',
-                'label' => 'Pinne', 'size' => '11 × 93 × 16 mm',
-                'place' => [0, 1, 0, 0, 0, 0, 1, -176, 1, 0, 0, 2]],
+                'label' => 'Pinne', 'size' => '12,5 × 101 × 16 mm',
+                'place' => [0, 1, 0, 0, 0, 0, 1, -176, 1, 0, 0, 2.6]],
         ],
     ],
     // Slik står spillet på bordet: sidedelene er skrå under (grader), og laveste punkt er løftet til 0 (mm).

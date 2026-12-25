@@ -409,8 +409,13 @@ test('kulespill: STL-filene og forhåndsbildet finnes, og ingen OpenSCAD-deler',
             $pts[$k % 3][] = $c;
         }
     }
-    eq([11.0, 93.0, 16.0], array_map(fn($p) => round(max($p) - min($p), 1), $pts));
+    eq([12.5, 101.0, 16.0], array_map(fn($p) => round(max($p) - min($p), 1), $pts));
     ok(abs(min($pts[2])) < 0.01, 'pinnen ligger ikke på platen');
+    // Støteren er flat i tuppen og når opp til midten av en klinkekule på 17 mm (2 mm gulv + 8,5 mm). x er høyden i spillet minus 2.
+    $tip = array_filter(array_keys($pts[2]), fn($i) => abs($pts[2][$i] - 15) < 0.01 && $pts[1][$i] > 60);
+    ok($tip !== [], 'støteren mangler');
+    $heights = array_map(fn($i) => $pts[0][$i] + 2, $tip);
+    ok(min($heights) < 7 && max($heights) > 10.5 && max($heights) < 12, 'støteren treffer ikke midt på kula');
 
     // Festene på hoveddelen er bredere enn bunnen av hakkene i sidedelene, så de aldri går helt til bunns.
     $width = function (string $path, callable $match): float {

@@ -846,11 +846,12 @@ Tre kulespill, A, B og C, tegnet i SolidCraft (`kulespill_v5.sc`, `kulespill_v5_
 | Hoveddel C | `hoveddel-c.stl` | Samme mål. 8 hull, 7 pinner |
 | Høyre og venstre sidedel | `sidedel-hoyre.stl`, `sidedel-venstre.stl` | 56 × 164 × 12,5 mm. Holder spillet i 10,9° helling, med hylle og stopper til papirbrettet |
 | Papirbrett | `papirbrett.stl` | 160 × 238,5 × 2 mm, lomme på 155 × 233,5 × 1 mm til arket. Avlangt hull øverst for å dytte arket ut nedenfra (bare her, ikke i hoveddelen) |
-| Pinne | `pinne.stl` | 11 × 93 × 16 mm. Ligger på den største flaten med lengden i y-retning, så den får plass ved siden av hoveddelen, papirbrettet eller sidedelene. Bøyes bakover og slippes for å skyte ut kula |
+| Pinne | `pinne.stl` | 12,5 × 101 × 16 mm. Ligger på den største flaten med lengden i y-retning, så den får plass ved siden av hoveddelen, papirbrettet eller sidedelene. Bøyes bakover og slippes for å skyte ut kula |
 
 * Filene er eksportert fra SolidCraft og er ikke parametriske i appen. De er snudd slik de skal skrives ut. `place` i `app/config/models/marble_game.php` setter dem på plass i 3D-visningen. Endres modellen, eksporteres STL-ene på nytt, og hullkoordinatene i samme fil oppdateres.
 * **Hoveddel og sidedeler:** tre fester på hver side skyves ned i skrå hakk (5°). Hakkene er 3,7 mm brede i bunnen og festene 4,0 mm, så festene stopper før de når bunnen: 1,7–3,2 mm høyere enn tegnet, målt med nøyaktige mål. 0,1 mm avvik i bredden flytter hoveddelen ca. 0,6 mm opp eller ned.
-* **Pinnen** har et svalehaleformet feste med 5° skråning på hver side, og hakket i hoveddelen har samme skråning med 0,1 mm klaring. Det er 2 mm luft under festet. 0,1 mm avvik per side flytter pinnen ca. 1,1 mm opp eller ned. Hullet til støteren er Ø10 mm, så støteren (Ø5–7 mm) går klar da også.
+* **Pinnen** har et svalehaleformet feste med 5° skråning på hver side, som hakket i hoveddelen. Festet er tegnet 0,05 mm for bredt per side, så det kiler seg fast ca. 0,6 mm høyere enn tegnet. Det er 3,5 mm luft under festet, så det kan synke og fortsatt klemme til hakket er ca. 0,3 mm for vidt per side. Støtteplaten (24 mm bred) ligger mot forveggen og hindrer at pinnen vipper når den bøyes.
+* **Støteren** er 5,7 mm høy med flat tupp og toppen 11,2 mm over undersiden av hoveddelen. En klinkekule på 17 mm ligger med midten 10,5 mm oppe, så den treffes midt på, også om pinnen sitter litt høyere eller lavere. Hullet i veggen er Ø10 mm, og støteren går klar av det fra 2,5 mm lavere til 0,6 mm høyere enn tegnet, også når pinnen er bøyd 8 mm bakover.
 * Papirbrettet slutter 0,7 mm over stopperne på sidedelene når det er tegnet, og hviler på dem når spillet står på bordet.
 * Lommene står i et rutenett på 3 × 4 plasser (mm, origo i sentrum av den runde toppen): x = −59,5, −9,5 og 40,5, y = 12,5, −37,5, −87,5 og −137,5. Hvert brett bruker noen av plassene (`layouts` i `app/config/models/marble_game.php`). Plassen øverst til venstre brukes ikke, for der får ikke fasen mot gulvet plass inntil den runde kanten.
 * B og C er laget fra `kulespill_v5.sc` ved å velge andre profiler i Extrude1 (gulvet, tette hull) og Extrude2 (lommer og pinner) og andre kanter i Chamfer3, og ved å legge til pinner (Ø3,5 mm, opp til 15 mm, med 2,5 mm fas) der skissen ikke har noen.
@@ -1232,7 +1233,7 @@ Kulespill:
 
 - [ ] Skriv ut alle fem delene. Festene skal gli ned i hakkene på sidedelene, papirbrettet skal gli inn på hyllene, og spillet skal stå stødig.
 - [ ] Sett pinnen i hakket, gjerne med deler fra to ulike printere. Den skal sitte fast uten slark, og støteren skal gå fritt i hullet.
-- [ ] Skyt ut kula 50 ganger: pinnen skal ikke sprekke eller løsne.
+- [ ] Skyt ut kula 50 ganger: pinnen skal ikke sprekke eller løsne. Kontroller at støteren treffer kula (17 mm) midt på.
 - [ ] Legg arket (154 × 232,5 mm) i papirbrettet. Det skal ligge flatt i lomma.
 - [ ] Skriv ut hullarket i 100 %, mål kontrollinja (100 mm) og klipp langs streken. Innholdet skal stå midt i alle hullene, på A, B og C.
 - [ ] Skriv ut B og C og kontroller at kula ikke blir sittende fast mellom pinner, lommer og vegger.
