@@ -185,7 +185,7 @@ async function generate() {
         const m = data.model;
         $('#model-info').innerHTML = `Plate <span class="num">${fmt(m.dimensions.width)} × ${fmt(m.dimensions.depth)} × ${fmt(m.dimensions.height)} mm</span> · `
             + `<span class="valid">${CHECK_ICON}lukket og målriktig modell</span>`;
-        $('#color-hint').textContent = `To farger: Legg inn et filamentbytte i sliceren ved det første laget over ${fmt(m.color_change)} mm. Da får symbolene og strekene den nye fargen.`;
+        $('#color-hint').textContent = `To farger: Legg inn et filamentbytte i sliceren ved det første laget over ${fmt(m.color_change)} mm. Da får symbolene og strekene den nye fargen. Skriv ut pinnen for seg hvis den skal ha bare én farge.`;
         $('#spin').disabled = !viewer;
         if (viewer) showResult(m.values[viewer.sector]);
         setStatus(null);

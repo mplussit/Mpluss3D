@@ -48,10 +48,10 @@ final class SpinnerPdf extends WorksheetPdf
             ['li', 'Legg platen med symbolene opp, og pinnen på en av de flate sidene. Ingen av dem trenger støtte.'],
             ['li', "To farger: Legg inn et filamentbytte i sliceren ved det første laget over {$f($p['thickness'])} mm. "
                 . 'Da får symbolene og strekene den nye fargen.'],
-            ['li', 'Filamentbyttet gjelder alt som ligger på byggeplaten. Skriv derfor ikke ut høyere modeller samtidig.'],
+            ['li', 'Filamentbyttet gjelder alt som ligger på byggeplaten. Skriv ut pinnen for seg hvis den skal ha bare én farge.'],
             ['gap', 5],
             ['h', 'Sett sammen'],
-            ['li', "Stikk pinnen gjennom hullet, så den stikker ca. {$f($this->model->plateHeight($p))} mm ut under platen."],
+            ['li', 'Hold pinnen med stopperne ned. Tre platen på ovenfra, med symbolene opp, til den hviler på stopperne.'],
             ['li', 'Er pinnen for trang eller for løs, endrer du klaringen og skriver ut platen på nytt. En løs pinne kan også festes med litt lim.'],
         ], [[self::M, $y, $w]]);
         $this->flowText([

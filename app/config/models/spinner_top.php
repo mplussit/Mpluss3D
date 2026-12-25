@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 return [
     'id'       => 'spinner_top',
-    'version'  => 1,
+    'version'  => 2,
     'title'    => 'Snurrebass',
     'filename' => 'mplus-snurrebass',
 
@@ -15,7 +15,7 @@ return [
         'sides'      => ['label' => 'Antall kanter', 'unit' => '', 'min' => 3, 'max' => 12, 'default' => 6, 'step' => 1],
         'size'       => ['label' => 'Størrelse', 'unit' => 'mm', 'min' => 30, 'max' => 80, 'default' => 50, 'step' => 5,
                          'help' => 'Diameteren på sirkelen gjennom hjørnene.'],
-        'thickness'  => ['label' => 'Tykkelse på platen', 'unit' => 'mm', 'min' => 3, 'max' => 5, 'default' => 3, 'step' => 1],
+        'thickness'  => ['label' => 'Tykkelse på platen', 'unit' => 'mm', 'min' => 1, 'max' => 4, 'default' => 2, 'step' => 0.2],
         'pin_width'  => ['label' => 'Tykkelse på pinnen', 'unit' => 'mm', 'min' => 2, 'max' => 3, 'default' => 3, 'step' => 0.5],
         'pin_length' => ['label' => 'Lengde på pinnen', 'unit' => 'mm', 'min' => 20, 'max' => 30, 'default' => 25, 'step' => 1],
         'clearance'  => ['label' => 'Klaring rundt pinnen', 'unit' => 'mm', 'min' => 0, 'max' => 0.3, 'default' => 0.1, 'step' => 0.05,
@@ -42,6 +42,8 @@ return [
     'pin' => [
         'tip'   => 0.8,         // bredden på den butte spissen
         'below' => 0.32,        // andel av pinnen under platen
+        'stop_length' => 1.5,   // stopperne: lengden langs pinnen, før de smalner av nedover
+        'stop_grip'   => 1.0,   // hvor langt stopperne når utenfor hullet og fasen i platen
     ],
 
     // Tegnene kan også skrives i feltene. Formene tegnes i SpinnerShapes.

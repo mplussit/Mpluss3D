@@ -925,15 +925,17 @@ En flat mangekant med 3 til 12 kanter på en sekskantet pinne, brukt som terning
 
 * **Mål:** `app/config/models/spinner_top.php`. Størrelsen er diameteren på sirkelen gjennom hjørnene, før de rundes av.
 * **Koordinater:** Midten er i origo. Felt 1 har kanten mot −y, og feltene går med klokka. Symbolene står med foten mot kanten.
-* **To farger:** Symboler og streker er opphøyde og er det eneste over `color_change` (platetykkelsen). Ett filamentbytte der er nok. Pinnen er aldri høyere enn platen, så den blir ensfarget. 3MF-filen inneholder ikke selve byttet; det legges inn i sliceren.
+* **To farger:** Symboler og streker er opphøyde og er det eneste over `color_change` (platetykkelsen). Ett filamentbytte der er nok. Er pinnen tykkere enn platen og ligger på samme byggeplate, får toppen av den også symbolfargen. 3MF-filen inneholder ikke selve byttet; det legges inn i sliceren.
 * **Verdier:** `content` er `numbers`, `letters`, `symbols` eller `custom`. Egne verdier sendes i `values` (liste, eller tekst delt med `|` i spørrestrengen), høyst fire tegn per felt. Formene (★ ● ▲ …) tegnes i `SpinnerShapes`, ikke med en font.
 * **Størrelsen på symbolene** regnes ut i `SpinnerModel::sectors()`. Blir de lavere enn 3,5 mm, avvises valget.
-* **Pinnen** skrives ut liggende, så lagene går på langs. Den har lik spiss i begge ender.
+* **Tykkelsen på platen** går i trinn på 0,2 mm, så fargebyttet treffer mellom to lag.
+* **Pinnen** skrives ut liggende, så lagene går på langs. Platen hviler på to stoppere, som bare stikker ut til siden og går helt ned til byggeplaten. Derfor trengs ikke støtte. Stopperne er like store for alle klaringer, så platen kan skrives ut på nytt uten ny pinne.
 
 Prøves for hånd før siden publiseres:
 
 - [ ] Skriv ut standardmodellen. Sitter pinnen fast med 0,1 mm klaring? Prøv også 2 mm pinne.
-- [ ] Legg inn filamentbytte ved første lag over 3 mm, og se at bare symboler og streker skifter farge.
+- [ ] Legg inn filamentbytte ved første lag over 2 mm, og se at bare symboler og streker skifter farge.
+- [ ] Hviler platen rett på stopperne, også når den er 1 mm tykk?
 - [ ] Snurr med 3, 6 og 12 kanter. Legger den seg tydelig på én kant?
 
 ## Blinkspill

@@ -257,6 +257,17 @@ final class SpinnerModel implements ParametricModel
         return round($p['pin_length'] * $this->definition['pin']['below']);
     }
 
+    /**
+     * Hvor langt stopperne når ut fra midten av pinnen. Regnet med største klaring, så den
+     * samme pinnen passer når bare platen skrives ut på nytt.
+     */
+    public function stopReach(array $p): float
+    {
+        $d = $this->definition;
+        $hole = $this->holeWidth(['clearance' => $d['parameters']['clearance']['max']] + $p);
+        return $hole / sqrt(3) + $d['plate']['chamfer'] + $d['pin']['stop_grip'];
+    }
+
     /** Hvor mange grader snurrebassen heller når den har lagt seg på en kant. */
     public function tilt(array $p): float
     {
@@ -281,10 +292,17 @@ final class SpinnerModel implements ParametricModel
     public function parts(array $p): array
     {
         $plate = $this->plateVariables($p);
-        $pin = ['width' => $p['pin_width'], 'length' => $p['pin_length'], 'tip' => $this->definition['pin']['tip']];
+        $reach = $this->stopReach($p);
+        $pin = [
+            'width'       => $p['pin_width'],
+            'length'      => $p['pin_length'],
+            'tip'         => $this->definition['pin']['tip'],
+            'stop_at'     => $this->plateHeight($p),
+            'stop_reach'  => $reach,
+            'stop_length' => $this->definition['pin']['stop_length'],
+        ];
         $o = $this->outline($p);
         [$x, $y] = [array_column($o, 0), array_column($o, 1)];
-        $half = $p['pin_width'] / sqrt(3);
         $key = fn(array $vars, string $name) => json_encode([$this->definition['id'], $this->definition['version'], $vars, $name]);
         $base = $this->filename($p);
         return [[
@@ -301,7 +319,7 @@ final class SpinnerModel implements ParametricModel
             'key'       => 'pin',
             'scad'      => 'spinner/pin.scad',
             'variables' => $pin,
-            'bounds'    => ['min' => [-$p['pin_length'] / 2, -$half, 0.0], 'max' => [$p['pin_length'] / 2, $half, $p['pin_width']]],
+            'bounds'    => ['min' => [-$p['pin_length'] / 2, -$reach, 0.0], 'max' => [$p['pin_length'] / 2, $reach, $p['pin_width']]],
             'filename'  => $this->pinFilename($p),
             'count'     => $p['count'],
             'cache_key' => $key($pin, $this->pinFilename($p)),

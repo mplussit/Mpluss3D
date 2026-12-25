@@ -22,7 +22,7 @@ $spEdge = function (array $p, float $x, float $y) use ($sp): float {
 
 test('snurrebass: standardverdier og innhold', function () use ($sp) {
     $p = $sp->validate([]);
-    eq([6, 50.0, 3.0, 3.0, 25.0, 1], [$p['sides'], $p['size'], $p['thickness'], $p['pin_width'], $p['pin_length'], $p['count']]);
+    eq([6, 50.0, 2.0, 3.0, 25.0, 1], [$p['sides'], $p['size'], $p['thickness'], $p['pin_width'], $p['pin_length'], $p['count']]);
     eq(['1', '2', '3', '4', '5', '6'], $p['values']);
     eq(['A', 'B', 'C'], $sp->validate(['sides' => 3, 'content' => 'letters'])['values']);
     eq(12, count(array_unique($sp->validate(['sides' => 12, 'size' => 80, 'content' => 'symbols'])['values'])));
@@ -76,15 +76,58 @@ test('snurrebass: like verdier slås sammen til ett utfall', function () use ($s
     eq([['value' => '1', 'count' => 2], ['value' => '2', 'count' => 1], ['value' => '♥', 'count' => 1]], $sp->outcomes($p));
 });
 
-test('snurrebass: symbolfargen begynner over platen og over pinnen', function () use ($sp) {
-    foreach ([3, 4, 5] as $t) {
-        foreach ([2, 2.5, 3] as $w) {
-            $p = $sp->validate(['thickness' => $t, 'pin_width' => $w]);
-            $d = $sp->describe($p);
-            [$plate, $pin] = $sp->parts($p);
-            eq((float) $t, $d['color_change']);
-            near($d['color_change'] + 0.6, $plate['bounds']['max'][2], 1e-9);
-            ok($pin['bounds']['max'][2] <= $d['color_change'], 'pinnen får ikke symbolfargen');
+test('snurrebass: tykkelse 1–4 mm, og symbolfargen begynner rett over platen', function () use ($sp) {
+    foreach ([1, 1.2, 2, 3.4, 4] as $t) {
+        $p = $sp->validate(['thickness' => $t]);
+        eq((float) $t, $sp->describe($p)['color_change']);
+        near($t + 0.6, $sp->parts($p)[0]['bounds']['max'][2], 1e-9);
+    }
+    foreach ([0.8, 1.1, 4.2] as $t) {
+        rejects($sp, ['thickness' => $t], 'thickness');
+    }
+});
+
+test('snurrebass: stopperne holder platen og er like for alle klaringer', function () use ($sp) {
+    foreach ([2, 2.5, 3] as $w) {
+        $pins = [];
+        foreach ([0, 0.1, 0.3] as $c) {
+            $p = $sp->validate(['pin_width' => $w, 'clearance' => $c]);
+            ok($sp->stopReach($p) >= $sp->holeWidth($p) / sqrt(3) + 0.4 + 1 - 1e-9, 'stopperen er bredere enn hullet med fas');
+            $pins[] = json_encode($sp->parts($p)[1]['variables']);
+        }
+        eq(1, count(array_unique($pins)));
+    }
+});
+
+test('snurrebass: pinnen kan skrives ut liggende uten støtte, og stopperne er der platen skal ligge', function () use ($sp, $config, $binary, $tmp) {
+    if (!$binary) {
+        throw new SkipTest('OpenSCAD mangler');
+    }
+    $scad = ScadGenerator::fromConfig($config);
+    foreach ([2, 2.5, 3] as $w) {
+        foreach ([20, 25, 30] as $length) {
+            $p = $sp->validate(['pin_width' => $w, 'pin_length' => $length]);
+            $part = $sp->parts($p)[1];
+            $scad->render($part['scad'], $part['variables'], "$tmp/pin.stl");
+            $r = (new StlInspector())->inspect("$tmp/pin.stl", $part['bounds']);
+            ok($r['ok'], "$w $length: " . implode(' ', $r['problems']));
+            $data = file_get_contents("$tmp/pin.stl");
+            $stop = 0.0;
+            for ($i = 0, $n = unpack('V', substr($data, 80, 4))[1]; $i < $n; $i++) {
+                $f = array_values(unpack('g12', substr($data, 84 + 50 * $i, 48)));
+                [$a, $b, $c] = [array_slice($f, 3, 3), array_slice($f, 6, 3), array_slice($f, 9, 3)];
+                [$u, $v] = [[$b[0] - $a[0], $b[1] - $a[1], $b[2] - $a[2]], [$c[0] - $a[0], $c[1] - $a[1], $c[2] - $a[2]]];
+                $cross = [$u[1] * $v[2] - $u[2] * $v[1], $u[2] * $v[0] - $u[0] * $v[2], $u[0] * $v[1] - $u[1] * $v[0]];
+                $area = sqrt($cross[0] ** 2 + $cross[1] ** 2 + $cross[2] ** 2);
+                if (max($a[2], $b[2], $c[2]) > 0.001) {
+                    ok($cross[2] / $area > -0.72, "$w $length: overheng brattere enn 45°");
+                }
+                // Flatene platen hviler på: vendt mot den øverste enden, i høyden plate_height
+                if ($cross[0] / $area > 0.999 && abs($a[0] + $length / 2 - $sp->plateHeight($p)) < 0.001) {
+                    $stop += $area / 2;
+                }
+            }
+            ok($stop > 2 * $w, "$w $length: for liten flate på stopperne ($stop mm²)");
         }
     }
 });
@@ -105,8 +148,8 @@ test('snurrebass: STL-ene er lukkede og målriktige for alle kanter og innhold',
     // Bredeste og høyeste tekst sammen
     $cases[] = ['sides' => 4, 'size' => 50, 'content' => 'custom', 'values' => ['−100', 'Åg', '(1)', 'Q,j']];
     $cases[] = ['sides' => 3, 'size' => 80, 'content' => 'custom', 'values' => ['MMMM', 'ÅÅÅÅ', 'gjpq']];
-    $cases[] = ['sides' => 4, 'size' => 30, 'content' => 'custom', 'values' => ['+', '−', '×', '÷'], 'pin_width' => 2, 'thickness' => 5];
-    $cases[] = ['sides' => 3, 'size' => 40, 'clearance' => 0, 'pin_length' => 20];
+    $cases[] = ['sides' => 4, 'size' => 30, 'content' => 'custom', 'values' => ['+', '−', '×', '÷'], 'pin_width' => 2, 'thickness' => 4];
+    $cases[] = ['sides' => 3, 'size' => 40, 'clearance' => 0, 'pin_length' => 20, 'thickness' => 1];
     $cases[] = ['sides' => 6, 'size' => 80, 'clearance' => 0.3, 'pin_width' => 2.5, 'pin_length' => 30];
     foreach ($cases as $case) {
         foreach ($sp->parts($sp->validate($case)) as $part) {
