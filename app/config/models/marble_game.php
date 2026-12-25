@@ -2,8 +2,8 @@
 /**
  * Kulespill: arkene som ligger på papirbrettet under kulespillet.
  *
- * Kulespillet har fem deler, tegnet i SolidCraft (kulespill_v5.sc,
- * kulespill_v5_B.sc og kulespill_v5_C.sc): hoveddel, høyre og venstre sidedel,
+ * Kulespillet har fem deler, tegnet i SolidCraft (kulespill_v6.sc,
+ * kulespill_v6_B.sc og kulespill_v6_C.sc): hoveddel, høyre og venstre sidedel,
  * papirbrett og pinne. De ligger ferdig som STL i public/assets/kulespill/,
  * snudd slik de skal skrives ut. Det finnes tre spillbrett, A, B og C, med ulike
  * lommer og pinner. Under hver lomme er det et gjennomgående hull på Ø20 mm,
@@ -19,7 +19,7 @@ declare(strict_types=1);
 
 return [
     'id'      => 'marble_game',
-    'version' => 2,
+    'version' => 3,
 
     // Spillet (fra SolidCraft-modellen).
     'board' => [
@@ -40,38 +40,40 @@ return [
     'hole_diameter' => 20.0,
 
     // Tre spillbrett med ulik plassering og ulikt antall hull og pinner.
-    // Alle er laget fra samme SolidCraft-modell (kulespill_v5.sc, kulespill_v5_B.sc,
-    // kulespill_v5_C.sc): lommene står i et rutenett med kolonner på x = −59,5,
-    // −9,5 og 40,5 og rader på y = 12,5, −37,5, −87,5 og −137,5. Hullene står
-    // i lesefølge på arket: rad for rad ovenfra, venstre mot høyre.
+    // Alle er laget fra samme SolidCraft-modell (kulespill_v6.sc, kulespill_v6_B.sc,
+    // kulespill_v6_C.sc) og har samme ledekurve oppe til venstre. Hullene og pinnene er
+    // plassert med en simulering av kula, så alle hullene kan treffes. Hullene står i
+    // lesefølge på arket: rad for rad ovenfra, venstre mot høyre. Hull med under 15 mm
+    // forskjell i høyden regnes til samme rad.
     // Brettene bruker de samme sidedelene, papirbrettet og pinnen.
     'layouts' => [
         'A' => [
             'pins'  => 9,
             'holes' => [
-                [-9.5, 12.5],
-                [-59.5, -37.5], [40.5, -37.5],
-                [-59.5, -87.5], [-9.5, -87.5], [40.5, -87.5],
-                [-59.5, -137.5], [-9.5, -137.5], [40.5, -137.5],
+                [6, 25],
+                [19, -20],
+                [-59.5, -68], [-5, -63], [39.5, -71],
+                [-27.5, -104.5], [14.5, -101],
+                [-61, -130], [-4.5, -136],
             ],
             'file'  => ['path' => 'assets/kulespill/hoveddel-a.stl', 'filename' => 'kulespill-a-hoveddel.stl'],
         ],
         'B' => [
-            'pins'  => 13,
+            'pins'  => 12,
             'holes' => [
-                [-9.5, 12.5],
-                [-59.5, -37.5], [40.5, -37.5],
-                [-9.5, -87.5],
-                [-59.5, -137.5], [40.5, -137.5],
+                [19, -20],
+                [-60, -75], [-15, -69], [40.5, -61],
+                [-38, -124], [14, -124],
             ],
             'file'  => ['path' => 'assets/kulespill/hoveddel-b.stl', 'filename' => 'kulespill-b-hoveddel.stl'],
         ],
         'C' => [
-            'pins'  => 7,
+            'pins'  => 10,
             'holes' => [
-                [-59.5, -37.5], [-9.5, -37.5], [40.5, -37.5],
-                [-59.5, -87.5], [40.5, -87.5],
-                [-59.5, -137.5], [-9.5, -137.5], [40.5, -137.5],
+                [19, -20],
+                [-61, -59], [-12, -62], [44, -60],
+                [-37, -98], [18, -106],
+                [-12.5, -138], [43.5, -126],
             ],
             'file'  => ['path' => 'assets/kulespill/hoveddel-c.stl', 'filename' => 'kulespill-c-hoveddel.stl'],
         ],

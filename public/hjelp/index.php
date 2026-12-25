@@ -386,7 +386,7 @@ $shown = static fn(string $slug): bool => isset($site['pages'][$slug]);
                 delene passer selv om printere skriver ut litt ulikt. Legg arket i papirbrettet, og skyv det inn under spillet.</li>
             <li>Skal du bytte ark, dytter du det ut nedenfra gjennom det avlange hullet i papirbrettet.</li>
             <li>Bøy pinnen bakover og slipp for å skyte ut kula.</li>
-            <li>Hullarket skal skrives ut i 100 %, ellers står ikke tallene midt i hullene.</li></ul>
+            <li>Hullarket skal skrives ut i 100 %, ellers står ikke tallene midt i hullene. Arket må ha samme bokstav (A, B eller C) som brettet.</li></ul>
     </article>
 <?php endif; ?>
 

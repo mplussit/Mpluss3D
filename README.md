@@ -835,15 +835,15 @@ Passformen mot ekte klosser er **uprøvd** til en ramme er skrevet ut og testet.
 
 ## Kulespill
 
-Tre kulespill, A, B og C, tegnet i SolidCraft (`kulespill_v5.sc`, `kulespill_v5_B.sc` og `kulespill_v5_C.sc`). Under hver lomme er det et gjennomgående hull på Ø20 mm. Et ark på papirbrettet under spillet syns gjennom hullene, og læreren bestemmer hva som står der. En klinkekule i glass blir liggende i lommen, og innholdet kan leses gjennom den.
+Tre kulespill, A, B og C, tegnet i SolidCraft (`kulespill_v6.sc`, `kulespill_v6_B.sc` og `kulespill_v6_C.sc`). Under hver lomme er det et gjennomgående hull på Ø20 mm. Et ark på papirbrettet under spillet syns gjennom hullene, og læreren bestemmer hva som står der. En klinkekule i glass blir liggende i lommen, og innholdet kan leses gjennom den.
 
 ### Delene
 
 | Del | Fil i `public/assets/kulespill/` | Mål i utskriftsretning |
 |---|---|---|
 | Hoveddel A | `hoveddel-a.stl` | 170 × 255 × 15 mm med ører mot krølling i hjørnene. 9 hull, 9 pinner |
-| Hoveddel B | `hoveddel-b.stl` | Samme mål. 6 hull, 13 pinner |
-| Hoveddel C | `hoveddel-c.stl` | Samme mål. 8 hull, 7 pinner |
+| Hoveddel B | `hoveddel-b.stl` | Samme mål. 6 hull, 12 pinner |
+| Hoveddel C | `hoveddel-c.stl` | Samme mål. 8 hull, 10 pinner |
 | Høyre og venstre sidedel | `sidedel-hoyre.stl`, `sidedel-venstre.stl` | 56 × 164 × 12,5 mm. Holder spillet i 10,9° helling, med hylle og stopper til papirbrettet |
 | Papirbrett | `papirbrett.stl` | 160 × 238,5 × 2 mm, lomme på 155 × 233,5 × 1 mm til arket. Avlangt hull øverst for å dytte arket ut nedenfra (bare her, ikke i hoveddelen) |
 | Pinne | `pinne.stl` | 12,5 × 101 × 16 mm. Ligger på den største flaten med lengden i y-retning, så den får plass ved siden av hoveddelen, papirbrettet eller sidedelene. Bøyes bakover og slippes for å skyte ut kula |
@@ -853,10 +853,18 @@ Tre kulespill, A, B og C, tegnet i SolidCraft (`kulespill_v5.sc`, `kulespill_v5_
 * **Pinnen** har et svalehaleformet feste med 5° skråning på hver side, som hakket i hoveddelen. Festet er tegnet 0,05 mm for bredt per side, så det kiler seg fast ca. 0,6 mm høyere enn tegnet. Det er 3,5 mm luft under festet, så det kan synke og fortsatt klemme til hakket er ca. 0,3 mm for vidt per side. Støtteplaten (24 mm bred) ligger mot forveggen og hindrer at pinnen vipper når den bøyes.
 * **Støteren** er 5,7 mm høy med flat tupp og toppen 11,2 mm over undersiden av hoveddelen. En klinkekule på 17 mm ligger med midten 10,5 mm oppe, så den treffes midt på, også om pinnen sitter litt høyere eller lavere. Hullet i veggen er Ø10 mm, og støteren går klar av det fra 2,5 mm lavere til 0,6 mm høyere enn tegnet, også når pinnen er bøyd 8 mm bakover.
 * Papirbrettet slutter 0,7 mm over stopperne på sidedelene når det er tegnet, og hviler på dem når spillet står på bordet.
-* Lommene står i et rutenett på 3 × 4 plasser (mm, origo i sentrum av den runde toppen): x = −59,5, −9,5 og 40,5, y = 12,5, −37,5, −87,5 og −137,5. Hvert brett bruker noen av plassene (`layouts` i `app/config/models/marble_game.php`). Plassen øverst til venstre brukes ikke, for der får ikke fasen mot gulvet plass inntil den runde kanten.
-* B og C er laget fra `kulespill_v5.sc` ved å velge andre profiler i Extrude1 (gulvet, tette hull) og Extrude2 (lommer og pinner) og andre kanter i Chamfer3, og ved å legge til pinner (Ø3,5 mm, opp til 15 mm, med 2,5 mm fas) der skissen ikke har noen.
-* **Kantpinnen** på (−65,7, 20,5) er lik på A, B og C. Kula følger kanten rundt buen, og pinnen slår den ut før den går i det øverste hullet til venstre. Det er 6,9 mm mellom pinnen og kanten, så kula ikke kan passere der. En kule på 14–20 mm får tyngdepunktet 1,5–5,6 mm til høyre for pinnen og ruller av. En kule på 12 mm kan bli liggende.
-* De andre pinnene står minst 18 mm fra vegger, lommer og andre pinner, så en kule på 16 mm ikke kan bli sittende fast.
+* **Kulebanen** er lik på A, B og C. Kula følger den runde toppen til venstre. Der begynner en *ledekurve* (innvendig radius 34 mm, fra 150° til 238°), som svinger kula inn mot midten av brettet. Skilleveggen langs utskytingsbanen går opp til den runde toppen og 15° videre, så kula ikke går tilbake samme vei. Ingen pinner står i selve kulebanen.
+* **Hull og pinner** er plassert med en todimensjonal simulering av kula, og er ulike på de tre brettene. Koordinatene (mm, origo i sentrum av den runde toppen) står i `layouts` i `app/config/models/marble_game.php`. Simuleringen brukte kuler på 16–17,5 mm, ulik fart, sprett og friksjon og 0,4 mm avvik i plasseringene. Resultatet er regnet, ikke målt på utskrifter:
+
+  | Brett | Andel av kulene i hvert hull (%) | Utenfor hullene | Tilbake | Blir liggende |
+  |---|---|---|---|---|
+  | A | 3–20 | 3 % | 0 % | 3 % |
+  | B | 10–19 | 19 % | 3 % | 2 % |
+  | C | 7–21 | 8 % | 1 % | 2 % |
+
+  De gamle brettene med kantpinne fikk i samme simulering 68 % tilbake, og fem av de ni hullene på A fikk under 1 % hver.
+* Koppen rundt hvert hull er 1,8 mm tykk og 13 mm høy, med åpning på 140° oppover. Pinnene er Ø3,5 mm og går opp til 15 mm, med 2 mm fas mot gulvet.
+* v6 er laget fra v5 ved å fjerne alt inne på banen, tette de gamle hullene og bygge opp på nytt (fra «Rydd bane» i tidslinjen). Sidedeler, papirbrett og pinne er de samme som i v5. Hullark til de gamle brettene passer ikke.
 
 ### Arkene
 
@@ -1236,7 +1244,7 @@ Kulespill:
 - [ ] Skyt ut kula 50 ganger: pinnen skal ikke sprekke eller løsne. Kontroller at støteren treffer kula (17 mm) midt på.
 - [ ] Legg arket (154 × 232,5 mm) i papirbrettet. Det skal ligge flatt i lomma.
 - [ ] Skriv ut hullarket i 100 %, mål kontrollinja (100 mm) og klipp langs streken. Innholdet skal stå midt i alle hullene, på A, B og C.
-- [ ] Skriv ut B og C og kontroller at kula ikke blir sittende fast mellom pinner, lommer og vegger.
+- [ ] Skyt 50 kuler med ulik fart på A, B og C, og tell hvor de havner. Alle hullene skal kunne treffes, få kuler skal gå tilbake, og kula skal ikke bli sittende fast.
 - [ ] Kontroller at innholdet kan leses gjennom en klinkekule i glass, også lange regnestykker.
 
 ## Drift på server

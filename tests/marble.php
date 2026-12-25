@@ -48,21 +48,25 @@ $sheetItems = fn(array $page): array => array_merge(...array_map(fn($it) => $it[
 
 test('kulespill: hullene fra SolidCraft-modellene ligger på arket, med plass til innholdet', function () use ($marble, $mdef, $mp) {
     eq(['A' => 9, 'B' => 6, 'C' => 8], array_map(fn($l) => count($l['holes']), $mdef['layouts']));
-    eq(['A' => 9, 'B' => 13, 'C' => 7], array_map(fn($l) => $l['pins'], $mdef['layouts']));
+    eq(['A' => 9, 'B' => 12, 'C' => 10], array_map(fn($l) => $l['pins'], $mdef['layouts']));
     $sh = $marble->sheets($mp());
-    // Lommene i SolidCraft-modellene står i et rutenett på 3 × 4 plasser.
-    $cols = [-59.5, -9.5, 40.5];
-    $rows = [12.5, -37.5, -87.5, -137.5];
     foreach ($mdef['layouts'] as $key => $layout) {
         $holes = $layout['holes'];
         eq(count($holes), count(array_unique(array_map('json_encode', $holes))), "$key: to like hull");
-        // Lesefølge: rad for rad ovenfra, venstre mot høyre.
-        $sorted = $holes;
-        usort($sorted, fn($a, $b) => [-$a[1], $a[0]] <=> [-$b[1], $b[0]]);
-        eq($sorted, $holes, "$key: hullene i lesefølge");
+        // Lesefølge: rad for rad ovenfra, venstre mot høyre. Under 15 mm høydeforskjell er samme rad.
+        for ($i = 1; $i < count($holes); $i++) {
+            [[$x0, $y0], [$x1, $y1]] = [$holes[$i - 1], $holes[$i]];
+            ok(abs($y1 - $y0) < 15 ? $x1 > $x0 : $y1 < $y0, "$key: hull " . ($i + 1) . ' er ikke i lesefølge');
+        }
+        // Koppene rundt hullene (Ø24 mm) går ikke i hverandre eller i skilleveggen på x = 57,5.
+        foreach ($holes as $i => [$x, $y]) {
+            ok($x - 12 > -77.5 && $x + 12 < 57.5, "$key: koppen ($x, $y) går i veggen");
+            for ($j = 0; $j < $i; $j++) {
+                ok(hypot($x - $holes[$j][0], $y - $holes[$j][1]) > 26, "$key: to kopper går i hverandre");
+            }
+        }
         ok(count($holes) <= count($mdef['letters']) && count($holes) <= count($mdef['symbols']), "$key: for mange hull");
         foreach ($holes as [$x, $y]) {
-            ok(in_array($x, $cols, true) && in_array($y, $rows, true), "$key: hull ($x, $y) utenfor rutenettet");
             [$sx, $sy] = $sh->toSheet($x, $y);
             $r = $mdef['hole_diameter'] / 2;
             ok($sx - $r >= MarbleSheets::SHEET_X && $sx + $r <= MarbleSheets::SHEET_X + 154, "$key: hull ($x, $y) utenfor arket i x");
@@ -391,15 +395,44 @@ test('kulespill: STL-filene og forhåndsbildet finnes, og ingen OpenSCAD-deler',
     ok(!$covered($mdef['files']['parts']['tray'], 0.13, 55.07), 'papirbrettet mangler hullet');
     foreach ($mdef['layouts'] as $key => $layout) {
         ok($covered($layout['file'], 0.13, 55.07), "hoveddel $key har hull i gulvet øverst");
-        ok(!$covered($layout['file'], $layout['holes'][0][0] + 0.13, $layout['holes'][0][1] + 0.07), "hoveddel $key: lommene er åpne");
-        // Kantpinnen som slår kula ut fra kanten før det øverste hullet til venstre.
-        $bin = file_get_contents(__DIR__ . '/../public/' . $layout['file']['path']);
-        $top = 0;
-        for ($i = 0, $n = unpack('V', substr($bin, 80, 4))[1]; $i < $n; $i++) {
-            [$x, $y, $z] = array_values(unpack('g3', substr($bin, 84 + 50 * $i + 12, 12)));
-            $top += (int) (hypot($x + 65.7, $y - 20.5) < 1.8 && abs($z - 15) < 0.01);
+        foreach ($layout['holes'] as [$x, $y]) {
+            ok(!$covered($layout['file'], $x + 0.13, $y + 0.07), "hoveddel $key: hullet ($x, $y) er ikke i modellen");
         }
-        ok($top > 0, "hoveddel $key mangler kantpinnen");
+        // Toppene på pinnene (Ø3,5 mm) ligger på z = 15. Én midte per pinne, og like mange som i oppsettet.
+        $bin = file_get_contents(__DIR__ . '/../public/' . $layout['file']['path']);
+        $edges = [];
+        $guide = false;
+        for ($i = 0, $n = unpack('V', substr($bin, 80, 4))[1]; $i < $n; $i++) {
+            $v = array_values(unpack('g9', substr($bin, 84 + 50 * $i + 12, 36)));
+            if (abs($v[2] - 15) > 0.01 || abs($v[5] - 15) > 0.01 || abs($v[8] - 15) > 0.01) {
+                continue;
+            }
+            // Ledekurven (radius 34–36,5 mm) ender ved (−56, −7) og sender kula inn på brettet.
+            $guide = $guide || (hypot($v[0] + 56.2, $v[1] + 7.9) < 2.5);
+            $edges[] = [[$v[0], $v[1]], [$v[3], $v[4]], [$v[6], $v[7]]];
+        }
+        ok($guide, "hoveddel $key mangler ledekurven");
+        // Trekanter som henger sammen, er én flate.
+        $root = [];
+        $find = function (string $p) use (&$root): string {
+            while (($root[$p] ??= $p) !== $p) {
+                $p = $root[$p];
+            }
+            return $p;
+        };
+        $id = fn(array $p): string => sprintf('%.3f,%.3f', $p[0], $p[1]);
+        foreach ($edges as [$a, $b, $c]) {
+            $root[$find($id($a))] = $find($id($b));
+            $root[$find($id($b))] = $find($id($c));
+        }
+        $box = [];
+        foreach (array_keys($root) as $p) {
+            [$x, $y] = array_map('floatval', explode(',', $p));
+            $q = $box[$find($p)] ?? [INF, -INF, INF, -INF];
+            $box[$find($p)] = [min($q[0], $x), max($q[1], $x), min($q[2], $y), max($q[3], $y)];
+        }
+        $small = array_filter($box, fn($q) => $q[1] - $q[0] < 3.6 && $q[3] - $q[2] < 3.6);
+        eq($layout['pins'], count($small), "hoveddel $key: antall pinner i modellen");
     }
     // Pinnen ligger på den største flaten, med lengden i y-retning, så den får plass ved siden av de andre delene.
     $bin = file_get_contents(__DIR__ . '/../public/' . $mdef['files']['parts']['pin']['path']);
