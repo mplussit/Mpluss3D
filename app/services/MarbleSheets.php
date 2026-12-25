@@ -6,16 +6,7 @@ declare(strict_types=1);
  *
  * Lager innholdet (tall, regnestykker, bokstaver eller symboler i hullene
  * på spillbrett A, B eller C, verdier, oppgaver og fasit) og legger det ut som A4-sider av
- * enkle tegneelementer i millimeter fra øvre venstre hjørne:
- *
- *   ['k' => 'rect',   'x', 'y', 'w', 'h', 'f' => fyll, 's' => strek, 'lw', 'd' => [på, av]]
- *   ['k' => 'line',   'x1', 'y1', 'x2', 'y2', 's', 'lw', 'd']
- *   ['k' => 'circle', 'x', 'y', 'r', 'f', 's', 'lw', 'd']
- *   ['k' => 'poly',   'p' => [[x, y], …], 'f', 's', 'lw', 'open' => true for åpen linje]
- *   ['k' => 'text',   'x', 'y' (grunnlinje), 't', 'sz' (mm), 'b' (fet), 'c' (farge), 'a' (L, C, R)]
- *   ['k' => 'group',  'm' => [a, b, c, d, e, f], 'items' => [...]]
- *       elementer i et eget koordinatsystem: (x, y) → (a·x + c·y + e, b·x + d·y + f),
- *       som SVG-attributtet transform="matrix(a b c d e f)"
+ * tegneelementer (se SheetPages).
  *
  * Alle sidene er liggende A4. Hullarket (154 × 232,5 mm) er for høyt til å stå
  * rett på en liggende side, så selve arket ligger i en gruppe som er dreid 90°
@@ -24,7 +15,7 @@ declare(strict_types=1);
  *
  * Både PDF-en (MarblePdf) og hullarket på 3D-modellen i nettleseren
  * (public/js/sheet-svg.js) tegner nøyaktig disse elementene, så de kan
- * ikke bli forskjellige. Tekstbredder måles med FPDFs Helvetica-metrikk.
+ * ikke bli forskjellige.
  *
  * Fasit (p['_fasit']): de samme sidene, men med svarene fylt inn (rødt) på
  * oppgavearket: verdiene og svaret i «Regn med verdiene» og en løsning i
@@ -32,10 +23,8 @@ declare(strict_types=1);
  *
  * Alt er deterministisk: samme parametere og samme frø (seed) gir samme ark.
  */
-final class MarbleSheets
+final class MarbleSheets extends SheetPages
 {
-    public const PAGE_W = 210.0;
-    public const PAGE_H = 297.0;
     /**
      * Arkets øvre venstre hjørne (154 × 232,5 mm) i hullarkets egne koordinater,
      * som er en stående A4 med arket midt på. På den liggende siden dreies dette
@@ -47,34 +36,11 @@ final class MarbleSheets
     public const SHEET_LX = 32.25;
     public const SHEET_LY = 30.0;
 
-    private const M = 18.0;                 // marg på oppgavesidene
-    private const BOTTOM = 276.0;           // innhold slutter over bunnteksten
-    private const INK = '#161616';
-    private const INK2 = '#5d5a55';
-    private const ACCENT = '#a33f0e';
-    private const ORANGE = '#f36d21';
-    private const RULE = '#d9d2c4';
-    private const SOFT = '#f3efe7';
     private const HOLE_FILL = '#fff3e6';
-    private const ANSWER = '#c81e1e';
-    private const PT = 25.4 / 72;           // mm per punkt
-
-    /** Gjeldende side: alle sidene er liggende (som i M+ matematikk). */
-    private float $pw = self::PAGE_W;
-    private float $ph = self::PAGE_H;
-
-    private LabelPdf $metrics;
-    private array $pages = [];
-    private array $warnings = [];
-    /** Fasitutgaven: svarene fylles inn. */
-    private bool $fasit;
-    /** Siden som lages nå, har svar. */
-    private bool $pageAnswers = false;
 
     public function __construct(private array $def, private array $p)
     {
-        $this->metrics = new LabelPdf();
-        $this->fasit = !empty($p['_fasit']);
+        parent::__construct(!empty($p['_fasit']));
     }
 
     /* ================================================================ Innhold */
@@ -246,27 +212,6 @@ final class MarbleSheets
         return $out;
     }
 
-    /** @return list<list<int>> */
-    public static function combinations(int $n, int $k, int $start = 0): array
-    {
-        if ($k === 0) {
-            return [[]];
-        }
-        $out = [];
-        for ($i = $start; $i <= $n - $k; $i++) {
-            foreach (self::combinations($n, $k - 1, $i + 1) as $rest) {
-                $out[] = array_merge([$i], $rest);
-            }
-        }
-        return $out;
-    }
-
-    /** Regnetegnet slik det skrives på arket. «–» (tankestrek) har samme bredde som et siffer. */
-    public static function opSign(string $op): string
-    {
-        return ['+' => '+', '-' => '–', '*' => '×', '/' => ':'][$op];
-    }
-
     /* ================================================================== Sider */
 
     /**
@@ -293,44 +238,16 @@ final class MarbleSheets
                 $this->taskSheet($v, $num);
             }
         }
-        $total = count($this->pages);
-        foreach ($this->pages as $i => &$page) {
-            $page['items'][] = $this->text($page['w'] - self::M, $page['h'] - 6.5, 'Side ' . ($i + 1) . " av $total", 2.3, false, '#828282', 'R');
-        }
-        unset($page);
+        $this->numberPages();
         return ['pages' => $this->pages, 'variants' => $variants, 'warnings' => array_values($this->warnings)];
     }
 
-    private function addPage(string $kind, string $label, ?int $variant, array $items): void
+    protected function kicker(): string
     {
-        $items[] = $this->text(self::M, $this->ph - 6.5, $this->footerText(), 2.3, false, '#828282');
-        if ($this->fasit && $this->pageAnswers) {
-            // «FASIT» øverst til høyre (til venstre for «Sett n» hvis den står der).
-            $x = $this->pw - self::M - ($variant ? $this->tw("Sett $variant", 2.82, true) + 5 : 0);
-            $items[] = $this->text($x, 13, 'FASIT', 2.82, true, self::ANSWER, 'R');
-        }
-        $this->pages[] = [
-            'kind' => $kind, 'label' => $label, 'variant' => $variant,
-            'o' => $this->pw > $this->ph ? 'L' : 'P', 'w' => $this->pw, 'h' => $this->ph,
-            'answers' => $this->pageAnswers,
-            'items' => $items,
-        ];
-        $this->pageAnswers = false;
+        return 'M+ 3D  ·  KULESPILL ' . $this->p['layout'];
     }
 
-    /** Liggende A4 (alle sidene); $landscape = false gir stående mål. */
-    private function orient(bool $landscape): void
-    {
-        [$this->pw, $this->ph] = $landscape ? [self::PAGE_H, self::PAGE_W] : [self::PAGE_W, self::PAGE_H];
-    }
-
-    /** Innhold slutter over bunnteksten. */
-    private function bottom(): float
-    {
-        return $this->ph - 21.0;
-    }
-
-    private function footerText(): string
+    protected function footerText(): string
     {
         $c = $this->def['contents'][$this->p['content']];
         return "M+ 3D · Kulespill {$this->p['layout']} · $c · frø {$this->p['seed']}";
@@ -679,20 +596,6 @@ final class MarbleSheets
         return $items;
     }
 
-    /**
-     * Et svar sentrert om (cx, midt) – bare i fasiten, men siden merkes alltid.
-     * Skriften krympes så svaret får plass i bredden $w.
-     */
-    private function answer(float $cx, float $mid, string $s, float $size, float $w): array
-    {
-        $this->pageAnswers = true;
-        if (!$this->fasit) {
-            return [];
-        }
-        $size = min($size, $size * $w / max(0.1, $this->tw($s, $size, true)));
-        return [$this->text($cx, $mid + 0.359 * $size, $s, $size, true, self::ANSWER, 'C')];
-    }
-
     /** a)  [  ] + [  ] = 13. I fasiten står én løsning i rutene og de andre under. */
     private function findItem(float $x, float $y, string $tag, array $f, array $holes, float $w): array
     {
@@ -736,70 +639,14 @@ final class MarbleSheets
 
     /* ------------------------------------------------------------- Felles */
 
-    /** Topptekst, tittel og ingress som de andre PDF-ene. @return array{0:list<array>,1:float} */
-    private function header(string $title, ?int $num, string $lead): array
-    {
-        $tx = self::M + 14;
-        $items = [
-            ...$this->badge(self::M, 17.5, 10.5),
-            $this->text($tx, 13, 'M+ 3D  ·  KULESPILL ' . $this->p['layout'], 2.82, true, self::ACCENT),
-            $this->text($tx, 25, $title, 7.76, true, self::INK),
-            ['k' => 'rect', 'x' => $tx, 'y' => 28.5, 'w' => 14, 'h' => 1.2, 'f' => self::ORANGE],
-        ];
-        if ($num) {
-            $items[] = $this->text($this->pw - self::M, 13, "Sett $num", 2.82, true, self::INK2, 'R');
-        }
-        $y = 36.5;
-        if ($lead !== '') {
-            foreach ($this->wrap($lead, 3.7, $this->pw - 2 * self::M) as $line) {
-                $items[] = $this->text(self::M, $y, $line, 3.7, false, self::INK2);
-                $y += 5;
-            }
-            $y += 5;
-        }
-        return [$items, $y];
-    }
-
     /** Merket med bokstaven til spillbrettet (A, B eller C): oransje rute med hvit bokstav. */
-    private function badge(float $x, float $y, float $size): array
+    protected function badge(float $x, float $y, float $size): array
     {
         $fs = $size * 0.72;
         return [
             ['k' => 'rect', 'x' => $x, 'y' => $y, 'w' => $size, 'h' => $size, 'f' => self::ORANGE],
             $this->text($x + $size / 2, $y + $size / 2 + 0.359 * $fs, $this->p['layout'], $fs, true, '#ffffff', 'C'),
         ];
-    }
-
-    private function text(float $x, float $y, string $t, float $size, bool $bold, string $color, string $align = 'L'): array
-    {
-        return ['k' => 'text', 'x' => $x, 'y' => $y, 't' => $t, 'sz' => $size, 'b' => $bold, 'c' => $color, 'a' => $align];
-    }
-
-    /** Tekstbredde i mm (Helvetica, størrelse i mm). */
-    public function tw(string $s, float $size, bool $bold = false): float
-    {
-        $this->metrics->SetFont('Helvetica', $bold ? 'B' : '', $size / self::PT);
-        return $this->metrics->GetStringWidth(LabelPdf::enc($s));
-    }
-
-    /** @return list<string> */
-    private function wrap(string $text, float $size, float $width): array
-    {
-        $lines = [];
-        $line = '';
-        foreach (preg_split('/\s+/u', trim($text)) as $word) {
-            $try = $line === '' ? $word : "$line $word";
-            if ($line !== '' && $this->tw($try, $size) > $width) {
-                $lines[] = $line;
-                $line = $word;
-            } else {
-                $line = $try;
-            }
-        }
-        if ($line !== '') {
-            $lines[] = $line;
-        }
-        return $lines;
     }
 
     /* --------------------------------------------------------------- Symboler */

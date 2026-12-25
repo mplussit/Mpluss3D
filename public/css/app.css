@@ -1269,3 +1269,10 @@ p { margin: 0; }
 }
 .spinner-shapes button:hover { border-color: var(--ink); }
 .spinner-shapes button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ------------------------------------------------------------ Blinkspill */
+.target-controls { align-items: center; }
+.target-result { font: 700 18px var(--font-display); }
+#content-help { margin-top: 10px; }
+.target-values { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.target-values .small-number { width: 100%; padding: 0 4px; text-align: center; }

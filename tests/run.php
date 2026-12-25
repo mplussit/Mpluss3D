@@ -541,8 +541,8 @@ echo "\nModellregister og API\n";
 
 $registry = new ModelRegistry(__DIR__ . '/../app/config');
 
-test('registeret har terning, brøksirkler, base 10, tallstaver, romfigurer, Regn med Lego, kulespill, regnenøkkel og snurrebass', function () use ($registry) {
-    eq(['dice', 'fractions', 'base10', 'rods', 'solids', 'lego', 'marble', 'wrapkey', 'spinner'], $registry->keys());
+test('registeret har terning, brøksirkler, base 10, tallstaver, romfigurer, Regn med Lego, kulespill, regnenøkkel, snurrebass og blinkspill', function () use ($registry) {
+    eq(['dice', 'fractions', 'base10', 'rods', 'solids', 'lego', 'marble', 'wrapkey', 'spinner', 'target'], $registry->keys());
     ok($registry->get('lego') instanceof LegoModel);
     ok($registry->get('solids') instanceof SolidModel);
     ok($registry->get('marble') instanceof MarbleModel);
@@ -1873,6 +1873,7 @@ require __DIR__ . '/lego.php';
 require __DIR__ . '/marble.php';
 require __DIR__ . '/wrapkey.php';
 require __DIR__ . '/spinner.php';
+require __DIR__ . '/target.php';
 require __DIR__ . '/plate.php';
 
 // Rydd opp

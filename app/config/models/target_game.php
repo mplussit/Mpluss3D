@@ -1,0 +1,96 @@
+<?php
+/**
+ * Modelldefinisjon: blinkspill. En rund blink med ringer, et ark med poeng under ringene,
+ * og fire katapulter som skyter brikker inn i blinken.
+ */
+
+declare(strict_types=1);
+
+return [
+    'id'       => 'target_game',
+    'version'  => 1,
+    'title'    => 'Blinkspill',
+    'filename' => 'mplus-blinkspill',
+
+    'parameters' => [
+        // Delene
+        'size'       => ['label' => 'Diameter på arket', 'unit' => 'mm', 'min' => 140, 'max' => 180, 'default' => 180, 'step' => 10,
+                         'help' => 'Bunnen blir 5 mm bredere enn arket.'],
+        'rings'      => ['label' => 'Felt fra midten og ut', 'unit' => '', 'min' => 3, 'max' => 5, 'default' => 4, 'step' => 1],
+        'piece'      => ['label' => 'Diameter på brikkene', 'unit' => 'mm', 'min' => 12, 'max' => 18, 'default' => 16, 'step' => 1],
+        'pieces'     => ['label' => 'Brikker per spiller', 'unit' => '', 'min' => 3, 'max' => 8, 'default' => 5, 'step' => 1],
+        'spring'     => ['label' => 'Tykkelse på fjæra', 'unit' => 'mm', 'min' => 0.8, 'max' => 1.2, 'default' => 0.8, 'step' => 0.2,
+                         'help' => 'Tynn fjær gir best kontroll. Tykk fjær skyter hardere.'],
+        'clearance'  => ['label' => 'Klaring i festene', 'unit' => 'mm', 'min' => 0.1, 'max' => 0.4, 'default' => 0.2, 'step' => 0.05,
+                         'help' => 'Avstand på hver side. Velg mer hvis katapultene ikke går ned i hullene.'],
+        // Arkene
+        'num_min'    => ['label' => 'Fra', 'unit' => '', 'min' => 0, 'max' => 999, 'default' => 1, 'step' => 1],
+        'num_max'    => ['label' => 'Til', 'unit' => '', 'min' => 0, 'max' => 999, 'default' => 10, 'step' => 1],
+        'factor_max' => ['label' => 'Største gangetall', 'unit' => '', 'min' => 4, 'max' => 10, 'default' => 5, 'step' => 1],
+        'calc_count' => ['label' => 'Antall oppgaver', 'unit' => '', 'min' => 1, 'max' => 8, 'default' => 3, 'step' => 1],
+        'find_count' => ['label' => 'Antall oppgaver', 'unit' => '', 'min' => 1, 'max' => 8, 'default' => 4, 'step' => 1],
+        'find_size'  => ['label' => 'Brikker per oppgave', 'unit' => '', 'min' => 2, 'max' => 3, 'default' => 3, 'step' => 1],
+        'variants'   => ['label' => 'Antall sett', 'unit' => '', 'min' => 1, 'max' => 10, 'default' => 1, 'step' => 1],
+    ],
+
+    'contents' => [
+        'numbers'     => 'Tall',
+        'factors'     => 'Gange',
+        'expressions' => 'Regnestykker',
+        'custom'      => 'Egne tall',
+    ],
+    'operations'     => ['+' => 'Addisjon', '*' => 'Multiplikasjon'],
+    'expression_max' => [10, 20, 50, 100],
+    'custom_max'     => 999,
+
+    'defaults' => [
+        'content'    => 'numbers',
+        'values'     => [],                 // egne tall fra midten og ut (når content er custom)
+        'ops'        => ['+', '*'],
+        'expr_max'   => 50,
+        'task_score' => true,
+        'task_calc'  => true,
+        'task_find'  => true,
+        'seed'       => 1,
+    ],
+
+    // Bunnen: en flat skål som arket ligger i, med fire fester til katapultene.
+    'tray' => [
+        'floor'     => 1.6,
+        'gap'       => 0.5,     // fra arket til kanten rundt
+        'rim'       => 2.0,     // tykkelsen på kanten
+        'rim_h'     => 5.0,     // over gulvet
+        'push_hole' => 10.0,    // hullet midt i, til å dytte arket ut
+        'dock_len'  => 16.0,
+        'dock_w'    => 20.0,
+        'dock_t'    => 3.0,
+        'peg_from'  => 4.0,     // hullet i festet, målt fra kanten på bunnen
+        'peg_to'    => 12.0,
+    ],
+    // Ringene: ligger oppå arket. Fire eker holder dem sammen og går ned i spor i kanten på bunnen.
+    'grid' => [
+        'wall'   => 1.6,
+        'height' => 8.0,
+        'bevel'  => 0.4,        // skrå topp, så brikkene glir av
+        'gap'    => 0.4,        // mot kanten på bunnen
+        'key'    => 0.3,        // klaring på hver side av ekene i sporene
+    ],
+    'piece' => ['height' => 4.0, 'chamfer' => 0.5],
+
+    // Katapulten: skrives ut liggende på siden, så lagene følger fjæra. Målene er i
+    // tegningen sett fra siden: x ut fra kanten på bunnen, y opp fra bordet.
+    'catapult' => [
+        'width'  => 12.0,
+        'angle'  => 50.0,       // utskytingsvinkel over bordet (grader)
+        'root'   => [10.0, 7.0],
+        'taper'  => 4.0,        // fjæra er tykkere nederst
+        'length' => 62.0,       // den delen av fjæra som bøyes
+        'rest'   => 3.0,        // fra enden av fjæra til brikken
+        'head_t' => 1.8,
+        'ledge'  => 2.2,        // høyden på kanten som brikken hviler mot
+        'tab'    => 11.0,       // fingerplate bak brikken
+        'stop'   => 28.0,       // så langt fjæra kan trekkes før den treffer stopperen
+    ],
+    // Til beregningen av hvor hardt katapulten skyter (PLA). Regnet, ikke målt.
+    'material' => ['e' => 2800.0, 'density' => 1.24e-6, 'fill' => 0.9],
+];

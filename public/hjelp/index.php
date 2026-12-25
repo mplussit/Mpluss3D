@@ -411,6 +411,22 @@ $shown = static fn(string $slug): bool => isset($site['pages'][$slug]);
             <li>Er pinnen for trang eller for løs, endrer du klaringen og skriver ut platen på nytt.</li></ul>
     </article>
 <?php endif; ?>
+
+<?php if ($shown('blinkspill')): ?>
+    <article id="blinkspill" class="model">
+        <h3>Blinkspill</h3>
+        <p>En rund blink med ringer og fire katapulter. Et ark ligger under ringene og viser poengene. Elevene teller treff,
+            ganger med poengene og legger sammen. Velg tall, gangestykker, regnestykker eller egne tall.
+            PDF-en har veiledning, blinkark, poengskjema, oppgaver og fasit.</p>
+        <ul><li>Skriv ut én bunn, ett sett ringer, fire katapulter og brikker til alle. Største blink trenger en byggeplate på minst 200 × 200 mm.
+                Alt får ikke plass på én plate, så legg for eksempel bunnen, ringene og katapultene på hver sin.
+                Skriv gjerne ut brikkene i fire farger, en farge om gangen.</li>
+            <li>Katapultene skal ligge på siden når de skrives ut, slik de kommer på byggeplaten. Reises de opp, knekker fjæra lett.</li>
+            <li>Legg arket i bunnen med strekene mot sporene, legg ringene oppå, og sett katapultene ned i festene.</li>
+            <li>Nye poeng: Trykk «Nye tall», skriv ut et nytt blinkark i 100 % og bytt arket under ringene.</li>
+            <li>Går ikke katapultene ned i festene, øker du klaringen og skriver ut bunnen på nytt.</li></ul>
+    </article>
+<?php endif; ?>
 </section>
 
 <!-- ------------------------------------------------------------------ Ord -->

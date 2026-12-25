@@ -19,4 +19,5 @@ return [
     'marble'    => MarbleModel::class,
     'wrapkey'   => WrapKeyModel::class,
     'spinner'   => SpinnerModel::class,
+    'target'    => TargetModel::class,
 ];

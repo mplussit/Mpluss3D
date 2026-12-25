@@ -18,6 +18,7 @@ Modellene i dag:
 | **Kulespill** (`?side=kulespill`) | `marble` | fem deler (faste filer) | hullark i 1:1 under spillet, verdiark, oppgaver og fasit |
 | **Regnenøkkel** (`?side=regnenokkel`) | `wrapkey` | én nøkkel | veiledning og teststrimmel i 1:1 (1 side) |
 | **Snurrebass** (`?side=snurrebass`) | `spinner` | plate og pinne | veiledning, papirskiver i 1:1 og oppgaver om sannsynlighet med fasit (3 sider) |
+| **Blinkspill** (`?side=blinkspill`) | `target` | bunn, ringer, katapult og brikke | veiledning, blinkark i 1:1, poengskjema og oppgaver med fasit |
 
 STL og PDF bygges fra **samme validerte parametersett**. Kulespillet er unntaket: delene er faste STL-filer tegnet i SolidCraft, og det læreren lager, er arkene. Forhåndsvisningen i nettleseren viser **de genererte STL-filene**, så det som vises, er nøyaktig det som lastes ned.
 
@@ -42,14 +43,15 @@ STL og PDF bygges fra **samme validerte parametersett**. Kulespillet er unntaket
 15. [Kulespill](#kulespill)
 16. [Regnenøkkel](#regnenøkkel)
 17. [Snurrebass](#snurrebass)
-18. [Modellbeskrivelse (JSON) for M+](#modellbeskrivelse-json-for-m)
-19. [API](#api)
-20. [Legge til nye modellparametere](#legge-til-nye-modellparametere)
-21. [Legge til en ny modellgenerator](#legge-til-en-ny-modellgenerator)
-22. [Tester](#tester)
-23. [Drift på server](#drift-på-server)
-24. [Kjente begrensninger](#kjente-begrensninger)
-25. [Beslutninger og avvik fra spesifikasjonen](#beslutninger-og-avvik-fra-spesifikasjonen)
+18. [Blinkspill](#blinkspill)
+19. [Modellbeskrivelse (JSON) for M+](#modellbeskrivelse-json-for-m)
+20. [API](#api)
+21. [Legge til nye modellparametere](#legge-til-nye-modellparametere)
+22. [Legge til en ny modellgenerator](#legge-til-en-ny-modellgenerator)
+23. [Tester](#tester)
+24. [Drift på server](#drift-på-server)
+25. [Kjente begrensninger](#kjente-begrensninger)
+26. [Beslutninger og avvik fra spesifikasjonen](#beslutninger-og-avvik-fra-spesifikasjonen)
 
 ---
 
@@ -73,7 +75,8 @@ mplus-3d/
 │       ├── solids-viewer.js        SolidViewer: romfigur med flater, kanter og hjørner fra geometrimodellen
 │       ├── lego-viewer.js          LegoViewer: valgt ramme / alle rammer, klosser som illustrasjon
 │       ├── marble-viewer.js        MarbleViewer: de fem delene satt sammen, med hullarket som tekstur
-│       ├── sheet-svg.js            Kulespill: hullarket som SVG, brukt som tekstur i MarbleViewer
+│       ├── sheet-svg.js            Kulespill og Blinkspill: arket som SVG, brukt som tekstur i 3D-visningen
+│       ├── target-viewer.js        TargetViewer: blinken med katapulter, arket som tekstur og skudd som animasjon
 │       ├── net-svg.js              Utbrettingsnettet som SVG (samme nett og A4-plassering som PDF-en)
 │       └── pages/
 │           ├── menu.js             Menyen
@@ -83,7 +86,8 @@ mplus-3d/
 │           ├── rods.js             Tallstavsiden
 │           ├── solids.js           Romfigursiden
 │           ├── lego.js             Regn med Lego (rutenett, rammer, regnetegn)
-│           └── marble.js           Kulespill (innhold, oppgaver, varianter, «Lag stykker»)
+│           ├── marble.js           Kulespill (innhold, oppgaver, varianter, «Lag stykker»)
+│           └── target.js           Blinkspill (poeng, ark, deler, «Skyt en runde»)
 ├── app/
 │   ├── bootstrap.php               Autoload, konfig, logging
 │   ├── api/Api.php                 HTTP-endepunkter, felles for alle modeller
@@ -98,7 +102,8 @@ mplus-3d/
 │   │       ├── number_rods.php     Tallstaver: parametere, lengder, antall, farger, tallmerking
 │   │       ├── solid_figures.php   Romfigurer: figurer, parametere, flatefarger, material
 │   │       ├── lego_frames.php     Regn med Lego: modul, høyde, tykkelser, merkefelt, etiketter
-│   │       └── marble_game.php     Kulespill: hullene fra SolidCraft-modellen, innhold, symboler, grenser
+│   │       ├── marble_game.php     Kulespill: hullene fra SolidCraft-modellen, innhold, symboler, grenser
+│   │       └── target_game.php     Blinkspill: parametere, innhold og målene på delene
 │   └── services/
 │       ├── ParametricModel.php     Grensesnittet alle modeller implementerer
 │       ├── ModelRegistry.php       Slår opp modeller fra models.php
@@ -136,13 +141,17 @@ mplus-3d/
 │       ├── LegoModel.php           Regn med Lego: validering, geometri, STL-deler, beskrivelse
 │       ├── LegoPdf.php             Regn med Lego: oversikt og etiketter
 │       ├── MarbleModel.php         Kulespill: validering, beskrivelse (sidene), PDF
+│       ├── SheetPages.php          Felles for spillene: topptekst, bunntekst, svar og tekst som tegneelementer
 │       ├── MarbleSheets.php        Kulespill: innhold (frø), oppgaver, fasit og sideoppsett som tegneelementer
-│       └── MarblePdf.php           Kulespill: tegner sidene i PDF
+│       ├── MarblePdf.php           Kulespill og Blinkspill: tegner sidene i PDF
+│       ├── TargetModel.php         Blinkspill: validering, geometri, beregning av skuddet, STL-deler
+│       └── TargetSheets.php        Blinkspill: innhold (frø), poengskjema, oppgaver og fasit
 ├── models/
 │   ├── dice/cube.scad              Terninggeometrien
 │   ├── base10/block.scad           Én base 10-kloss (ener, tier, hundrer, tusener)
 │   ├── rods/rod.scad               Én tallstav (lengde 1–10, inndeling, tall)
 │   ├── solids/solid.scad           Romfigurene (massive eller hule), bygd av tall fra Solid-klassene
+│   ├── target/                     Blinkspill: tray, grid, catapult og piece
 │   ├── lego/frame.scad             Én Lego-ramme (form som tall, tekst som tegnkoder)
 │   └── fractions/
 │       ├── sector.scad             Én brøkbrikke (sektor)
@@ -158,7 +167,8 @@ mplus-3d/
     ├── run.php                     Automatiserte tester
     ├── solids.php                  Tester for romfigurene (tas inn av run.php)
     ├── lego.php                    Tester for Regn med Lego (tas inn av run.php)
-    └── marble.php                  Tester for kulespillet (tas inn av run.php)
+    ├── marble.php                  Tester for kulespillet (tas inn av run.php)
+    └── target.php                  Tester for blinkspillet (tas inn av run.php)
 ```
 
 Prinsipper:
@@ -926,6 +936,49 @@ Prøves for hånd før siden publiseres:
 - [ ] Legg inn filamentbytte ved første lag over 3 mm, og se at bare symboler og streker skifter farge.
 - [ ] Snurr med 3, 6 og 12 kanter. Legger den seg tydelig på én kant?
 
+## Blinkspill
+
+En rund blink med ringer og fire katapulter. Fire elever skyter brikker inn i blinken og regner ut poengene med gange og pluss. Et ark under ringene viser poengene, så de kan byttes uten ny utskrift, som i Kulespill. Siden er utkast (`draft`) til katapultene og festene er prøvd på en printer.
+
+### Delene
+
+Alle målene står i `app/config/models/target_game.php`.
+
+| Del | Fil i `models/target/` | Antall | |
+|---|---|---|---|
+| Bunn | `tray.scad` | 1 | Flat skål til arket, med kant, hull til å dytte arket ut, og fire fester på diagonalene i utskriftsretning |
+| Ringer | `grid.scad` | 1 | Ringer og fire eker, 8 mm høye. Ligger oppå arket. Ekene går ned i spor i kanten på bunnen |
+| Katapult | `catapult.scad` | 4 | Fot, fjær, brikkeholder og stopper i ett. Tappen settes ned i festet |
+| Brikke | `piece.scad` | 3–8 per spiller | Rund, 4 mm tykk |
+
+* **Koordinater:** Midten er i origo. Ring 0 er midten. De andre ringene har fire felt, og felt 0 er det fremste (mot −y).
+* **Bredden på feltene** er radien på arket delt på antall felt. Brikken må være minst 1 mm smalere enn det smaleste feltet (`freeWidth()`), ellers avvises valget.
+* **Katapulten skrives ut liggende på siden,** så lagene følger fjæra. Står den, bøyes fjæra på tvers av lagene og knekker lett.
+* **Stopperen** tar imot fjæra etter 28 mm. Foten rekker lenger ut enn fingerplaten når fjæra er trukket helt ned, så katapulten ikke vipper.
+* **Skuddet** regnes ut i `TargetModel::shot()`: fjæra som en bjelke av PLA, uten friksjon og luftmotstand. Med standardvalgene må brikken trekkes ca. 10 mm for den nærmeste kanten, 16 mm for midten og 21 mm for kanten lengst unna. Fjæra tøyes under 1,5 % ved stopperen. Tallene er **regnet, ikke målt**.
+
+### Arkene
+
+* **Poeng** (`content`):
+  * `numbers`: ett tall per ring. Alle feltene i en ring er like, så elevene ganger antall treff med poengene.
+  * `factors`: et gangestykke i hvert felt. Feltene i en ring har samme siste tall.
+  * `expressions`: et eget stykke i hvert felt, med pluss, gange eller begge. De største svarene står nærmest midten.
+  * `custom`: egne tall fra midten og ut (`values`).
+* **Blinkarket** er i 1:1 med kontrollinje på 100 mm. Teksten står med foten mot spilleren på den siden. Tall som kan leses opp ned (6, 9, 66, 6 × 6), har strek under.
+* **Poengskjemaet** har treff × poeng for hver ring og summen av runden.
+* **Oppgaver:** *Regn ut poengene* viser hvor brikkene ligger. *Finn treffene* gir summen, og elevene finner feltene. Fasiten viser én løsning og de andre under.
+* Sidene er de samme tegneelementene som i Kulespill. `SheetPages` er felles for `MarbleSheets` og `TargetSheets`.
+* **«Skyt en runde»** i 3D-visningen er en illustrasjon. Hvor brikkene lander, er tilfeldig og ikke regnet ut fra katapulten.
+
+Prøves for hånd før siden publiseres:
+
+- [ ] Skriv ut bunnen og én katapult. Går tappen ned i festet med 0,2 mm klaring, og sitter den støtt?
+- [ ] Skyt 50 ganger med hver fjærtykkelse. Fjæra skal ikke sprekke eller bli stående bøyd.
+- [ ] Mål hvor langt fjæra må trekkes for å treffe midten og kantene, og sammenlign med tallene på siden.
+- [ ] Tell hvor mange brikker som blir liggende i et felt. Spretter mange ut, må ringene bli høyere eller brikkene tyngre.
+- [ ] Skriv ut arket i 100 %, mål kontrollinjen, og se at ringene passer over strekene.
+- [ ] La fire elever spille en runde og fylle ut poengskjemaet.
+
 ## Modellbeskrivelse (JSON) for M+
 
 `DiceModel::describe()` gir en selvstendig beskrivelse av modellen. Den returneres fra `generate` og fra `api.php?action=describe&…`, og kan senere sendes til M+ for å lage tilpasset dekor:
@@ -950,7 +1003,7 @@ Prøves for hånd før siden publiseres:
 
 ## API
 
-Modellen velges med `model=` (`dice`, `fractions`, `base10`, `rods`, `solids`, `lego`, `marble`, `wrapkey` eller `spinner`, se `app/config/models.php`). Uten `model` brukes terningen, så alle eldre kall virker som før.
+Modellen velges med `model=` (`dice`, `fractions`, `base10`, `rods`, `solids`, `lego`, `marble`, `wrapkey`, `spinner` eller `target`, se `app/config/models.php`). Uten `model` brukes terningen, så alle eldre kall virker som før.
 
 | Metode og URL | Beskrivelse |
 |---|---|
@@ -1034,7 +1087,17 @@ php tests/run.php          # alle tester (ca. 40 s)
 php tests/run.php brøk     # bare tester med «brøk» i navnet
 ```
 
-Testene dekker 189 tilfeller.
+Testene dekker 209 tilfeller.
+
+**Blinkspill (12, i `tests/target.php`):**
+
+* validering, og at brikkene får plass i alle feltene som godtas
+* poengene stemmer med teksten i feltene, midten gir mest, og samme frø gir samme ark
+* riktige svar i «Regn ut poengene» og alle løsningene i «Finn treffene»
+* teksten holder seg i feltet sitt, og alt på sidene ligger innenfor A4
+* katapulten når alle feltene før stopperen, uten å tøye fjæra for mye (regnet)
+* STL-ene er lukkede og målriktige for fire sett mål
+* PDF: faner, sett og fasit
 
 **Kulespill (12, i `tests/marble.php`):**
 

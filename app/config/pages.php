@@ -159,5 +159,20 @@ return [
             'template'    => 'spinner.php',
             'script'      => 'js/pages/spinner.js',
         ],
+        'blinkspill' => [
+            // Vises bare på test til katapultene og festene er prøvd på en printer.
+            'draft'       => true,
+            'model'       => 'target',
+            'title'       => 'Blinkspill',
+            'h1'          => 'Blinkspill med katapulter',
+            'group'       => 'konkreter',
+            'themes'      => ['tall', 'plassverdi', 'sannsynlighet'],
+            'description' => 'En rund blink med fire små katapulter. Elevene skyter brikker inn i ringene og regner ut poengene med gange og pluss. '
+                . 'Under ringene ligger et ark som kan byttes. Velg tall, gangestykker eller regnestykker i feltene. '
+                . 'PDF-en har blinkark i nøyaktig størrelse, poengskjema, oppgaver og fasit.',
+            'preview'     => 'assets/previews/blinkspill.jpg',
+            'template'    => 'target.php',
+            'script'      => 'js/pages/target.js',
+        ],
     ],
 ];
