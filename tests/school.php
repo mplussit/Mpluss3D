@@ -141,3 +141,44 @@ test('skoleskrift: brøkene, tallene på stavene og teksten på legorammene', fu
         }
     });
 });
+
+test('brøker: vannrett strek i PDF-ene, i merkene og i tekst', function () use ($scRegistry, $withSchool) {
+    // Tekst: brøker kjennes igjen, men ikke datoer, desimaltall og annen skråstrek
+    foreach (['1/2', 'for eksempel 3/4.', 'V = {G · h|3}', '1/8 < 1/6'] as $s) {
+        ok(LabelPdf::hasFraction($s), $s);
+    }
+    foreach (['Ja / Nei', '26.12.2026', 'mm/s', '3 · 4', '1/2/3'] as $s) {
+        ok(!LabelPdf::hasFraction($s), $s);
+    }
+    eq(['frac', ['12', '5']], LabelPdf::richSegments('= 12/5')[1]);
+    $check = function (string $when) use ($scRegistry) {
+        foreach ([['fractions', ['denominators' => range(1, 12)]], ['fractions', []], ['rods', []], ['spinner', ['sides' => 12, 'size' => 80]],
+            ['solids', ['document' => 'tasks', 'level' => 3, 'shape' => 'cone']], ['solids', ['document' => 'tasks', 'level' => 3, 'shape' => 'triprism']],
+            ['solids', ['document' => 'tasks', 'level' => 3, 'shape' => 'pyramid']]] as [$key, $in]) {
+            $model = $scRegistry->get($key);
+            foreach (pdfPages($model->renderPdf($model->validate($in) + ['_fasit' => true])) as $i => $page) {
+                preg_match_all('/\(((?:\\\\.|[^\\\\)])*)\) Tj/s', $page['c'], $m);
+                $slash = array_filter($m[1], fn($t) => preg_match('~\w/\w|[\w\xB2\xB3] / \w~', $t) && !str_contains($t, ' / Nei') && !str_contains($t, 'oddetall'));
+                eq([], array_values($slash), "$key side " . ($i + 1) . " $when: brøk med skråstrek");
+            }
+        }
+    };
+    $check('uten skriftfilene');
+    $withSchool(function () use ($scRegistry, $check) {
+        $check('med skoleskrift');
+        // Merket: strek, teller over og nevner under
+        $at = SchoolScript::place('3/10')['at'];
+        eq(4, count($at));
+        ok(str_starts_with($at[0][0], 'strek:') && $at[1][0] === '3' && $at[2][0] === '1' && $at[3][0] === '0');
+        ok($at[1][2] > $at[0][2] && $at[2][2] < $at[0][2] - 1.0 && $at[2][2] === $at[3][2], 'teller over, nevner under');
+        $model = $scRegistry->get('fractions');
+        foreach ([50, 100, 150] as $d) {
+            $p = $model->validate(['diameter' => $d, 'denominators' => range(1, 12)]);
+            foreach (range(2, 12) as $n) {
+                $l = $model->labelLayout($n, $p);
+                eq(0, $l['rotate'], "1/$n ved $d mm: streken skal ligge på tvers av brikka");
+                ok(!$l['shown'] || $l['cap'] >= 3.29, "1/$n ved $d mm: for små sifre");
+            }
+        }
+    });
+});

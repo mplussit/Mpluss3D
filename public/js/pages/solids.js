@@ -10,6 +10,7 @@
 import { SolidViewer } from '../solids-viewer.js';
 import { netSvg } from '../net-svg.js';
 import {
+    fractionHtml,
     API, $, fieldControl, setStatus, setFieldError, clearAllErrors,
     showMessage, hideMessage, bindHelpDialog, bindViewButtons, webglMissing,
     fmt, escapeHtml, CHECK_ICON,
@@ -274,7 +275,7 @@ function renderProps(g) {
     note.textContent = c.note ?? '';
     $('#measures tbody').innerHTML = Object.values(g.measures).map((m) =>
         `<tr><th scope="row">${escapeHtml(m.label)} <span class="muted">(${escapeHtml(m.symbol)})</span></th>`
-        + `<td class="num">${fmt(m.value)} ${escapeHtml(m.unit)}</td><td class="muted">${escapeHtml(m.formula ?? '')}</td></tr>`).join('')
+        + `<td class="num">${fmt(m.value)} ${escapeHtml(m.unit)}</td><td class="muted">${fractionHtml(m.formula ?? '')}</td></tr>`).join('')
         + `<tr><th scope="row">Overflaten består av</th><td colspan="2">${escapeHtml(g.surface_shapes)}</td></tr>`
         + `<tr><th scope="row">Symmetriplan</th><td colspan="2">${g.symmetry_planes === 'uendelig' ? 'uendelig mange' : g.symmetry_planes}</td></tr>`;
 }

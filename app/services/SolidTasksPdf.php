@@ -71,8 +71,7 @@ final class SolidTasksPdf extends WorksheetPdf
         $sections = array_map(fn($s) => [
             'title' => $s['title'],
             'intro' => $s['intro'],
-            'tasks' => array_map(fn($t) => ['tokens' => $this->richTokens($t['tokens'])]
-                + array_intersect_key($t, ['answer' => 1, 'answers' => 1]), $s['tasks']),
+            'tasks' => $s['tasks'],
         ], $page['sections']);
         $this->drawSections($sections, $y);
         $this->footer();
@@ -112,46 +111,5 @@ final class SolidTasksPdf extends WorksheetPdf
                 12, $x, $w, self::INK2);
         }
         return $y + $h + 4;
-    }
-
-    /* ------------------------------------------------- π, √ og ≈ i oppgaver */
-
-    /** Tekstord med π, √ eller ≈ blir egne «rich»-tokens (skrives med Symbol-fonten). */
-    private function richTokens(array $tokens): array
-    {
-        $out = [];
-        foreach ($tokens as $t) {
-            if ($t[0] !== 'text' || !preg_match('/[π√≈≤≥]/u', $t[1])) {
-                $out[] = $t;
-                continue;
-            }
-            foreach (preg_split('/(?<= )/u', self::glueMath($t[1])) as $word) {
-                if ($word === '') {
-                    continue;
-                }
-                $out[] = preg_match('/[π√≈≤≥]/u', $word) ? ['rich', $word] : ['text', $word];
-            }
-        }
-        return $out;
-    }
-
-    protected function customTokenWidth(array $t, float $size): ?float
-    {
-        if ($t[0] !== 'rich') {
-            return null;
-        }
-        $this->pdf->SetFont('Helvetica', '', $size);
-        return $this->pdf->RichWidth($t[1]);
-    }
-
-    protected function drawCustomToken(array $t, float $x, float $yMid, float $size): bool
-    {
-        if ($t[0] !== 'rich') {
-            return false;
-        }
-        $this->pdf->SetFont('Helvetica', '', $size);
-        $this->pdf->SetTextColor(...self::INK);
-        $this->pdf->TextRich($x, $yMid + $this->capH($size) / 2, $t[1]);
-        return true;
     }
 }

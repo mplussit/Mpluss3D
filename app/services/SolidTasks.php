@@ -193,9 +193,9 @@ final class SolidTasks
 
         if ($this->level === 3) {
             $calc = match ($this->shape) {
-                'pyramid'  => ['Regn ut skråhøyden (høyden i sideflatene): s = √(h² + (g/2)²).', $this->m['slant']],
+                'pyramid'  => ['Regn ut skråhøyden (høyden i sideflatene): s = √(h² + ({g|2})²).', $this->m['slant']],
                 'cone'     => ['Regn ut sidelinjen: s = √(h² + r²).', $this->m['slant']],
-                'triprism' => ['Regn ut den skrå siden i trekanten: a = √((g/2)² + h²).', $this->m['side']],
+                'triprism' => ['Regn ut den skrå siden i trekanten: a = √(({g|2})² + h²).', $this->m['side']],
                 'cube'     => ['Regn ut romdiagonalen (fra et hjørne til det motsatte): d = s · √3.', $this->m['diagonal']],
                 'cuboid'   => ['Regn ut romdiagonalen: d = √(l² + b² + h²).', $this->m['diagonal']],
                 'cylinder' => ['Hvor lang er den lengste rette pinnen som får plass inni sylinderen? Bruk √(d² + h²).',
@@ -265,7 +265,7 @@ final class SolidTasks
                 'krum'    => $this->shape === 'cylinder'
                     ? 'Den krumme flaten er et rektangel når den brettes ut: π · d langt og h høyt. Regn ut arealet.'
                     : 'Den krumme flaten er en sirkelsektor. Regn ut arealet: A = π · r · s.',
-                'trekant' => 'Regn ut arealet av én trekant (' . $f['dims'] . '): A = g · h / 2.',
+                'trekant' => 'Regn ut arealet av én trekant (' . $f['dims'] . '): A = {g · h|2}.',
                 default   => 'Regn ut arealet av ' . mb_strtolower($f['name']) . ' (' . $f['dims'] . ').',
             };
             $answer = $this->cm2($f['area']) . ($n > 1 ? " (det er $n slike)" : '');
@@ -315,7 +315,7 @@ final class SolidTasks
                 ],
                 'cylinder' => [
                     $this->task('Tenk deg en eske som sylinderen så vidt får plass i (d × d × h). Rommer sylinderen mer eller mindre enn esken?', ['line'],
-                        'Mindre, omtrent 79 % (π/4) av esken.'),
+                        'Mindre, omtrent 79 % ({π|4}) av esken.'),
                 ],
             };
             $tasks[] = $this->task('Hvilken figur på siden ville du helst fylt med saft? Forklar hvorfor.', ['line'], 'Fritt svar.');
@@ -325,7 +325,7 @@ final class SolidTasks
         $third = in_array($this->shape, ['pyramid', 'cone'], true);
         $tasks = [
             $this->task('Regn ut grunnflatearealet G.' . ($this->curved ? ' Bruk π ≈ 3,14.' : ''), ['line', 'text:cm²'], $this->cm2($G)),
-            $this->task($third ? 'Regn ut volumet: V = G · h / 3.' : 'Regn ut volumet: V = G · ' . ($this->shape === 'triprism' ? 'l' : 'h') . '.', ['line', 'text:cm³'], $this->cm3($V)),
+            $this->task($third ? 'Regn ut volumet: V = {G · h|3}.' : 'Regn ut volumet: V = G · ' . ($this->shape === 'triprism' ? 'l' : 'h') . '.', ['line', 'text:cm³'], $this->cm3($V)),
             $this->task('Hvor mange ml vann ville figuren rommet hvis den var hul og tynn? (1 cm³ = 1 ml)', ['line', 'text:ml'],
                 'ca. ' . Solid::fmt($V / 1000, 0) . ' ml'),
         ];
@@ -334,10 +334,10 @@ final class SolidTasks
             $formula = match ($this->shape) {
                 'cube'     => 'V = s · s · s = s³',
                 'cuboid'   => 'V = l · b · h',
-                'pyramid'  => 'V = g² · h / 3',
-                'triprism' => 'V = g · h / 2 · l',
+                'pyramid'  => 'V = {g² · h|3}',
+                'triprism' => 'V = {g · h|2} · l',
                 'cylinder' => 'V = π · r² · h',
-                'cone'     => 'V = π · r² · h / 3',
+                'cone'     => 'V = {π · r² · h|3}',
             };
             $more = [
                 $this->task("Bruk formelen $formula. Får du det samme?", ['line', 'text:cm³'], $this->cm3($V)),
@@ -408,7 +408,7 @@ final class SolidTasks
 
         if ($this->level === 3) {
             $calc = match ($this->shape) {
-                'cone' => $this->task('Regn ut vinkelen i sirkelsektoren: v = 360° · r / s. Mål vinkelen på nettet.', ['line', 'text:°'],
+                'cone' => $this->task('Regn ut vinkelen i sirkelsektoren: v = 360° · {r|s}. Mål vinkelen på nettet.', ['line', 'text:°'],
                     Solid::fmt($this->m['sector_angle']['value']) . '°'),
                 'cylinder' => $this->task('Regn ut lengden av rektangelet: π · d. Mål på nettet.', ['line', 'text:mm'],
                     Solid::fmt($this->m['circumference']['value']) . ' mm'),

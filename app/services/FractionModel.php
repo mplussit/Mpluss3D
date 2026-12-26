@@ -210,20 +210,26 @@ final class FractionModel implements ParametricModel
         $script = SchoolScript::covers($text) ? SchoolScript::place($text) : null;      // skoleskrift
         $k = $script ? $script['w'] / $script['h'] : (float) $cfg['aspect'][$n];
         $cap = min((float) $cfg['max_height'], $p['diameter'] * $cfg['height_ratio']);
+        $min = (float) $cfg['min_height'];
+        $stacked = $script && $n > 1;           // vannrett brøkstrek: høyere og smalere, og aldri dreid
+        if ($stacked) {
+            $cap *= $cfg['stacked'];
+            $min = $cfg['min_digit'] * $script['h'];
+        }
 
         $hu = $this->maxLabelHeight($n, $p, $k, 0);
-        $hr = $n > 2 ? $this->maxLabelHeight($n, $p, $k, 90) : 0.0;
+        $hr = $n > 2 && !$stacked ? $this->maxLabelHeight($n, $p, $k, 90) : 0.0;
         $rotate = ($hr > $hu * 1.25 && $hu * $cfg['fill'] < $cap) ? 90 : 0;
         $hmax = $rotate ? $hr : $hu;
 
         $h = min($cap, $hmax * $cfg['fill']);
-        if ($h < $cfg['min_height']) {
-            if ($hmax < $cfg['min_height']) {
+        if ($h < $min) {
+            if ($hmax < $min) {
                 return ['reason' => 'too_small'] + $none;
             }
-            $h = (float) $cfg['min_height'];
+            $h = $min;
         }
-        $h = floor($h * 100) / 100;
+        $h = floor($h * 100 + 1e-6) / 100;
         $w = floor($h * $k * 100) / 100;
 
         [$lo, $hi] = $this->labelRange($n, $p, $w, $h, $rotate);
@@ -348,19 +354,19 @@ final class FractionModel implements ParametricModel
             foreach ($p['denominators'] as $n) {
                 $l = $this->labelLayout($n, $p);
                 if (!$l['shown']) {
-                    $omitted[] = $l['text'];
+                    $omitted[] = $n;
                 } elseif ($l['reduced']) {
-                    $reduced[] = $l['text'];
+                    $reduced[] = $n;
                 }
             }
             if ($omitted) {
                 $w[] = sprintf(
-                    'Brikkene for %s er for smale til brøkmerking, så merkingen er utelatt der. Velg større diameter for å få merking.',
+                    'Brikkene med nevner %s er for smale til brøkmerking, så merkingen er utelatt der. Velg større diameter for å få merking.',
                     self::joinList($omitted)
                 );
             }
             if ($reduced) {
-                $w[] = sprintf('Merkingen er gjort mindre på %s fordi brikkene er smale.', self::joinList($reduced));
+                $w[] = sprintf('Merkingen er gjort mindre på brikkene med nevner %s, fordi de er smale.', self::joinList($reduced));
             }
         }
         if ($p['clearance'] == 0.0) {
@@ -475,7 +481,7 @@ final class FractionModel implements ParametricModel
         return ParameterValidator::fmt($v);
     }
 
-    /** «1/2, 1/3 og 1/4» */
+    /** «10, 11 og 12» */
     public static function joinList(array $items): string
     {
         if (count($items) < 2) {

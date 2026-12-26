@@ -271,10 +271,10 @@ final class FractionPdfGenerator extends WorksheetPdf
     protected function footerText(): string
     {
         return sprintf(
-            'diameter %s mm · tykkelse %s mm · klaring %s mm · brøker: %s',
+            'diameter %s mm · tykkelse %s mm · klaring %s mm · nevnere: %s',
             FractionModel::fmt($this->p['diameter']), FractionModel::fmt($this->p['thickness']),
             FractionModel::fmt($this->p['clearance']),
-            implode(', ', array_map(fn($n) => $n === 1 ? '1' : "1/$n", $this->p['denominators']))
+            implode(', ', $this->p['denominators'])
         );
     }
 
@@ -304,7 +304,7 @@ final class FractionPdfGenerator extends WorksheetPdf
 
     private function fracWidth(int $num, int $den, float $size): float
     {
-        return max($this->pdf->ScriptWidth((string) $num, $size), $this->pdf->ScriptWidth((string) $den, $size)) + 2.0;
+        return $this->pdf->FractionWidth((string) $num, (string) $den, $size);
     }
 
     /**
@@ -318,15 +318,15 @@ final class FractionPdfGenerator extends WorksheetPdf
         if ($whole) {
             return $pdf->Script($x, $yMid, '1', $size);
         }
-        $w = $boxNum ? $this->fracBoxWidth($den, $size) : $this->fracWidth($num, $den, $size);
+        if (!$boxNum) {
+            $pdf->SetTextColor(...self::INK);
+            return $pdf->Fraction($x, $yMid, (string) $num, (string) $den, $size);
+        }
+        $w = $this->fracBoxWidth($den, $size);
         $pdf->SetDrawColor(...self::INK);
         $pdf->SetLineWidth(self::FRAME);
         $pdf->LineExact($x, $yMid, $x + $w, $yMid);
-        if ($boxNum) {
-            $pdf->RectExact($x + 0.3, $yMid - $cap - 3.2, $w - 0.6, $cap + 2.2, 'D');
-        } else {
-            $pdf->Script($x + $w / 2, $yMid - 1.1 - $cap / 2, (string) $num, $size, 'C');
-        }
+        $pdf->RectExact($x + 0.3, $yMid - $cap - 3.2, $w - 0.6, $cap + 2.2, 'D');
         $pdf->Script($x + $w / 2, $yMid + 1.1 + $cap / 2, (string) $den, $size, 'C');
         return $w;
     }

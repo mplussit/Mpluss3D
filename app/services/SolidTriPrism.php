@@ -82,7 +82,7 @@ final class SolidTriPrism extends Solid
             'base'   => ['symbol' => 'g', 'label' => 'Grunnlinje i trekanten', 'value' => $this->g(), 'unit' => 'mm'],
             'height' => ['symbol' => 'h', 'label' => 'Høyde i trekanten', 'value' => $this->h(), 'unit' => 'mm'],
             'length' => ['symbol' => 'l', 'label' => 'Lengde', 'value' => $this->l(), 'unit' => 'mm'],
-            'side'   => ['symbol' => 'a', 'label' => 'Skrå side i trekanten', 'value' => $this->side(), 'unit' => 'mm', 'formula' => 'a = √((g/2)² + h²)'],
+            'side'   => ['symbol' => 'a', 'label' => 'Skrå side i trekanten', 'value' => $this->side(), 'unit' => 'mm', 'formula' => 'a = √(({g|2})² + h²)'],
             'base_perimeter' => ['symbol' => 'O', 'label' => 'Omkrets av trekanten', 'value' => $this->g() + 2 * $this->side(), 'unit' => 'mm', 'formula' => 'g + 2a'],
         ];
     }

@@ -99,7 +99,7 @@ final class SolidCylinder extends Solid
     {
         return [
             'diameter' => ['symbol' => 'd', 'label' => 'Diameter', 'value' => 2 * $this->r(), 'unit' => 'mm'],
-            'radius'   => ['symbol' => 'r', 'label' => 'Radius', 'value' => $this->r(), 'unit' => 'mm', 'formula' => 'r = d / 2'],
+            'radius'   => ['symbol' => 'r', 'label' => 'Radius', 'value' => $this->r(), 'unit' => 'mm', 'formula' => 'r = {d|2}'],
             'height'   => ['symbol' => 'h', 'label' => 'Høyde', 'value' => $this->h(), 'unit' => 'mm'],
             'circumference' => ['symbol' => 'O', 'label' => 'Omkrets av grunnflaten', 'value' => $this->circumference(), 'unit' => 'mm', 'formula' => 'O = π · d'],
             'lateral_area' => ['symbol' => 'M', 'label' => 'Areal av den krumme sideflaten', 'value' => $this->circumference() * $this->h(), 'unit' => 'mm²', 'formula' => 'M = π · d · h'],

@@ -46,6 +46,8 @@ return [
         'height_ratio' => 0.12,   // ønsket teksthøyde som andel av diameteren …
         'max_height'   => 14,     // … men høyst så mye (mm)
         'min_height'   => 4,      // lavere tekst blir utydelig med 0,4 mm dyse → utelates
+        'stacked'      => 2.3,    // brøk med vannrett strek får være så mye høyere enn en linje med tekst
+        'min_digit'    => 3.3,    // laveste siffer i en slik brøk (mm)
         'margin'       => 1.0,    // minste avstand fra teksten til avrundingen/kanten (mm)
         'fill'         => 0.92,   // bruk høyst denne andelen av plassen som er tilgjengelig
     ],

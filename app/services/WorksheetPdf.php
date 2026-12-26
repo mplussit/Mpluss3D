@@ -282,7 +282,8 @@ abstract class WorksheetPdf
         }
         $this->markAnswer();
         if ($this->fasit) {
-            $this->answerText($x, $base - $this->capH($size) / 2, $s, $size, $w);
+            $up = LabelPdf::hasFraction($s) ? LabelPdf::fractionReach($size) : $this->capH($size) / 2;
+            $this->answerText($x, $base - $up, $s, $size, $w);
         }
     }
 
@@ -562,7 +563,16 @@ abstract class WorksheetPdf
                     // Svaret står etter oppgaven, eller på en egen linje når det ikke er plass.
                     $this->pdf->SetFont('Helvetica', 'B', $size * 0.95);
                     $looseBelow = $this->tokensWidth(end($lines), $size) + 4 + $this->pdf->RichWidth($loose) > $inner;
-                    $h += $looseBelow ? 6 : 0;
+                    if ($looseBelow) {
+                        $loose = $this->pdf->WrapText($loose, $inner);
+                        $h += array_sum(array_map(fn($l) => $this->looseHeight($l), $loose));
+                    } else {
+                        if (LabelPdf::hasFraction($loose)) {
+                            $lines[array_key_last($lines)][] = ['high'];        // brøken er høyere enn teksten foran
+                        }
+                        $loose = [$loose];
+                        $h = $this->linesHeight($lines) + ($field ? $field['h'] : 0) + 3.2;
+                    }
                 }
                 $orphans = count(array_filter(array_slice($lines, 1), fn($l) => $this->answerSlot($l[0][0]) !== null && count($l) === 1));
                 $items[] = ['no' => 0, 'orphans' => $orphans, 'lines' => $lines, 'field' => $field, 'loose' => $loose, 'below' => $looseBelow,
@@ -661,7 +671,7 @@ abstract class WorksheetPdf
         $w = $long ? $inner - $unitW : 50.0;
         $lines = $answer === '' ? [] : $this->pdf->WrapText($answer, $w - 3);
         return ['before' => $before, 'unit' => $unit, 'w' => $w, 'answer' => $lines,
-            'h' => max(9.0, 3.5 + $this->leading($size) * count($lines))];
+            'h' => max(9.0, 3.5 + array_sum(array_map(fn($l) => $this->answerLeading($l, $size), $lines)))];
     }
 
     private function drawHead(array $it, float $x, float $y, float $w): void
@@ -690,7 +700,7 @@ abstract class WorksheetPdf
         $tx = $x + self::PAD + self::NUM_W - 1;
         $maxX = $x + $w - self::PAD;
         $field = $it['field'];
-        $textH = $this->linesHeight($it['lines']) + ($it['below'] ? 6 : 0);
+        $textH = $this->linesHeight($it['lines']) + ($it['below'] ? array_sum(array_map(fn($l) => $this->looseHeight($l), $it['loose'])) : 0);
         // Oppgaver uten egen svarlinje står midt i ruten, de andre øverst med svarlinjen nederst.
         $ty = $field ? $y + min(2.6, 1.6 + ($it['h'] - $textH - $field['h'] - 3.2) / 2) : $y + ($it['h'] - $textH) / 2;
         $pdf->SetFont('Helvetica', 'B', $size);
@@ -702,8 +712,15 @@ abstract class WorksheetPdf
             $ty += $lh;
             if ($it['loose'] !== null && $li === count($it['lines']) - 1) {
                 $end = $it['below'] ? $tx : $tx + $this->tokensWidth($line, $size) + 3;
-                $base = $it['below'] ? $ty + 4.6 : $ty - $lh / 2 + $this->capH($size) / 2;
-                $this->answerOnLine($end, $base, $maxX - $end, $it['loose'], $size * 0.95);
+                foreach ($it['loose'] as $text) {
+                    if ($it['below']) {
+                        $ty += $this->looseHeight($text);
+                        $base = $ty - 1.4;
+                    } else {
+                        $base = $ty - $lh / 2 + (LabelPdf::hasFraction($text) ? LabelPdf::fractionReach($size * 0.95) : $this->capH($size) / 2);
+                    }
+                    $this->answerOnLine($end, $base, $maxX - $end, $text, $size * 0.95);
+                }
             }
         }
         if ($field) {
@@ -717,16 +734,36 @@ abstract class WorksheetPdf
                 $pdf->TextRich($tx + $field['w'] + 2, $ly - 0.2, $field['unit']);
             }
             $as = $size * 0.95;
-            foreach (array_reverse($field['answer']) as $i => $line) {
-                $this->answerOnLine($tx + 1.5, $ly - 1.3 - $i * $this->leading($as), $field['w'] - 2, $line, $as);
+            $base = $ly - 1.3;
+            foreach (array_reverse($field['answer']) as $line) {
+                $this->answerOnLine($tx + 1.5, $base, $field['w'] - 2, $line, $as);
+                $base -= $this->answerLeading($line, $as);
             }
         }
+    }
+
+    /** Høyden på en linje med svar under oppgaven. */
+    private function looseHeight(string $line): float
+    {
+        return LabelPdf::hasFraction($line) ? 10.0 : 6.0;
+    }
+
+    /** Høyden en linje i svaret trenger. */
+    private function answerLeading(string $line, float $size): float
+    {
+        return LabelPdf::hasFraction($line) ? 2 * LabelPdf::fractionReach($size) + 1.0 : $this->leading($size);
     }
 
     protected function lineHeight(array $line): float
     {
         $types = array_column($line, 0);
-        return $this->k * ($this->customLineHeight($types) ?? (in_array('box', $types, true) ? 9.0 : 5.9));
+        $h = $this->customLineHeight($types) ?? (in_array('box', $types, true) ? 9.0 : 5.9);
+        foreach ($line as $t) {
+            if ($t[0] === 'high' || (is_string($t[1] ?? null) && LabelPdf::hasFraction($t[1]))) {
+                $h = max($h, $t[0] === 'line' ? 14.0 : 11.0);      // brøken er høyere enn teksten
+            }
+        }
+        return $this->k * $h;
     }
 
     protected function linesHeight(array $lines): float
@@ -770,7 +807,7 @@ abstract class WorksheetPdf
         switch ($t[0]) {
             case 'text':
                 $pdf->SetFont('Helvetica', '', $size);
-                return $pdf->GetStringWidth(LabelPdf::enc($t[1]));
+                return $pdf->RichWidth($t[1]);
             case 'tag':
                 $pdf->SetFont('Helvetica', 'B', 8);
                 return $pdf->GetStringWidth(LabelPdf::enc($t[1])) + 6;
@@ -795,6 +832,7 @@ abstract class WorksheetPdf
     /** Uttrykk og formler brytes ikke: mellomrommene rundt regnetegn blir harde. */
     protected static function glueMath(string $s): string
     {
+        $s = preg_replace_callback('/\{[^{}]+\}/u', fn($m) => strtr($m[0], [' ' => "\u{A0}"]), $s);
         $s = preg_replace('/(?<=[^\s]) ([·:+−=≈]) (?=[^\s])/u', "\u{A0}$1\u{A0}", $s);
         return preg_replace('/(?<=\d) (?=(?:mm|cm|dm|m|g|kg|%)(?![\wæøåÆØÅ]))/u', "\u{A0}", $s);   // tall og enhet
     }
@@ -865,7 +903,7 @@ abstract class WorksheetPdf
                     case 'text':
                         $pdf->SetFont('Helvetica', '', $size);
                         $pdf->SetTextColor(...self::INK);
-                        $pdf->TextUtf8($x, $base, $t[1]);
+                        $pdf->TextRich($x, $base, $t[1]);
                         break;
                     case 'tag':
                         $w = $this->tokenWidth($t, $size) - 2;

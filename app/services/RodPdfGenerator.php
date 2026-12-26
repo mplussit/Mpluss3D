@@ -250,7 +250,7 @@ final class RodPdfGenerator extends WorksheetPdf
             $units = $this->tasks->wholes()[0]['units'];
             $rows = array_slice($units, 0, 4, true);
             $s = min(16.0, ($W - 24) / $w1);
-            $h = 7.0;
+            $h = 7.4;
             $x0 = self::M + 22;
             $this->drawRod($x0, $y, $w1, $s, $h, true);
             $pdf->SetFont('Helvetica', 'B', 12);
@@ -261,9 +261,8 @@ final class RodPdfGenerator extends WorksheetPdf
                 for ($i = 0; $i < $q; $i++) {
                     $this->drawRod($x0 + $i * $len * $s, $yy, $len, $s, $h, $i === 0);
                 }
-                $pdf->SetFont('Helvetica', 'B', 11);
                 $pdf->SetTextColor(...self::INK);
-                $pdf->TextUtf8(self::M, $yy + ($h + $this->capH(11)) / 2, "1/$q");
+                $pdf->Fraction(self::M, $yy + $h / 2, '1', (string) $q, 8);
                 $yy += $h;
             }
             $y = $this->paragraph($yy + 0.8, "Brøkvegg med stav $w1 som én hel. Bygg den med stavene, og se at like staver dekker helen nøyaktig.",
@@ -411,20 +410,7 @@ final class RodPdfGenerator extends WorksheetPdf
 
     private function fracWidth(int $p, int $q, float $size): float
     {
-        return max($this->pdf->ScriptWidth((string) $p, $size), $this->pdf->ScriptWidth((string) $q, $size)) + 2.0;
-    }
-
-    /** Stablet brøk i skoleskrift. x er venstre kant, og yMid er brøkstreken. */
-    private function drawFrac(float $x, float $yMid, int $p, int $q, float $size): void
-    {
-        $pdf = $this->pdf;
-        $w = $this->fracWidth($p, $q, $size);
-        $cap = $this->capH($size);
-        $pdf->Script($x + $w / 2, $yMid - 1.1 - $cap / 2, (string) $p, $size, 'C');
-        $pdf->Script($x + $w / 2, $yMid + 1.1 + $cap / 2, (string) $q, $size, 'C');
-        $pdf->SetDrawColor(...self::INK);
-        $pdf->SetLineWidth(self::FRAME);
-        $pdf->LineExact($x, $yMid, $x + $w, $yMid);
+        return $this->pdf->FractionWidth((string) $p, (string) $q, $size);
     }
 
     /* ======================================================= Egne tokens */
@@ -475,7 +461,7 @@ final class RodPdfGenerator extends WorksheetPdf
                 $pdf->TextUtf8($x, $yMid + $this->capH($size) / 2, $t[1]);
                 return true;
             case 'frac':
-                $this->drawFrac($x + 0.5, $yMid, $t[1], $t[2], $size);
+                $pdf->Fraction($x + 0.5, $yMid, (string) $t[1], (string) $t[2], $size);
                 return true;
             case 'fracbox':
                 $k = $this->k;

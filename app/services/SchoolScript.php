@@ -16,6 +16,10 @@ declare(strict_types=1);
  */
 final class SchoolScript
 {
+    private const BAR = 'strek:';           // brøkstreken i place(), fulgt av bredden
+    private const BAR_T = 0.14;             // tykkelsen, som strekene i tallene
+    private const BAR_GAP = 0.3;            // luft mellom streken og tallene
+
     private const FILES = ['fr' => 'fontRend.js', 'ss' => 'fontSchoolscript.js', 'sr' => 'fontSassonRegular.js', 'sm' => 'fontSassonMedium.js'];
     private const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
     private const UNITS = 200;        // høyden av en linje i skriftens egne enheter
@@ -313,6 +317,10 @@ final class SchoolScript
      */
     public static function outline(string $char, string $font = 'sm'): array
     {
+        if (str_starts_with($char, self::BAR)) {
+            $w = (float) substr($char, strlen(self::BAR));
+            return [[[0.0, -self::BAR_T / 2], [$w, -self::BAR_T / 2], [$w, self::BAR_T / 2], [0.0, self::BAR_T / 2]]];
+        }
         $key = self::dir() . "|$font|$char";
         return self::$outlines[$key] ??= self::flatten(self::glyph($char, $font)['ops'], 1 / self::capHeight($font));
     }
@@ -365,30 +373,64 @@ final class SchoolScript
 
     /**
      * Teksten satt med outline() og midten av blekket i origo. Bruk covers() først.
+     * Brøker («3/4») får vannrett strek: BAR + bredden er et eget «tegn».
      * @return array{w:float,h:float,at:list<array{string,float,float}>} bredde og høyde på blekket,
      *         og [tegn, x, y] for hvert tegn. De store bokstavene er 1 høye.
      */
     public static function place(string $text, string $font = 'sm'): array
     {
-        $scale = 1 / self::capHeight($font);
         $at = [];
-        $xs = $ys = [];
         $x = 0.0;
-        foreach (mb_str_split($text) as $c) {
-            foreach (self::outline($c, $font) as $path) {
-                foreach ($path as $q) {
-                    $xs[] = $x + $q[0];
-                    $ys[] = $q[1];
+        foreach (preg_split('~(?<![\d/])(\d+/\d+)(?![\d/])~', $text, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) as $part) {
+            if (!preg_match('~^(\d+)/(\d+)$~', $part, $m)) {
+                [$glyphs, , , $adv] = self::line($part, $font);
+                $at = array_merge($at, array_map(fn($g) => [$g[0], $x + $g[1], 0.0], $glyphs));
+                $x += $adv;
+                continue;
+            }
+            // Brøk: teller og nevner midt over og under en vannrett strek
+            [$num, $den] = [self::line($m[1], $font), self::line($m[2], $font)];
+            $w = max($num[2] - $num[1], $den[2] - $den[1]) + 0.36;
+            $x += $x > 0 ? 0.2 : 0;
+            $at[] = [self::BAR . round($w, 3), $x, 0.5];
+            foreach ([[$num, 0.5 + self::BAR_T / 2 + self::BAR_GAP], [$den, -0.5 - self::BAR_T / 2 - self::BAR_GAP]] as [$line, $y]) {
+                foreach ($line[0] as [$c, $dx]) {
+                    $at[] = [$c, $x + $w / 2 - ($line[1] + $line[2]) / 2 + $dx, $y];
                 }
             }
-            if (self::outline($c, $font)) {
-                $at[] = [$c, $x];
+            $x += $w + 0.2;
+        }
+        $xs = $ys = [];
+        foreach ($at as [$c, $dx, $dy]) {
+            foreach (self::outline($c, $font) as $path) {
+                foreach ($path as $q) {
+                    $xs[] = $dx + $q[0];
+                    $ys[] = $dy + $q[1];
+                }
             }
-            $x += self::glyph($c, $font)['adv'] * $scale;
         }
         [$cx, $cy] = [(min($xs) + max($xs)) / 2, (min($ys) + max($ys)) / 2];
         return ['w' => max($xs) - min($xs), 'h' => max($ys) - min($ys),
-            'at' => array_map(fn($a) => [$a[0], $a[1] - $cx, -$cy], $at)];
+            'at' => array_map(fn($a) => [$a[0], $a[1] - $cx, $a[2] - $cy], $at)];
+    }
+
+    /** Tegnene etter hverandre fra x = 0: [[tegn, x], …], blekket fra og til, og hvor neste tegn begynner. */
+    private static function line(string $text, string $font): array
+    {
+        $at = $xs = [];
+        $x = 0.0;
+        foreach (mb_str_split($text) as $c) {
+            foreach ($paths = self::outline($c, $font) as $path) {
+                foreach ($path as $q) {
+                    $xs[] = $x + $q[0];
+                }
+            }
+            if ($paths) {
+                $at[] = [$c, $x];
+            }
+            $x += self::glyph($c, $font)['adv'] / self::capHeight($font);
+        }
+        return [$at, $xs ? min($xs) : 0.0, $xs ? max($xs) : 0.0, $x];
     }
 
     /**

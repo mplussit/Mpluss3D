@@ -56,7 +56,7 @@
             <h2 class="panel-heading">Brøkmerking</h2>
             <label class="check">
                 <input type="checkbox" id="labels-on" checked>
-                <span>Nedsenket brøkmerking, for eksempel 1/4</span>
+                <span>Nedsenket brøkmerking, for eksempel <span class="fraction" role="img" aria-label="1/4"><span>1</span><span>4</span></span></span>
             </label>
             <div id="label-fields"></div>
         </form>

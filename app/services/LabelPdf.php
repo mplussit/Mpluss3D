@@ -535,11 +535,69 @@ final class LabelPdf extends FPDF
 
     private const SYMBOLS = ['π' => 'p', '√' => "\xD6", '≈' => "\xBB", '≤' => "\xA3", '≥' => "\xB3"];
 
-    /** Deler teksten i biter: [font, tekst] der font er null (vanlig) eller 'Symbol'. */
+    /** Deler teksten i biter: [font, tekst] der font er null (vanlig) eller 'Symbol', eller ['frac', [teller, nevner]]. */
     public static function richSegments(string $s): array
     {
-        $parts = preg_split('/(π|√|≈|≤|≥)/u', $s, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
-        return array_map(fn($p) => isset(self::SYMBOLS[$p]) ? ['Symbol', self::SYMBOLS[$p]] : [null, self::enc($p)], $parts ?: []);
+        $out = [];
+        foreach (preg_split('~(' . self::FRACTION . ')~u', $s, -1, PREG_SPLIT_OFFSET_CAPTURE) as $k => [$text, $at]) {
+            foreach (preg_split('/(π|√|≈|≤|≥)/u', $text, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) as $p) {
+                $out[] = isset(self::SYMBOLS[$p]) ? ['Symbol', self::SYMBOLS[$p]] : [null, self::enc($p)];
+            }
+            // Brøken som skilte denne biten fra den neste
+            if (preg_match('~\G(?:' . self::FRACTION . ')~u', $s, $m, 0, $at + strlen($text))) {
+                $out[] = ['frac', explode(str_contains($m[0], '|') ? '|' : '/', trim($m[0], '{}'), 2)];
+            }
+        }
+        return $out;
+    }
+
+    /** Brøk i tekst: «3/4», eller «{G · h|3}» når teller eller nevner er et uttrykk. Tegnes alltid med vannrett strek. */
+    private const FRACTION = '\{[^{}|]+\|[^{}|]+\}|(?<![\d/,.])\d+/\d+(?![\d/])';
+
+    public static function hasFraction(string $s): bool
+    {
+        return (bool) preg_match('~' . self::FRACTION . '~u', $s);
+    }
+
+    /** Fra brøkstreken til over- eller underkanten av brøken (mm). */
+    public static function fractionReach(float $pt): float
+    {
+        return $pt * (0.1 + 0.3528 * 0.718);
+    }
+
+    public function FractionWidth(string $num, string $den, float $pt): float
+    {
+        $digits = ctype_digit($num . $den);
+        return max($this->fractionPart($num, $pt, $digits), $this->fractionPart($den, $pt, $digits)) + 2.0;
+    }
+
+    /** Brøk med vannrett strek. (x, yMid) = venstre kant og høyden til brøkstreken. Returnerer bredden. */
+    public function Fraction(float $x, float $yMid, string $num, string $den, float $pt): float
+    {
+        $w = $this->FractionWidth($num, $den, $pt);
+        $up = $pt * (0.1 + 0.3528 * 0.359);         // fra streken til midten av tallet
+        $digits = ctype_digit($num . $den);
+        $this->fractionPart($num, $pt, $digits, $x + $w / 2, $yMid - $up);
+        $this->fractionPart($den, $pt, $digits, $x + $w / 2, $yMid + $up);
+        $this->_out(sprintf('q %s %.3F %.3F %.3F %.3F re f Q', $this->TextColor,
+            $x * $this->k, ($this->h - $yMid - 0.165) * $this->k, $w * $this->k, 0.33 * $this->k));
+        return $w;
+    }
+
+    /** Teller eller nevner med midten i (cx, yMid), eller bare bredden. Brøker med bare tall har skrå sifre, uttrykk har skriften som er valgt. */
+    private function fractionPart(string $s, float $pt, bool $digits, ?float $cx = null, float $yMid = 0): float
+    {
+        [$family, $style, $size] = [$this->FontFamily, $this->FontStyle, $this->FontSizePt];
+        if ($digits) {
+            $w = $cx === null ? $this->ScriptWidth($s, $pt) : $this->Script($cx, $yMid, $s, $pt, 'C');
+        } else {
+            $this->SetFont($family, $style, $pt);
+            $w = $cx === null ? $this->RichWidth($s) : $this->TextRich($cx, $yMid + 0.3528 * 0.359 * $pt, $s, 'C');
+        }
+        if ($family !== '') {
+            $this->SetFont($family, $style, $size);
+        }
+        return $w;
     }
 
     /** Bredde av rik tekst med gjeldende font og størrelse. */
@@ -550,7 +608,9 @@ final class LabelPdf extends FPDF
         $size = $this->FontSizePt;
         $w = 0.0;
         foreach (self::richSegments($s) as [$font, $txt]) {
-            if ($font) {
+            if ($font === 'frac') {
+                $w += $this->FractionWidth($txt[0], $txt[1], $size) + 1.2;
+            } elseif ($font) {
                 $this->SetFont('Symbol', '', $size);
                 $w += $this->GetStringWidth($txt);
                 $this->SetFont($family, $style, $size);
@@ -574,7 +634,9 @@ final class LabelPdf extends FPDF
             $x -= $w;
         }
         foreach (self::richSegments($s) as [$font, $txt]) {
-            if ($font) {
+            if ($font === 'frac') {
+                $x += 1.2 + $this->Fraction($x + 0.6, $y - 0.3528 * 0.359 * $size, $txt[0], $txt[1], $size);
+            } elseif ($font) {
                 $this->SetFont('Symbol', '', $size);
                 $this->Text($x, $y, $txt);
                 $x += $this->GetStringWidth($txt);

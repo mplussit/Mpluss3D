@@ -7,6 +7,7 @@
  */
 import { FractionViewer } from '../fraction-viewer.js';
 import {
+    fractionHtml,
     API, $, fieldControl, setStatus, setFieldError, clearFieldError, clearAllErrors,
     showMessage, hideMessage, bindHelpDialog, bindViewButtons, webglMissing,
     fmt, escapeHtml, CHECK_ICON,
@@ -89,7 +90,7 @@ function buildForm() {
         b.dataset.den = n;
         b.style.setProperty('--den-color', state.schema.colors[n].hex);
         b.setAttribute('aria-label', n === 1 ? 'Hel (1)' : `1/${n}, ${state.schema.names[n][1]}`);
-        b.innerHTML = `<span class="den-frac num">${n === 1 ? '1' : `1/${n}`}</span>`;
+        b.innerHTML = `<span class="den-frac num">${n === 1 ? '1' : fractionHtml(`1/${n}`)}</span>`;
         grid.appendChild(b);
     }
     syncDenominatorButtons();
@@ -243,7 +244,7 @@ function buildSetOptions(data) {
     $('#set-options').innerHTML = opts.map(([value, label, color]) =>
         `<label>${color ? `<span class="swatch" style="background:${escapeHtml(color)}"></span>` : ''}` +
         `<input type="radio" name="set" value="${value}"${String(state.display.set) === value ? ' checked' : ''}> ` +
-        `<span class="num">${escapeHtml(label)}</span></label>`).join('');
+        `<span class="num">${fractionHtml(label)}</span></label>`).join('');
 }
 
 function updateInfo(data) {
@@ -263,7 +264,7 @@ function renderPrintList(data) {
         const note = !data.params.labels ? '' : (!i.label.shown ? 'uten merking' : (i.label.reduced ? 'liten merking' : ''));
         return `<tr>
             <th scope="row"><span class="swatch" style="background:${escapeHtml(i.color)}"></span>
-                <span class="num frac">${escapeHtml(i.fraction)}</span>
+                <span class="num frac">${fractionHtml(i.fraction)}</span>
                 <span class="muted">${escapeHtml(i.name)}${note ? ` · ${note}` : ''}</span></th>
             <td class="num count">${p.count} stk</td>
         </tr>`;

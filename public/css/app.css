@@ -47,6 +47,11 @@ p { margin: 0; }
 .muted { color: var(--ink-2); }
 .num { font-family: var(--font); font-variant-numeric: tabular-nums; }
 
+/* Brøk med vannrett strek, se fractionHtml() i ui.js */
+.fraction { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font-size: .88em; line-height: 1.15; }
+.fraction > span { padding: 0 .2em; white-space: nowrap; }
+.fraction > span + span { align-self: stretch; text-align: center; border-top: 1.5px solid currentColor; }
+
 /* ------------------------------------------------------------ Toppfelt */
 .topbar {
     display: flex;

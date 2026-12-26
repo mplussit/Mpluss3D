@@ -109,11 +109,11 @@ final class SolidCone extends Solid
         $r = $this->r();
         return [
             'diameter' => ['symbol' => 'd', 'label' => 'Diameter', 'value' => 2 * $r, 'unit' => 'mm'],
-            'radius'   => ['symbol' => 'r', 'label' => 'Radius', 'value' => $r, 'unit' => 'mm', 'formula' => 'r = d / 2'],
+            'radius'   => ['symbol' => 'r', 'label' => 'Radius', 'value' => $r, 'unit' => 'mm', 'formula' => 'r = {d|2}'],
             'height'   => ['symbol' => 'h', 'label' => 'Høyde (loddrett)', 'value' => $this->h(), 'unit' => 'mm'],
             'slant'    => ['symbol' => 's', 'label' => 'Sidelinje (radius i sektoren)', 'value' => $this->slant(), 'unit' => 'mm', 'formula' => 's = √(h² + r²)'],
             'circumference' => ['symbol' => 'O', 'label' => 'Omkrets av grunnflaten', 'value' => $this->circumference(), 'unit' => 'mm', 'formula' => 'O = π · d'],
-            'sector_angle' => ['symbol' => 'v', 'label' => 'Vinkel i sektoren', 'value' => rad2deg($this->sectorAngle()), 'unit' => '°', 'formula' => 'v = 360° · r / s'],
+            'sector_angle' => ['symbol' => 'v', 'label' => 'Vinkel i sektoren', 'value' => rad2deg($this->sectorAngle()), 'unit' => '°', 'formula' => 'v = 360° · {r|s}'],
             'arc_length' => ['symbol' => 'b', 'label' => 'Buelengde i sektoren', 'value' => $this->sectorAngle() * $this->slant(), 'unit' => 'mm', 'formula' => 'b = v · s = π · d'],
             'lateral_area' => ['symbol' => 'M', 'label' => 'Areal av den krumme sideflaten', 'value' => M_PI * $r * $this->slant(), 'unit' => 'mm²', 'formula' => 'M = π · r · s'],
         ];

@@ -252,7 +252,7 @@ final class LegoPdf extends WorksheetPdf
                 $out[] = [
                     'w' => $g['label']['width'], 'h' => $g['label']['height'],
                     'text' => $this->model->content($f), 'kind' => 'label',
-                    'caption' => sprintf('Ramme %d%s', $i + 1, $f['copies'] > 1 ? " · $k/{$f['copies']}" : ''),
+                    'caption' => sprintf('Ramme %d%s', $i + 1, $f['copies'] > 1 ? " · $k av {$f['copies']}" : ''),
                 ];
             }
         }

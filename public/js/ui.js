@@ -97,6 +97,12 @@ export function fmt(n) {
     return Number(n).toLocaleString('nb-NO', { maximumFractionDigits: 2 });
 }
 
+/** Tekst som HTML, der «3/4» og «{G · h|3}» blir brøker med vannrett strek. Skjermleseren får «3/4». */
+export function fractionHtml(s) {
+    return escapeHtml(s).replace(/ (?=\{)/g, '\u00a0').replace(/\{([^{}|]+)\|([^{}|]+)\}|(?<![\d/,.])(\d+)\/(\d+)(?![\d/])/g, (_, a, b, c, d) =>
+        `<span class="fraction" role="img" aria-label="${a ?? c}/${b ?? d}"><span>${a ?? c}</span><span>${b ?? d}</span></span>`);
+}
+
 export function escapeHtml(s) {
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }

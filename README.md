@@ -207,6 +207,7 @@ Sidene, gruppene og temaene står i `app/config/pages.php`. Forhåndsbildene (`p
 * Modell, innstillinger, dato og sidetall står i liten skrift i høyre marg, over logoen. Sidene har ingen egen topp- eller bunntekst.
 * Farger brukes bare der de betyr noe (klossene, stavene, brøkene og flatene i nettene), og arkene fungerer i svart-hvitt.
 * Tegnene er `·` for gange, `:` for dele og ekte minustegn. `×` brukes bare i mål (`30 × 30 mm`) og antall.
+* **Brøker har alltid vannrett strek**, også i svar, formler, etiketter og på 3D-delene. I tekst skrives de som `3/4`, og brøker med uttrykk som `{g · h|2}`. `LabelPdf::TextRich()` tegner dem på arkene, `SchoolScript::place()` på delene og `fractionHtml()` i `ui.js` på skjermen. Skriv aldri en formel med skråstrek.
 * Svarene i fasiten er svarte. Tall skrives med de skrå sifrene i skoleskriften, tekst med den middels tykke.
 
 **Skoleskriften** er kjøpt og ligger ikke i git, fordi repositoriet er åpent. `SchoolScript` leser den fra `app/fonts/`, eller fra mappen i `M3D_FONTS_DIR`. Filene kommer fra M+ og må kopieres til hver server for seg:
@@ -458,10 +459,10 @@ Eksempel: med nevnerne 2, 4 og 8 blir det 2 + 4 + 8 = 14 brikker, men bare tre S
 
 ### Brøkmerking
 
-* Merket er `1/n` i skoleskrift (se «Utseende»). Mangler skriftfilene, brukes Liberation Sans Bold. Den ligger i `models/fractions/fonts/` (SIL Open Font License) og lastes med `use <…ttf>`, så den finnes på alle servere uansett hvilke fonter som er installert. Unicode-brøktegn brukes ikke.
+* Merket er en brøk med vannrett strek i skoleskrift (se «Utseende»). Mangler skriftfilene, brukes Liberation Sans Bold, og da står brøken med skråstrek (`1/n`). Den ligger i `models/fractions/fonts/` (SIL Open Font License) og lastes med `use <…ttf>`, så den finnes på alle servere uansett hvilke fonter som er installert. Unicode-brøktegn brukes ikke.
 * Merket senkes ned i toppflaten (`difference()`), så det er en del av brikka og ikke et eget objekt. Opphøyd merking er ikke med i versjon 1.
 * Plassering og størrelse regnes ut i `FractionModel::labelLayout()`. Teksten skaleres til en eksakt boks med `resize()`. Boksen må ligge minst klaring/2 + avrunding + 1 mm fra de radielle kantene og innenfor radius R − avrunding − 1 mm. Ønsket høyde er 12 % av diameteren, høyst 14 mm.
-* Smale brikker får mindre tekst. Gir det mer plass, roteres teksten 90° så den går langs brikka. Blir teksten lavere enn 4 mm, utelates merkingen på den brikka, og læreren får beskjed. Modellen blir aldri ugyldig. Testene sjekker at tekstboksen alltid ligger på den flate toppen, for alle nevnere og ytterverdier.
+* Smale brikker får mindre tekst. Brøken med vannrett strek roteres aldri, så streken ligger alltid på tvers av brikka. Blir sifrene lavere enn 3,3 mm (`min_digit`), utelates merkingen på den brikka, og læreren får beskjed. (Med skråstrek kan teksten roteres 90°, og grensen er 4 mm.) Modellen blir aldri ugyldig. Testene sjekker at tekstboksen alltid ligger på den flate toppen, for alle nevnere og ytterverdier.
 
 ### STL og ZIP
 
@@ -1124,13 +1125,14 @@ php tests/run.php brøk     # bare tester med «brøk» i navnet
 php tests/run.php --del=2/4   # hver fjerde test; kjør 1/4–4/4 samtidig med hver sin MPLUS3D_STORAGE
 ```
 
-Testene dekker 227 tilfeller. De fleste kjører uten skoleskriften (`tests/fixtures/uten-skrift`), så resultatet er likt med og uten skriftfilene.
+Testene dekker 228 tilfeller. De fleste kjører uten skoleskriften (`tests/fixtures/uten-skrift`), så resultatet er likt med og uten skriftfilene.
 
-**Skoleskrift (3, i `tests/school.php`, og 1 i `tests/spinner.php`)**, hoppes over når skriftfilene mangler:
+**Skoleskrift (4, i `tests/school.php`, og 1 i `tests/spinner.php`)**, hoppes over når skriftfilene mangler:
 
 * elevsidene i PDF-ene har bare skoleskrift, unntatt margen, «FASIT» og det som gjelder utskriften, og sidene for læreren har Helvetica
 * arkene på 3D-modellene har teksten som baner
 * merkene på brøksirkler, tallstaver, Lego-rammer og snurrebass: skoleskrift, lukkede STL-filer og riktige mål
+* brøker har vannrett strek i PDF-ene og på brikkene, og ingen tekst i PDF-ene har en brøk med skråstrek
 
 **Stilen på arkene (12, i `tests/style.php`):**
 
@@ -1387,7 +1389,7 @@ M+ 3D kjører som to Docker Swarm-stakker på samme server som M+. HAProxy sende
 ## Kjente begrensninger
 
 * **Bare nedsenket merking.** Opphøyd merking er ikke med i versjon 1. Modellen og merkeberegningen er laget slik at den kan legges til.
-* **Smale brikker kan mangle merking.** Ved 50 mm diameter blir 1/10 og 1/12 for smale til lesbar tekst (minst 4 mm). Læreren får beskjed, og brikkene er ellers gyldige.
+* **Smale brikker kan mangle merking.** Ved 50 mm diameter blir 1/10, 1/11 og 1/12 for smale til lesbar tekst (sifre på minst 3,3 mm). Læreren får beskjed, og brikkene er ellers gyldige.
 * **Forhåndsvisningens farger finnes ikke i STL.** STL har ikke farger. Fargen velges med filamentet.
 * **Den ytre diameteren følger STL-modellen.** Klaringen tas fra de radielle kantene, ikke fra ytterbuen. Hvis printeren gir litt større deler, blir sirkelen tilsvarende større. Avvik fra printeren kompenseres i sliceren (for eksempel med «XY-kompensasjon»).
 * **Oppgavene er faste maler.** De velges ut fra nevnerne, men er ikke tilpasset trinn.

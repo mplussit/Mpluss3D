@@ -298,7 +298,7 @@ test('PDF: oversikt og etiketter i faktisk størrelse, klippelinjer, 100 %-varse
     ok(str_starts_with($pdf, '%PDF'));
     $c = pdfContent($pdf);
     foreach (['(Regn med Lego)', '(Etiketter)', '(Skriv ut i 100 %', '(Kontrollinje 100 mm)', '(Ramme 1  ·  plass til 8 knotter)',
-              '(STL: lego-ramme-01-4x2-8.stl)', '(Mellom ramme 1 og 2)', '(Ramme 1 · 1/2'] as $s) {
+              '(STL: lego-ramme-01-4x2-8.stl)', '(Mellom ramme 1 og 2)', '(Ramme 1 · 1 av 2'] as $s) {
         ok(str_contains($c, LabelPdf::enc($s)), "mangler «{$s}»");
     }
     // Etikettene har nøyaktig målene til etikettfeltene (felt − 2 · 1 mm)

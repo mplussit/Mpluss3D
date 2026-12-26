@@ -21,7 +21,7 @@
 declare(strict_types=1);
 
 header('X-Content-Type-Options: nosniff');
-$v = '28';   // øk for å tvinge ny CSS/JS i nettleseren
+$v = '29';   // øk for å tvinge ny CSS/JS i nettleseren
 
 $site = require __DIR__ . '/../app/config/pages.php';
 $site = published_pages($site);

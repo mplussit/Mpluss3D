@@ -81,8 +81,8 @@ final class SolidPyramid extends Solid
         return [
             'base'   => ['symbol' => 'g', 'label' => 'Grunnside', 'value' => $this->g(), 'unit' => 'mm'],
             'height' => ['symbol' => 'h', 'label' => 'Høyde (loddrett)', 'value' => $this->h(), 'unit' => 'mm'],
-            'slant'  => ['symbol' => 's', 'label' => 'Skråhøyde (høyden i sideflatene)', 'value' => $this->slant(), 'unit' => 'mm', 'formula' => 's = √(h² + (g/2)²)'],
-            'edge'   => ['symbol' => 'k', 'label' => 'Sidekant', 'value' => $this->lateralEdge(), 'unit' => 'mm', 'formula' => 'k = √(s² + (g/2)²)'],
+            'slant'  => ['symbol' => 's', 'label' => 'Skråhøyde (høyden i sideflatene)', 'value' => $this->slant(), 'unit' => 'mm', 'formula' => 's = √(h² + ({g|2})²)'],
+            'edge'   => ['symbol' => 'k', 'label' => 'Sidekant', 'value' => $this->lateralEdge(), 'unit' => 'mm', 'formula' => 'k = √(s² + ({g|2})²)'],
             'base_perimeter' => ['symbol' => 'O', 'label' => 'Omkrets av grunnflaten', 'value' => 4 * $this->g(), 'unit' => 'mm', 'formula' => '4 · g'],
         ];
     }
