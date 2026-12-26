@@ -87,7 +87,7 @@ final class LegoPdf extends WorksheetPdf
         $lead = $first
             ? 'Rammene i prosjektet, med mål og etiketter. Etikettene på de neste sidene er i faktisk størrelse: skriv ut i 100 %.'
             : 'Flere rammer i prosjektet.';
-        $y = $this->header($no, $first ? 'Regn med Lego' : 'Rammene (forts.)', $lead, 'L', $first ? 'Oversikt' : 'Rammene (forts.)');
+        $y = $this->header($no, $first ? 'Regn med Lego' : 'Rammene (forts.)', $lead, 'L', $first ? 'Oversikt' : 'Rammene (forts.)', false);
         $pdf = $this->pdf;
         if ($first) {
             $y = $this->equation($y);
@@ -113,6 +113,7 @@ final class LegoPdf extends WorksheetPdf
     {
         $measure = new LabelPdf('L', 'A4');
         $measure->AddPage();
+        $measure->SchoolText(true);
         $measure->SetFont('Helvetica', 'B', 20);
         $x = self::M;
         $rows = 1;
@@ -137,6 +138,7 @@ final class LegoPdf extends WorksheetPdf
         $x = self::M;
         foreach ($frames as $i => $f) {
             $n = (string) $this->model->shape($f)->count();
+            $pdf->SchoolText(true);         // det elevene regner med
             $pdf->SetFont('Helvetica', 'B', 20);
             $w = max(17.0, $pdf->GetStringWidth($n) + 9);
             if ($x + $w + ($f['operator'] !== '' ? 11 : 0) > self::RIGHT) {
@@ -148,14 +150,17 @@ final class LegoPdf extends WorksheetPdf
             $pdf->RectExact($x, $y, $w, 13, 'D');
             $pdf->SetTextColor(...self::INK);
             $pdf->TextCentered($x + $w / 2, $y + 6.5 + $this->capH(20) / 2, $n);
+            $pdf->SchoolText(false);
             $pdf->SetFont('Helvetica', '', 9);
             $pdf->SetTextColor(...self::INK2);
             $pdf->TextCentered($x + $w / 2, $y + 17, 'Ramme ' . ($i + 1));
             $x += $w + 3;
             if ($f['operator'] !== '' && $i < count($frames) - 1) {
+                $pdf->SchoolText(true);
                 $pdf->SetFont('Helvetica', 'B', 20);
                 $pdf->SetTextColor(...self::INK);
                 $pdf->TextCentered($x + 4, $y + 6.5 + $this->capH(20) / 2, $this->model->sign($f['operator']));
+                $pdf->SchoolText(false);
                 $x += 11;
             } else {
                 $x += 4;
@@ -306,7 +311,7 @@ final class LegoPdf extends WorksheetPdf
 
     private function labelPage(int $no, array $placed): void
     {
-        $y = $this->header($no, 'Etiketter', 'Klipp langs linjene og lim eller tape etiketten på det flate etikettfeltet på rammen.', 'L');
+        $y = $this->header($no, 'Etiketter', 'Klipp langs linjene og lim eller tape etiketten på det flate etikettfeltet på rammen.', 'L', null, false);
         $pdf = $this->pdf;
         $this->notice($y - 1, 'Skriv ut i 100 % («Faktisk størrelse»), ikke «Tilpass til siden». Kontroller linjalen nederst.');
 
@@ -333,7 +338,10 @@ final class LegoPdf extends WorksheetPdf
             $pdf->LineExact($cx, $cy + $dy * 0.8, $cx, $cy + $dy * 2.8);
         }
         $text = $it['kind'] === 'card' ? self::op($it['text']) : $it['text'];
-        if ($text !== '') {
+        if (SchoolScript::covers($text)) {
+            $pdf->SetFillColor(...self::INK);
+            $pdf->SchoolCentered($x + $w / 2, $y + $h / 2, $text, min($h * 0.65, 15.2, ($w - 3) / SchoolScript::place($text)['w']));
+        } elseif ($text !== '') {
             // Største skrift som får plass: versalhøyde ≤ 65 % av høyden, bredde ≤ bredden − 3 mm.
             $pt = min($h * 0.65 / (0.3528 * 0.72), 60);
             $pdf->SetFont('Helvetica', 'B', $pt);

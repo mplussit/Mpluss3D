@@ -418,7 +418,7 @@ final class TargetModel implements ParametricModel
             'seed'     => $p['seed'],
             // Feltene i første sett: ring 0 er midten.
             'cells'    => $variant['cells'],
-            'sheet'    => ['width' => $p['size'], 'items' => $sheets->sheetItems($variant)],
+            'sheet'    => ['width' => $p['size'], 'items' => SheetPages::outlined($sheets->sheetItems($variant))],
         ];
     }
 

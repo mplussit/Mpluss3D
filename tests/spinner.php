@@ -160,6 +160,53 @@ test('snurrebass: STL-ene er lukkede og målriktige for alle kanter og innhold',
     }
 });
 
+test('snurrebass: tall og bokstaver i skoleskrift når skriften finnes', function () use ($sp, $spEdge, $config, $binary, $tmp) {
+    eq(false, $sp->usesScript($sp->validate([])), 'uten skriftfilene brukes Liberation Sans');
+    $dir = getenv('M3D_FONTS_DIR');
+    putenv('M3D_FONTS_DIR');
+    try {
+        if (!SchoolScript::covers('1')) {
+            throw new SkipTest('fontSassonMedium.js mangler i app/fonts/');
+        }
+        $own = fn(array $values, int $size = 80) => ['sides' => count($values), 'size' => $size, 'content' => 'custom', 'values' => $values];
+        $cases = [[], ['sides' => 12, 'size' => 80], ['sides' => 12, 'size' => 80, 'content' => 'letters'], ['sides' => 3, 'size' => 50]];
+        // Alle tegnene i skriften, også de med hull og løse deler
+        $chars = array_values(array_filter(mb_str_split('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅabcdefghijklmnopqrstuvwxyzæøå+−÷=·×:.,()?/'), fn($c) => SchoolScript::covers($c)));
+        eq(81, count($chars), 'alle tegnene som kan skrives i et felt');
+        foreach (array_chunk($chars, 12) as $chunk) {
+            $cases[] = $own(array_pad($chunk, 12, '1'));
+        }
+        $cases[] = $own(['Åg,j', 'MMMM', '(8)?', '−100']);
+        $cases[] = $own(['1/2', '★', '10']);
+        foreach ($cases as $case) {
+            $name = json_encode($case, JSON_UNESCAPED_UNICODE);
+            $p = $sp->validate($case);
+            ok($sp->usesScript($p), "$name: skoleskrift");
+            foreach ($sp->sectors($p) as $i => $s) {
+                if (!$s['script']) {
+                    continue;
+                }
+                foreach (array_merge(...$sp->placedText($s)) as [$x, $y]) {
+                    ok($spEdge($p, $x, $y) >= 1.6 - 1e-6, "$name: for nær kanten");
+                    ok(hypot($x, $y) >= $sp->holeWidth($p) / sqrt(3) + 1.6 - 1e-6, "$name: for nær hullet");
+                    $off = atan2($y, $x) - $sp->angle($p, $i);
+                    ok(abs(atan2(sin($off), cos($off))) < M_PI / $p['sides'], "$name: utenfor feltet");
+                }
+            }
+            $part = $sp->parts($p)[0];
+            eq([], $part['variables']['text_codes'], 'ikke Liberation Sans');
+            if ($binary) {
+                ScadGenerator::fromConfig($config)->render($part['scad'], $part['variables'], "$tmp/script.stl");
+                $r = (new StlInspector())->inspect("$tmp/script.stl", $part['bounds'], 0.02, 1, $part['euler']);
+                ok($r['ok'], "$name: " . implode(' ', $r['problems']));
+            }
+            ok(str_starts_with($sp->renderPdf($p), '%PDF'));
+        }
+    } finally {
+        putenv($dir === false ? 'M3D_FONTS_DIR' : "M3D_FONTS_DIR=$dir");
+    }
+});
+
 test('snurrebass: PDF med tre sider, og fasit på oppgavesiden', function () use ($sp) {
     foreach ([[], ['sides' => 12, 'size' => 80, 'content' => 'symbols'], ['sides' => 3, 'content' => 'custom', 'values' => ['−1', '★', '1/2']]] as $case) {
         foreach ([false, true] as $fasit) {

@@ -254,14 +254,17 @@ final class SolidNetPdf
         $pdf->AddPage($o);
         $this->page++;
         $pdf->SetPageTitle($this->pages === 1 ? 'Nett' : ($this->page === 1 && $this->plan['mode'] === 'tiles' ? 'Nett – oversikt' : 'Nett-ark ' . ($this->page - 1)));
+        $pdf->SchoolText(true);
         $pdf->SetFont('Helvetica', 'B', 20);
         $pdf->SetTextColor(...self::INK);
         $pdf->TextUtf8(NetLayout::MARGIN, 12.5, $this->solid->name() . '  ' . $this->dimsText());
         // Målestokken er instruksjonen på arket; på et skalert ark er den uthevet.
         [$kind, $text] = $band;
+        $pdf->SchoolText(false);
         $pdf->SetFont('Helvetica', $kind === 'warn' ? 'B' : '', 12);
         $pdf->SetTextColor(...($kind === 'warn' ? self::INK : self::INK2));
         $pdf->TextUtf8(NetLayout::MARGIN, 19.4, $text);
+        $pdf->SchoolText(true);
     }
 
     private function dimsText(): string
@@ -285,18 +288,18 @@ final class SolidNetPdf
             $pdf->SetLineWidth(0.42);
             $pdf->SetDrawColor(...self::INK);
             $pdf->LineExact($m, $y, $m + 10, $y);
-            $this->legendText($m + 12, $y, 'Klipp');
+            $x = $this->legendText($m + 12, $y, 'Klipp');
             $pdf->SetLineWidth(0.33);
             $pdf->SetDrawColor(...self::INK2);
             $pdf->SetDash(2, 1.2);
-            $pdf->LineExact($m + 27, $y, $m + 37, $y);
+            $pdf->LineExact($x, $y, $x + 10, $y);
             $pdf->SetDash();
-            $this->legendText($m + 39, $y, 'Brett bakover (trykket side blir utsiden)');
+            $x = $this->legendText($x + 12, $y, 'Brett bakover (trykket side blir utsiden)');
             $pdf->SetFillColor(...self::TAB);
             $pdf->SetDrawColor(...self::INK);
             $pdf->SetLineWidth(0.33);
-            $pdf->RectExact($m + 108, $y - 2.2, 8, 4.4, 'FD');
-            $this->legendText($m + 118, $y, 'Limflik (limes på innsiden)');
+            $pdf->RectExact($x, $y - 2.2, 8, 4.4, 'FD');
+            $this->legendText($x + 10, $y, 'Limflik (limes på innsiden)');
             // Kontrollinje 50 mm
             $x = $W - NetLayout::RIGHT - 52;
             $pdf->SetDrawColor(0, 0, 0);
@@ -305,6 +308,7 @@ final class SolidNetPdf
             for ($mm = 0; $mm <= 50; $mm += 5) {
                 $pdf->LineExact($x + $mm, $y + 1, $x + $mm, $y + 1 - ($mm % 10 === 0 ? 3 : 1.8));
             }
+            $pdf->SchoolText(false);
             $pdf->SetFont('Helvetica', 'B', 10);
             $pdf->SetTextColor(...self::INK);
             $cap = LabelPdf::enc('Kontrollinje 50 mm:');
@@ -321,11 +325,13 @@ final class SolidNetPdf
         ));
     }
 
-    private function legendText(float $x, float $y, string $s): void
+    /** @return float der neste tegnforklaring begynner */
+    private function legendText(float $x, float $y, string $s): float
     {
         $this->pdf->SetFont('Helvetica', '', 10);
         $this->pdf->SetTextColor(...self::INK);
         $this->pdf->TextUtf8($x, $y + 1.25, $s);
+        return $x + $this->pdf->GetStringWidth(LabelPdf::enc($s)) + 5;
     }
 
     /* -------------------------------------------------------------- Nettet */

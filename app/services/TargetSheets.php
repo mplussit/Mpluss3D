@@ -261,7 +261,7 @@ final class TargetSheets extends SheetPages
             $items[] = ['k' => 'line', 'x1' => $x, 'y1' => $y0 + $mm, 'x2' => $x + ($mm % 10 ? 1.8 : 3.0), 'y2' => $y0 + $mm, 's' => self::INK, 'lw' => 0.2];
         }
         foreach (['Kontrollinje: skal', 'være nøyaktig', '100 mm'] as $i => $line) {
-            $items[] = $this->text(self::RIGHT, $y0 + 106 + 4.7 * $i, $line, self::PT10, false, self::INK2, 'R');
+            $items[] = $this->plain(fn() => $this->text(self::RIGHT, $y0 + 106 + 4.7 * $i, $line, self::PT10, false, self::INK2, 'R'));
         }
         $this->addPage('target', 'Blinkark' . ($num ? " $num" : ''), $num, $items);
     }
@@ -365,7 +365,7 @@ final class TargetSheets extends SheetPages
         }
         $mid = self::BOTTOM - 5;
         $items[] = $this->text(self::M, $mid + 0.359 * 4.59, 'Alle rundene til sammen:', 4.59, true, self::INK);
-        $items[] = $this->box(self::M + 60, $mid - 5, 40, 10);
+        $items[] = $this->box(self::M + max(60, $this->tw('Alle rundene til sammen:', 4.59, true) + 4), $mid - 5, 40, 10);
         $this->addPage('score', 'Poengskjema' . ($num ? " $num" : ''), $num, $items, true);
     }
 

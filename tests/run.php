@@ -1631,7 +1631,7 @@ function checkAnswer(array $t): void
 {
     $r = rodTokens($t);
     $a = $t['answer'];
-    $text = implode('', array_map(fn($x) => $x[1] ?? '', array_filter($t['tokens'], fn($x) => $x[0] === 'text' || $x[0] === 'strong')));
+    $text = str_replace("\u{A0}", ' ', implode('', array_map(fn($x) => $x[1] ?? '', array_filter($t['tokens'], fn($x) => $x[0] === 'text' || $x[0] === 'strong'))));
     $fr = array_values(array_filter($t['tokens'], fn($x) => $x[0] === 'frac'));
     $label = "{$t['type']}/{$t['level']}: " . json_encode($t['tokens'], JSON_UNESCAPED_UNICODE) . " → $a";
     switch ($t['type']) {
@@ -1888,6 +1888,7 @@ require __DIR__ . '/spinner.php';
 require __DIR__ . '/target.php';
 require __DIR__ . '/plate.php';
 require __DIR__ . '/style.php';
+require __DIR__ . '/school.php';
 
 // Rydd opp
 $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($tmp, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);

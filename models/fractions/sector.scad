@@ -38,7 +38,14 @@ arc_segments  = 30;     // antall segmenter i ytterbuen (beregnet i PHP)
 edge_segments = 12;
 text_segments = 16;
 
+glyph_paths = [];       // skoleskrift, se school.scad (tom: Liberation Sans)
+glyph_len   = [];
+glyph_pts   = [];
+glyph_pos   = [];
+glyph_size  = 5;
+
 use <fonts/LiberationSans-Bold.ttf>
+use <../school.scad>
 
 R   = diameter / 2;
 phi = 180 / denominator;          // halve sektorvinkelen
@@ -80,7 +87,8 @@ module label() {
     translate([0, label_dist, thickness - label_depth])
         linear_extrude(label_depth + 1)
             rotate(label_rotate)
-                resize([label_width, label_height])
+                if (len(glyph_pos) > 0) school_text(glyph_paths, glyph_len, glyph_pts, glyph_pos, glyph_size);
+                else resize([label_width, label_height])
                     text(denominator == 1 ? "1" : str("1/", denominator),
                          size = 10, font = "Liberation Sans:style=Bold",
                          halign = "center", valign = "center", $fn = text_segments);

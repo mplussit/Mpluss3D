@@ -280,7 +280,7 @@ final class RodTasks
                 $tokens = [['text', 'Finn staven som er '], ['strong', (string) $n], ['text', $n === 1 ? ' enhet lang.' : ' enheter lang.']];
                 $rods = [$n];
                 if ($n > 1 && $this->count(1) >= $n) {
-                    $tokens[] = ['text', ' Kontroller med ' . $n . ' '];
+                    $tokens[] = ['text', ' Kontroller med ' . $n . "\u{A0}"];
                     $tokens[] = ['rod', 1];
                     $tokens[] = ['text', '.'];
                     $rods = [...$rods, ...array_fill(0, $n, 1)];
@@ -297,7 +297,7 @@ final class RodTasks
                 foreach ($this->lengths() as $a) {
                     $k = intdiv($n, $a);
                     if ($a < $n && $n % $a === 0 && $k <= $this->count($a) && $k >= 2) {
-                        $out[] = self::task([['text', 'Hvilken stav er like lang som ' . $k . ' '], ['rod', $a], ['text', ' etter hverandre?  '], ['line']],
+                        $out[] = self::task([['text', 'Hvilken stav er like lang som ' . $k . "\u{A0}"], ['rod', $a], ['text', ' etter hverandre?  '], ['line']],
                             "stav $n", [...array_fill(0, $k, $a), $n]);
                     }
                 }
@@ -456,7 +456,7 @@ final class RodTasks
                 if ($level === 'lett' && $p <= 10 && $k <= 4) {
                     $rods = array_fill(0, $k, $a);
                     $check = $this->canLay([...$rods, $p]);
-                    $out[] = self::task([['text', 'Legg ' . $k . ' '], ['rod', $a], ['text', ' etter hverandre. Hvor langt blir det? '], ['box'],
+                    $out[] = self::task([['text', 'Legg ' . $k . "\u{A0}"], ['rod', $a], ['text', ' etter hverandre. Hvor langt blir det? '], ['box'],
                         ...($check ? [['text', '  Kontroller med én stav.']] : [])],
                         (string) $p . ($check ? ", stav $p" : ''), $check ? [...$rods, $p] : $rods, ['answers' => [(string) $p]]);
                 } elseif ($level === 'middels' && $p > 6 && $p <= 20) {

@@ -42,7 +42,14 @@ label_x       = 0;      // tekstens sentrum langs staven
 edge_segments = 16;     // segmenter per hel sirkel i avrundingen
 text_segments = 16;
 
+glyph_paths = [];       // skoleskrift, se school.scad (tom: Liberation Sans)
+glyph_len   = [];
+glyph_pts   = [];
+glyph_pos   = [];
+glyph_size  = 5;
+
 use <../fractions/fonts/LiberationSans-Bold.ttf>
+use <../school.scad>
 
 L = n * unit;
 u = unit;
@@ -75,7 +82,8 @@ module grooves() {
 module label() {
     translate([label_x, 0, u - label_depth])
         linear_extrude(label_depth + 1)
-            resize([label_width, label_height])
+            if (len(glyph_pos) > 0) school_text(glyph_paths, glyph_len, glyph_pts, glyph_pos, glyph_size);
+            else resize([label_width, label_height])
                 text(str(n), size = 10, font = "Liberation Sans:style=Bold",
                      halign = "center", valign = "center", $fn = text_segments);
 }

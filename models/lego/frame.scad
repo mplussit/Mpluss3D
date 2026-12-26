@@ -8,6 +8,7 @@
 // + vegg, så veggen bygges utover. Det blir aldri vegger mellom rutene.
 
 use <../fractions/fonts/LiberationSans-Bold.ttf>
+use <../school.scad>
 
 u = 8;                  // modulmål (mm per knottplass)
 cells = [0, 0];         // [kolonne, rad, kolonne, rad, …], rad 0 nederst
@@ -31,6 +32,11 @@ text_rot = 0;
 text_raised = 0;        // 0 = innfelt, 1 = opphøyd
 text_depth = 0.6;
 text_segments = 16;
+glyph_paths = [];       // skoleskrift, se school.scad (tom: Liberation Sans)
+glyph_len   = [];
+glyph_pts   = [];
+glyph_pos   = [];
+glyph_size  = 5;
 
 H = (bottom_on == 1 ? bottom_t : 0) + inner_h;
 
@@ -45,7 +51,8 @@ module outline(d) {
 
 module label_text() {
     translate([text_x, text_y]) rotate(text_rot)
-        text(chr(text_codes), size = text_size, font = "Liberation Sans:style=Bold",
+        if (len(glyph_pos) > 0) school_text(glyph_paths, glyph_len, glyph_pts, glyph_pos, glyph_size);
+        else text(chr(text_codes), size = text_size, font = "Liberation Sans:style=Bold",
              halign = "center", valign = "center", $fn = text_segments);
 }
 

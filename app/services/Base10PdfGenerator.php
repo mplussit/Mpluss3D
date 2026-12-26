@@ -78,7 +78,7 @@ final class Base10PdfGenerator extends WorksheetPdf
         $pdf = $this->pdf;
         $p = $this->p;
         $parts = $this->model->parts($p);
-        $y = $this->header(1, 'Base 10 – plassverdimateriell', tab: 'Oversikt', lead: sprintf(
+        $y = $this->header(1, 'Base 10 – plassverdimateriell', tab: 'Oversikt', school: false, lead: sprintf(
             'Klossene viser titallsystemet. Alle er bygd av samme enhet (%s mm), så ti av en type er like store som én av neste type.',
             Base10Model::fmt($p['unit'])
         ));
@@ -241,10 +241,11 @@ final class Base10PdfGenerator extends WorksheetPdf
             $pdf->RectExact(self::M, $y, $W, $rowH, 'D');
             $top = $y;
             if ($task['challenge']) {
+                $tag = $this->tokenWidth(['tag', 'UTFORDRING'], 11);
                 $this->drawTokens([['tag', 'UTFORDRING']], self::M + 13, $y + 4.6, 11);
                 $pdf->SetFont('Helvetica', '', 11);
                 $pdf->SetTextColor(...self::INK2);
-                $pdf->TextUtf8(self::M + 40, $y + 4.6 + $this->capH(11) / 2, 'Her er det flere enn ni av én type. Veksle først, eller tell.');
+                $pdf->TextUtf8(self::M + 13 + $tag, $y + 4.6 + $this->capH(11) / 2, 'Her er det flere enn ni av én type. Veksle først, eller tell.');
                 $top += 7;
             }
             $mid = ($top + $y + $rowH) / 2;
@@ -422,8 +423,10 @@ final class Base10PdfGenerator extends WorksheetPdf
             $pdf->SetFont('Helvetica', 'B', 15);
             $pdf->SetTextColor(...self::INK);
             $pdf->TextUtf8($x + 8 + $bw, $y + 7, ucfirst($t['names'][1]));
+            $value = $this->tasks->has($v) ? "verdi $v" : "verdi $v, ikke i settet";
             $pdf->SetFont('Helvetica', '', 9.5);
-            $pdf->TextUtf8($x + 8 + $bw, $y + 12, $this->tasks->has($v) ? "verdi $v" : "verdi $v, ikke i settet");
+            $pdf->SetFont('Helvetica', '', max(8.0, min(9.5, 9.5 * ($colW - 9 - $bw) / $pdf->GetStringWidth(LabelPdf::enc($value)))));
+            $pdf->TextUtf8($x + 8 + $bw, $y + 12, $value);
         }
         $pdf->SetFillColor(...self::SOFT);
         $pdf->RectExact(self::M + 4 * $colW, $y, $numW, $headH, 'F');

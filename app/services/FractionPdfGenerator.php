@@ -42,7 +42,7 @@ final class FractionPdfGenerator extends WorksheetPdf
         $pdf = $this->pdf;
         $parts = $this->model->parts($this->p);
         $W = $this->contentW();
-        $y = $this->header(1, 'Brøksirkler', tab: 'Oversikt', lead: sprintf(
+        $y = $this->header(1, 'Brøksirkler', tab: 'Oversikt', school: false, lead: sprintf(
             'Et sett med brøkbrikker til 3D-printing. Alle brikkene har samme diameter (%s mm), '
             . 'så brøker fra ulike sett kan sammenlignes direkte.',
             FractionModel::fmt($this->p['diameter'])

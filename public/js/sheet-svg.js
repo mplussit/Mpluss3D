@@ -6,8 +6,8 @@
  * Sidene kommer ferdig lagt ut fra MarbleSheets (describe().pages): enkle
  * tegneelementer i millimeter fra øvre venstre hjørne av A4. PDF-en
  * (MarblePdf) tegner nøyaktig de samme elementene, så forhåndsvisningen
- * blir lik PDF-en. Her regnes ingenting ut. Tekst bruker Helvetica/Arial,
- * som har samme bredder som Helvetica i PDF-en.
+ * blir lik PDF-en. Her regnes ingenting ut. Skoleskriften kommer som baner. Annen
+ * tekst bruker Helvetica/Arial, som har samme bredder som Helvetica i PDF-en.
  */
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -51,6 +51,8 @@ function item(it) {
                 ? `<polyline points="${pts}"${paint({ ...it, f: null })}/>`
                 : `<polygon points="${pts}"${paint(it)}/>`;
         }
+        case 'path':        // skoleskrift: serveren sender omrisset, for nettleseren har ikke skriften
+            return `<path d="${it.d}"${paint(it)}/>`;
         case 'text': {
             const anchor = { C: 'middle', R: 'end' }[it.a] ?? 'start';
             return `<text x="${it.x}" y="${it.y}" font-family="${FONT}" font-size="${it.sz}"`

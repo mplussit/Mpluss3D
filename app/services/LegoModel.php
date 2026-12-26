@@ -321,7 +321,10 @@ final class LegoModel implements ParametricModel
             $content = $f['field'] === 'text' ? $this->content($f) : null;
             if ($content !== null && $content !== '') {
                 $tc = $def['text'];
-                $size = LegoText::fit($content, $field['length'] - 2 * $tc['margin'], $field['depth'] - 2 * $tc['margin'], $tc['max_size']);
+                [$tw, $th] = [$field['length'] - 2 * $tc['margin'], $field['depth'] - 2 * $tc['margin']];
+                $script = SchoolScript::covers($content) ? SchoolScript::place($content) : null;      // skoleskrift
+                $size = $script ? min($tc['max_size'], $th / max(1.0, $script['h']), $tw / $script['w'])
+                    : LegoText::fit($content, $tw, $th, $tc['max_size']);
                 $fc = $field['face'];
                 $raised = $f['text_style'] === 'raised';
                 $text = [
@@ -332,7 +335,8 @@ final class LegoModel implements ParametricModel
                     'rotation' => $field['rotation'],
                     'style'  => $f['text_style'],
                     'depth'  => $raised ? (float) $f['text_depth'] : min((float) $f['text_depth'], $H - $tc['floor']),
-                    'width'  => LegoText::width($content, $size),
+                    'width'  => $script ? $script['w'] * $size : LegoText::width($content, $size),
+                    'script' => $script !== null,
                 ];
             }
         }
@@ -393,7 +397,8 @@ final class LegoModel implements ParametricModel
         $g = $this->geometry($f);
         $t = $g['text'];
         $fr = $g['field']['rect'] ?? [0.0, 0.0, 1.0, 1.0];
-        return [
+        $script = $t && $t['script'] ? SchoolScript::scad([[$t['string'], 0.0, 0.0, 0.0]], (float) $t['size']) : [];
+        return $script + [
             'u'           => (float) $g['module'],
             'cells'       => array_merge(...array_map(fn($c) => [$c[0], $c[1]], $g['cells'])),
             'ox'          => (float) $g['origin'][0],

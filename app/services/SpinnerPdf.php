@@ -41,7 +41,7 @@ final class SpinnerPdf extends WorksheetPdf
     {
         $p = $this->p;
         $f = [ParameterValidator::class, 'fmt'];
-        $y = $this->header(1, 'Snurrebass', 'Fungerer som en terning, men kan ha fra 3 til 12 kanter.', 'L', 'Veiledning');
+        $y = $this->header(1, 'Snurrebass', 'Fungerer som en terning, men kan ha fra 3 til 12 kanter.', 'L', 'Veiledning', false);
         // To ruter med tekst, og platen sett ovenfra i en tredje.
         $gap = self::COLUMN_GAP;
         $w = 92.0;
@@ -182,6 +182,9 @@ final class SpinnerPdf extends WorksheetPdf
         if (SpinnerShapes::points($t[1])) {
             return 5.0 * $this->k;
         }
+        if (SchoolScript::covers($t[1])) {
+            return SchoolScript::place($t[1])['w'] * $this->capH($size) + 0.6;
+        }
         $this->pdf->SetFont('Helvetica', 'B', $size);
         return $this->pdf->RichWidth($t[1]);
     }
@@ -204,6 +207,10 @@ final class SpinnerPdf extends WorksheetPdf
             $r = $this->capH($pt) * 0.75;
             $pdf->SetFillColor(...self::INK);
             $pdf->Polygon(array_map(fn($q) => [$cx + $r * $q[0], $cy - $r * $q[1]], $points), 'F');
+            return;
+        }
+        if (SchoolScript::covers($v)) {
+            $pdf->SchoolCentered($cx, $cy, $v, $this->capH($pt));
             return;
         }
         $pdf->SetFont('Helvetica', 'B', $pt);
@@ -239,6 +246,10 @@ final class SpinnerPdf extends WorksheetPdf
             if ($s['shape']) {
                 $pdf->SetFillColor(...self::INK);
                 $pdf->Polygon(array_map($at, $this->model->placedShape($s)), 'F');
+                continue;
+            }
+            if ($s['script']) {
+                $pdf->Outlines(array_map(fn($path) => array_map($at, $path), $this->model->placedText($s)));
                 continue;
             }
             [$x, $y] = $at([$s['x'], $s['y']]);

@@ -193,12 +193,12 @@ final class MarbleModel implements ParametricModel
         $d = $this->boardDefinition($params);
         $built = $this->sheets($params)->build();
         $round = fn($v) => is_float($v) ? round($v, 3) : $v;
-        $pages = array_map(fn($pg) => $pg + ['items' => array_map(function ($it) use ($round) {
+        $pages = array_map(fn($pg) => ['items' => array_map(function ($it) use ($round) {
             if (isset($it['p'])) {
                 $it['p'] = array_map(fn($q) => [round($q[0], 3), round($q[1], 3)], $it['p']);
             }
             return array_map($round, $it);
-        }, $pg['items'])], $built['pages']);
+        }, $pg['kind'] === 'holes' ? SheetPages::outlined($pg['items']) : $pg['items'])] + $pg, $built['pages']);
 
         return [
             'model'    => $d['id'],

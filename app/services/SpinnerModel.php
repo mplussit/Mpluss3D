@@ -176,7 +176,8 @@ final class SpinnerModel implements ParametricModel
      *
      *   value   teksten eller tegnet
      *   shape   true for en form
-     *   size    skriftstørrelsen i OpenSCAD, eller diameteren på formen
+     *   script  true for skoleskrift
+     *   size    høyden på store bokstaver og tall, eller diameteren på formen
      *   x, y    midten av symbolet
      *   rot     dreining mot klokka (radianer)
      *
@@ -196,13 +197,20 @@ final class SpinnerModel implements ParametricModel
         // Alle av samme slag deler én boks, $w ganger $h (per størrelse 1), som rommer den bredeste
         // og den høyeste. Boksen står med foten mot kanten.
         $kinds = array_map(fn($v) => isset($this->definition['shapes'][$v]) ? 'shape' : 'text', $p['values']);
+        $script = $this->usesScript($p);
         $place = [];
         foreach (array_unique($kinds) as $kind) {
             $w = $h = 1.0;
             if ($kind === 'text') {
                 $texts = array_filter($p['values'], fn($i) => $kinds[$i] === 'text', ARRAY_FILTER_USE_KEY);
-                $w = max(array_map(fn($v) => LegoText::width($v, 1.0), $texts));
-                $h = max(array_map(self::textHeight(...), $texts));
+                if ($script) {
+                    $sizes = array_map(fn($v) => SchoolScript::place($v), $texts);
+                    $w = max(array_column($sizes, 'w'));
+                    $h = max(1.0, ...array_column($sizes, 'h'));
+                } else {
+                    $w = max(array_map(fn($v) => LegoText::width($v, 1.0), $texts));
+                    $h = max(array_map(self::textHeight(...), $texts));
+                }
             }
             $size = min($cap, ($outer - $hub) / $h, ($outer * $t - $margin) / ($w / 2 + $h * $t));
             $inner = max($hub, ($w * $size / 2 + $margin) / $t);
@@ -216,11 +224,42 @@ final class SpinnerModel implements ParametricModel
             $out[] = [
                 'value'  => $v,
                 'shape'  => $kinds[$i] === 'shape',
+                'script' => $script && $kinds[$i] === 'text',
                 'size'   => $size,
                 'x'      => $r * cos($angle),
                 'y'      => $r * sin($angle),
                 'rot'    => $angle + M_PI / 2,
             ];
+        }
+        return $out;
+    }
+
+    /**
+     * Skoleskrift når skriften finnes og har alle tegnene i teksten. Ellers får hele platen
+     * Liberation Sans, så feltene alltid har samme skrift.
+     */
+    public function usesScript(array $p): bool
+    {
+        foreach ($p['values'] as $v) {
+            if (!isset($this->definition['shapes'][$v]) && !SchoolScript::covers($v)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Omrisset av teksten i et felt med skoleskrift, på plass i platen. @return list<list<array{float,float}>> */
+    public function placedText(array $sector): array
+    {
+        [$c, $s, $k] = [cos($sector['rot']), sin($sector['rot']), $sector['size']];
+        $out = [];
+        foreach (SchoolScript::place($sector['value'])['at'] as [$char, $dx, $dy]) {
+            foreach (SchoolScript::outline($char) as $path) {
+                $out[] = array_map(fn($q) => [
+                    $sector['x'] + $k * (($q[0] + $dx) * $c - ($q[1] + $dy) * $s),
+                    $sector['y'] + $k * (($q[0] + $dx) * $s + ($q[1] + $dy) * $c),
+                ], $path);
+            }
         }
         return $out;
     }
@@ -346,12 +385,17 @@ final class SpinnerModel implements ParametricModel
             'line_to'    => $to,
             'text_codes' => [], 'text_len' => [], 'text_pos' => [], 'text_size' => 5,
             'shape_len'  => [], 'shape_pts' => [],
+            'glyph_size' => 5.0,
         ];
+        $texts = [];
         foreach ($this->sectors($p) as $s) {
             if ($s['shape']) {
                 $pts = $this->placedShape($s);
                 $vars['shape_len'][] = count($pts);
                 array_push($vars['shape_pts'], ...$flat($pts));
+            } elseif ($s['script']) {
+                $texts[] = [$s['value'], $s['x'], $s['y'], rad2deg($s['rot'])];
+                $vars['glyph_size'] = $s['size'];
             } else {
                 $codes = LegoText::codes($s['value']);
                 $vars['text_len'][] = count($codes);
@@ -360,7 +404,7 @@ final class SpinnerModel implements ParametricModel
                 $vars['text_size'] = $s['size'];
             }
         }
-        return $vars;
+        return SchoolScript::scad($texts, $vars['glyph_size']) + $vars;
     }
 
     public function warnings(array $p): array

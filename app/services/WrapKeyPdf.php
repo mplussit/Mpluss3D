@@ -5,7 +5,7 @@ declare(strict_types=1);
 final class WrapKeyPdf extends WorksheetPdf
 {
     /** Det læreren må vite før arkene skrives ut. */
-    public const NOTICE = 'Skriv ut oppgavene i M+ i 100 % (faktisk størrelse), ikke “tilpass til side”. Lag oppgavene på siden Regnenøkkel i M+.';
+    public const NOTICE = 'Skriv ut oppgavene i M+ i 100 % (faktisk størrelse), ikke «tilpass til side». Lag oppgavene på siden Regnenøkkel i M+.';
     public const STRIP_Y = 145.0;
 
     private array $p = [];

@@ -211,8 +211,10 @@ final class PdfGenerator
         } elseif ($decor === 'numbers' || $decor === 'pips') {
             $capHeight = 0.5 * $L;                                  // mm
             $pt = $capHeight / 0.718 * 72 / 25.4;                   // Helvetica: versalhøyde ≈ 0,718 em
+            $pdf->SchoolText(true);
             $pdf->SetFont('Helvetica', 'B', $pt);
             $pdf->TextCentered($cx, $cy + $capHeight / 2, $content);
+            $pdf->SchoolText(false);
         }
     }
 

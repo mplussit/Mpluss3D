@@ -90,6 +90,154 @@ final class LabelPdf extends FPDF
         parent::_put($s);
     }
 
+    /* ------------------------------------- Skoleskrift på det elevene leser */
+
+    private bool $schoolText = false;
+    /** @var array<string,array<int,true>> tegnene som er brukt, per skrift */
+    private array $schoolUsed = [];
+
+    /**
+     * Slår skoleskriften på eller av. Når den er på, gir SetFont('Helvetica') skoleskrift
+     * (fet: middels tykk), med samme størrelse og grunnlinje. Mangler skriftfilene (se
+     * SchoolScript), brukes Helvetica. Returnerer hvordan det var.
+     */
+    public function SchoolText(bool $on): bool
+    {
+        $before = $this->schoolText;
+        $this->schoolText = $on;
+        return $before;
+    }
+
+    public function SetFont($family, $style = '', $size = 0)
+    {
+        $family = strtolower($family);
+        if ($this->schoolText && $family === 'helvetica' && SchoolScript::glyph('a', 'sr')) {
+            $family = 'skole';
+        }
+        if ($family === 'skole') {
+            $style = str_contains(strtoupper($style), 'B') ? 'B' : '';
+            if (!isset($this->fonts[$family . $style])) {
+                $this->fonts[$family . $style] = $this->schoolFont($style === 'B' ? 'sm' : 'sr');
+            }
+        }
+        parent::SetFont($family, $style, $size);
+    }
+
+    /** Skriften i FPDFs format, som en Type 3-skrift (tegnene er baner i PDF-en). */
+    private function schoolFont(string $font): array
+    {
+        $size = $this->FontSizePt;
+        [$family, $style] = [$this->FontFamily, $this->FontStyle];
+        parent::SetFont('Helvetica', $font === 'sm' ? 'B' : '', 10);
+        $cw = $this->CurrentFont['cw'];             // tegn skriften mangler, tegnes med Helvetica
+        $this->FontFamily = '';
+        $uv = $glyphs = [];
+        for ($i = 32; $i < 256; $i++) {
+            $char = $i === 0xAD ? '−' : (string) @iconv('windows-1252', 'UTF-8', chr($i));
+            $g = $char === '' ? null : SchoolScript::glyph($char, $font);
+            if ($g) {
+                $cw[chr($i)] = (int) round(1000 * $g['adv']);
+                $uv[$i] = mb_ord($char);
+                $glyphs[$i] = $g['ops'];
+            }
+        }
+        [$this->FontFamily, $this->FontStyle, $this->FontSizePt] = [$family, $style, $size];
+        return ['i' => count($this->fonts) + 1, 'type' => 'Type3', 'name' => "Skoleskrift-$font", 'up' => -100, 'ut' => 50,
+            'cw' => $cw, 'uv' => $uv, 'subsetted' => false, 'glyphs' => $glyphs];
+    }
+
+    /** Kort tekst i skoleskrift midt i (cx, cy), målt på selve strekene. $cap er høyden på en stor bokstav i mm. */
+    public function SchoolCentered(float $cx, float $cy, string $text, float $cap): void
+    {
+        foreach (SchoolScript::place($text)['at'] as [$char, $dx, $dy]) {
+            $this->Outlines(array_map(fn($path) => array_map(fn($q) => [$cx + $cap * ($q[0] + $dx), $cy - $cap * ($q[1] + $dy)], $path),
+                SchoolScript::outline($char)));
+        }
+    }
+
+    public function Text($x, $y, $txt)
+    {
+        $txt = (string) $txt;
+        $glyphs = $this->CurrentFont['glyphs'] ?? null;
+        if ($glyphs === null || $txt === '') {
+            parent::Text($x, $y, $txt);
+            return;
+        }
+        foreach ($this->schoolRuns($txt) as [$run, $school]) {
+            if ($school) {
+                parent::Text($x, $y, $run);
+                $x += $this->GetStringWidth($run);
+                continue;
+            }
+            [$family, $style, $size, $on] = [$this->FontFamily, $this->FontStyle, $this->FontSizePt, $this->SchoolText(false)];
+            $this->SetFont('Helvetica', $style, $size);
+            parent::Text($x, $y, $run);
+            $x += $this->GetStringWidth($run);
+            $this->SchoolText($on);
+            $this->SetFont($family, $style, $size);
+        }
+    }
+
+    /** Deler (kodet) tekst i det skriften har, og det den mangler. @return list<array{string,bool}> */
+    private function schoolRuns(string $txt): array
+    {
+        $runs = [];
+        foreach (str_split($txt) as $c) {
+            $has = isset($this->CurrentFont['glyphs'][ord($c)]);
+            if ($has) {
+                $this->schoolUsed[$this->CurrentFont['name']][ord($c)] = true;
+            }
+            $last = array_key_last($runs);
+            if ($last !== null && $runs[$last][1] === $has) {
+                $runs[$last][0] .= $c;
+            } else {
+                $runs[] = [$c, $has];
+            }
+        }
+        return $runs;
+    }
+
+    /** Skriver skriften i PDF-filen, bare med tegnene som er brukt. Kalles av FPDF. */
+    protected function _puttype3(array $font): void
+    {
+        $used = array_keys($this->schoolUsed[$font['name']] ?? []);
+        sort($used);
+        $procs = '';
+        $n = $this->n + 1;                      // skriftobjektet; tegnene kommer etter
+        $diff = $widths = [];
+        foreach ($used as $k => $i) {
+            $diff[] = "$i /g$i";
+            $procs .= "/g$i " . ($n + 1 + $k) . ' 0 R ';
+        }
+        for ($i = 32; $i < 256; $i++) {
+            $widths[] = in_array($i, $used, true) ? $font['cw'][chr($i)] : 0;
+        }
+        $this->_newobj();
+        $this->_put("<</Type /Font /Subtype /Type3 /Name /{$font['name']}");
+        $this->_put('/FontBBox [-200 -400 1300 1100] /FontMatrix [0.001 0 0 0.001 0 0] /Resources <<>>');
+        $this->_put("/CharProcs <<$procs>>");
+        $this->_put('/Encoding <</Type /Encoding /Differences [' . implode(' ', $diff) . ']>>');
+        $this->_put('/FirstChar 32 /LastChar 255 /Widths [' . implode(' ', $widths) . ']');
+        $this->_put('/ToUnicode ' . $this->cmaps[$font['name']] . ' 0 R>>');
+        $this->_put('endobj');
+        foreach ($used as $i) {
+            $out = $font['cw'][chr($i)] . " 0 -200 -400 1300 1100 d1\n";
+            $last = [0, 0];
+            foreach ($font['glyphs'][$i] as [$op, $p]) {
+                if ($op === 'Q') {              // PDF har bare kubiske kurver
+                    $op = 'C';
+                    $p = [$last[0] + 2 / 3 * ($p[0] - $last[0]), $last[1] + 2 / 3 * ($p[1] - $last[1]),
+                        $p[2] + 2 / 3 * ($p[0] - $p[2]), $p[3] + 2 / 3 * ($p[1] - $p[3]), $p[2], $p[3]];
+                }
+                if ($p) {
+                    $last = array_slice($p, -2);
+                }
+                $out .= implode(' ', array_map(fn($v) => (string) round(1000 * $v, 1), $p)) . ['M' => ' m ', 'L' => ' l ', 'C' => ' c ', 'Z' => 'h '][$op];
+            }
+            $this->_putstreamobject($out . 'f');
+        }
+    }
+
     /** Konverterer UTF-8 til tegnsettet som FPDFs standardfonter bruker. */
     public static function enc(string $s): string
     {
@@ -231,12 +379,14 @@ final class LabelPdf extends FPDF
         $this->Polygon($at([[536.5, 215.3], [436.2, 215.3], [291, 427], [146.2, 215.3], [45.6, 215.3], [45.6, 596.7], [145.5, 596.7],
             [145.5, 372.4], [291.1, 590.2], [436.3, 372.4], [436.3, 596.7], [536.6, 596.7]]), 'FD');
 
+        $school = $this->SchoolText(false);
         $this->SetFont('Helvetica', '', 8);
         $this->SetTextColor(68, 68, 68);
         $lines = $this->WrapText($text, self::MARGIN_Y - $up - 15);
         foreach (array_reverse(array_slice($lines, 0, 2)) as $i => $line) {
             $this->TextRotated(self::MARGIN_X - 3.5 * $i, self::MARGIN_Y - $up, self::enc($line), 90);
         }
+        $this->SchoolText($school);
     }
 
     /** Mellomrom der en linje kan brytes: ikke mellom tall og enhet. */
@@ -276,6 +426,7 @@ final class LabelPdf extends FPDF
             $this->SetLineWidth($mm % 10 === 0 ? 0.25 : 0.12);
             $this->LineExact($x + $mm, $y, $x + $mm, $y - $len);
         }
+        $school = $this->SchoolText(false);
         $this->SetFont('Helvetica', '', 8);
         $this->SetTextColor(0, 0, 0);
         foreach ([0, 50, 100] as $mm) {
@@ -291,6 +442,7 @@ final class LabelPdf extends FPDF
         foreach ($lines as $i => $line) {
             $this->TextUtf8($tx, $ty + 4 * $i, $line);
         }
+        $this->SchoolText($school);
     }
 
     /* ------------------------------------------- Stier med buer (utbrettingsnett) */
@@ -473,12 +625,29 @@ final class LabelPdf extends FPDF
         return $this->RichWidth($s);
     }
 
+    /** Fyller lukkede mangekanter i svart. En mangekant inne i en annen blir et hull. @param list<list<array{float,float}>> $paths */
+    public function Outlines(array $paths): void
+    {
+        $out = '';
+        foreach ($paths as $path) {
+            foreach ($path as $i => [$x, $y]) {
+                $out .= sprintf('%.3F %.3F %s ', $x * $this->k, ($this->h - $y) * $this->k, $i ? 'l' : 'm');
+            }
+            $out .= 'h ';
+        }
+        $this->SetFillColor(0, 0, 0);
+        $this->_out($out . 'f*');
+    }
+
     /** Linjehøyden i skoleskriften (mm) per punkt Helvetica, så sifrene blir like høye. */
     private const SCRIPT_SIZE = 0.3528 * 1.1;
 
     /** Tekst (allerede kodet) rotert $deg grader mot klokka, startpunkt (x, y). */
     public function TextRotated(float $x, float $y, string $txt, float $deg): void
     {
+        if (isset($this->CurrentFont['glyphs'])) {
+            $this->schoolRuns($txt);                // merker tegnene som brukt
+        }
         $a = deg2rad($deg);
         $c = cos($a);
         $s = sin($a);

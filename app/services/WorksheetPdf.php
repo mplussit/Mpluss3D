@@ -9,6 +9,7 @@ declare(strict_types=1);
  *   - overskrift 20 pt fet og instruksjon 12 pt øverst, og ikke noe under 8 pt
  *   - oppgavene i ruter med felles ramme, fet nummerering og svarlinje nederst i ruten
  *   - svart strek på hvitt, og farger bare der de betyr noe
+ *   - alt elevene leser, i skoleskrift (LabelPdf::SchoolText()); sidene for læreren i Helvetica
  *   - logoen nederst til høyre, og modell, innstillinger og sidetall loddrett i margen
  *
  * Oppgaver består av «tokens» som brytes over flere linjer ved behov:
@@ -91,10 +92,14 @@ abstract class WorksheetPdf
         return self::BOTTOM;
     }
 
-    /** Ny side med overskrift og instruksjon. Returnerer y der innholdet begynner. */
-    protected function header(int $page, string $title, string $lead, string $orientation = 'L', ?string $tab = null): float
+    /**
+     * Ny side med overskrift og instruksjon. Returnerer y der innholdet begynner. Alt elevene
+     * leser, står i skoleskrift. $school = false gir Helvetica, til sider for læreren.
+     */
+    protected function header(int $page, string $title, string $lead, string $orientation = 'L', ?string $tab = null, bool $school = true): float
     {
         $pdf = $this->pdf;
+        $pdf->SchoolText($school);
         $this->pageNo = $page;
         $pdf->AddPage($orientation);
         $pdf->SetPageTitle($tab ?? $title);
@@ -249,9 +254,11 @@ abstract class WorksheetPdf
         $this->pdf->MarkAnswerPage();
         if ($this->fasit) {
             $pdf = $this->pdf;
+            $school = $pdf->SchoolText(false);
             $pdf->SetFont('Helvetica', 'B', 14);
             $pdf->SetTextColor(...self::INK);
             $pdf->Text(self::RIGHT - $pdf->GetStringWidth('FASIT'), 10 + $this->capH(14) / 2, 'FASIT');
+            $pdf->SchoolText($school);
         }
     }
 
@@ -688,7 +695,7 @@ abstract class WorksheetPdf
         $ty = $field ? $y + min(2.6, 1.6 + ($it['h'] - $textH - $field['h'] - 3.2) / 2) : $y + ($it['h'] - $textH) / 2;
         $pdf->SetFont('Helvetica', 'B', $size);
         $pdf->SetTextColor(...self::INK);
-        $pdf->TextUtf8($x + self::PAD - 1, $ty + ($this->lineHeight($it['lines'][0]) + $this->capH($size)) / 2, $no . '.');
+        $pdf->TextUtf8($x + self::PAD - ($no > 9 ? 2.2 : 1), $ty + ($this->lineHeight($it['lines'][0]) + $this->capH($size)) / 2, $no . '.');
         foreach ($it['lines'] as $li => $line) {
             $lh = $this->lineHeight($line);
             $this->drawTokens($line, $tx, $ty + $lh / 2, $size, $maxX);
@@ -828,6 +835,10 @@ abstract class WorksheetPdf
                 if ($a[0] === 'text' && preg_match('/^[.,:;?!)]/u', $a[1]) && count($lines[$cur]) > 1) {
                     $next[] = array_pop($lines[$cur]);
                 }
+                $prev = array_key_last($lines[$cur]);
+                if ($a[0] !== 'text' && $prev > 0 && $lines[$cur][$prev][0] === 'text' && str_ends_with($lines[$cur][$prev][1], "\u{A0}")) {
+                    $next[] = array_pop($lines[$cur]);      // «2 staver»: tallet følger figuren
+                }
                 if ($a[0] === 'text' && !$next) {
                     $a[1] = ltrim($a[1]);
                 }
@@ -883,8 +894,9 @@ abstract class WorksheetPdf
                         $pdf->LineExact($x + 1, $base + 1.1, $x + 32 * $k - 1, $base + 1.1);
                         $answer = (string) ($t[1] ?? '');
                         $room = 32 * $k - 2;
+                        $fits = self::isMath($answer) && SchoolScript::has($answer) && $pdf->ScriptWidth($answer, 8) <= $room;
                         if ($ti === $last && $maxX !== null) {
-                            $room = $maxX - $x - 2;
+                            $room = $fits ? $room : $maxX - $x - 2;
                         } else {
                             $answer = self::splitAnswer($answer)[0];     // tekst etter linja (f.eks. enheten) skal ikke dekkes
                         }

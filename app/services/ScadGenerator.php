@@ -59,7 +59,7 @@ final class ScadGenerator
     /** Identifiserer modellfil + binær + argumenter (brukes i hurtigbufferen). */
     public function fingerprint(string $scadFile): string
     {
-        return md5((string) md5_file($this->resolveModel($scadFile)) . '|' . $this->binary . '|' . implode(' ', $this->extraArgs));
+        return md5((string) md5_file($this->resolveModel($scadFile)) . @md5_file($this->modelsDir . '/school.scad') . '|' . $this->binary . '|' . implode(' ', $this->extraArgs));
     }
 
     /**

@@ -114,7 +114,7 @@ mplus-3d/
 │       ├── StlInspector.php        Kontroll av STL (lukket, manifold, mål)
 │       ├── GeneratedFiles.php      Midlertidige filer med tilfeldige navn
 │       ├── LabelPdf.php            FPDF med sirkel, sektor, polygon, linjal, norske tegn
-│       ├── SchoolScript.php        Skoleskriften fra M+ til svarene i fasiten (se «Utseende»)
+│       ├── SchoolScript.php        Skoleskriften fra M+ til ark og 3D-deler (se «Utseende»)
 │       ├── WorksheetPdf.php        Felles for oppgave-PDF-ene: overskrift, margtekst, oppgaver i ruter
 │       ├── DiceModel.php           Terning: validering, utledede verdier, beskrivelse
 │       ├── PdfGenerator.php        Terning: etikettark
@@ -153,6 +153,7 @@ mplus-3d/
 │   ├── rods/rod.scad               Én tallstav (lengde 1–10, inndeling, tall)
 │   ├── solids/solid.scad           Romfigurene (massive eller hule), bygd av tall fra Solid-klassene
 │   ├── target/                     Blinkspill: tray, grid, catapult og piece
+│   ├── school.scad                 Skoleskrift på delene, tegnet fra omriss (felles)
 │   ├── lego/frame.scad             Én Lego-ramme (form som tall, tekst som tegnkoder)
 │   └── fractions/
 │       ├── sector.scad             Én brøkbrikke (sektor)
@@ -200,14 +201,28 @@ Sidene, gruppene og temaene står i `app/config/pages.php`. Forhåndsbildene (`p
 **Arkene** følger arkstilen i M+ (skillen `mpluss-ark`):
 
 * Liggende A4. Innholdet ligger mellom x 10,8 og 278,3 mm og ned til y 199,2 mm.
-* Overskrift i Helvetica (Arial) fet 20 pt og instruksjon i 12 pt grå. Ingen tekst er under 8 pt.
+* Overskrift på 20 pt og instruksjon i 12 pt grå. Ingen tekst er under 8 pt.
+* **Alt elevene leser, står i skoleskrift**: overskrift, instruksjon, oppgaver, tabeller, tallene på spillarkene, etikettene og selve 3D-delene (brøksirkler, tallstaver, snurrebass og Lego-rammer). Helvetica (Arial) brukes på sidene for læreren, «FASIT», margen, kontrollinjene og monteringsteksten til terningen.
 * Oppgavene står i ruter med svart ramme, med nummeret til venstre og svarlinjen nederst.
 * Modell, innstillinger, dato og sidetall står i liten skrift i høyre marg, over logoen. Sidene har ingen egen topp- eller bunntekst.
 * Farger brukes bare der de betyr noe (klossene, stavene, brøkene og flatene i nettene), og arkene fungerer i svart-hvitt.
 * Tegnene er `·` for gange, `:` for dele og ekte minustegn. `×` brukes bare i mål (`30 × 30 mm`) og antall.
-* Svarene i fasiten er svarte. Tall skrives med skoleskriften, tekst med Helvetica fet.
+* Svarene i fasiten er svarte. Tall skrives med de skrå sifrene i skoleskriften, tekst med den middels tykke.
 
-**Skoleskriften** er kjøpt og ligger ikke i git, fordi repositoriet er åpent. `SchoolScript` leser den fra `app/fonts/` (`fontRend.js` og `fontSchoolscript.js`, kopiert fra M+), eller fra mappen i `M3D_FONTS_DIR`. Mangler filene, skrives svarene med Helvetica, og resten av arket er likt. Filene må derfor kopieres til hver server for seg.
+**Skoleskriften** er kjøpt og ligger ikke i git, fordi repositoriet er åpent. `SchoolScript` leser den fra `app/fonts/`, eller fra mappen i `M3D_FONTS_DIR`. Filene kommer fra M+ og må kopieres til hver server for seg:
+
+| Fil | Brukes til |
+|---|---|
+| `fontSassonRegular.js` | vanlig tekst på arkene |
+| `fontSassonMedium.js` | overskrifter, uthevet tekst, tall på spillarkene og alt på 3D-delene |
+| `fontRend.js`, `fontSchoolscript.js` | svar, brøker og uttrykk |
+
+Mangler filene, brukes Helvetica på arkene og Liberation Sans Bold på delene. Alt virker, men uten skoleskrift.
+
+* **PDF:** `LabelPdf::SchoolText(true)` gjør at `SetFont('Helvetica')` gir skoleskrift. Den legges i PDF-en som en Type 3-skrift med bare tegnene som er brukt, så teksten kan søkes i og kopieres. `WorksheetPdf::header(..., school: false)` gir en side for læreren. `SheetPages::plain()` gjør det samme for enkelttekster på spillarkene.
+* **3D:** `SchoolScript::scad()` gir omrissene som variabler til `models/school.scad`. Alle tegnene i ett merke har samme høyde på store bokstaver.
+* **Nettleseren** får aldri skriften. Arkene på modellene i Kulespill og Blinkspill får teksten som baner fra serveren (`SheetPages::outlined()`).
+* Tegn som mangler i skriften (blant annet `é × ° « »`), settes sammen av andre tegn i `SchoolScript`. π, √, ≈, ≤ og ≥ kommer fra Symbol.
 
 ### Fast appflate (samme størrelse som M+)
 
@@ -443,7 +458,7 @@ Eksempel: med nevnerne 2, 4 og 8 blir det 2 + 4 + 8 = 14 brikker, men bare tre S
 
 ### Brøkmerking
 
-* Merket er `1/n` i Liberation Sans Bold. Fonten ligger i `models/fractions/fonts/` (SIL Open Font License) og lastes med `use <…ttf>`, så den finnes på alle servere uansett hvilke fonter som er installert. Unicode-brøktegn brukes ikke.
+* Merket er `1/n` i skoleskrift (se «Utseende»). Mangler skriftfilene, brukes Liberation Sans Bold. Den ligger i `models/fractions/fonts/` (SIL Open Font License) og lastes med `use <…ttf>`, så den finnes på alle servere uansett hvilke fonter som er installert. Unicode-brøktegn brukes ikke.
 * Merket senkes ned i toppflaten (`difference()`), så det er en del av brikka og ikke et eget objekt. Opphøyd merking er ikke med i versjon 1.
 * Plassering og størrelse regnes ut i `FractionModel::labelLayout()`. Teksten skaleres til en eksakt boks med `resize()`. Boksen må ligge minst klaring/2 + avrunding + 1 mm fra de radielle kantene og innenfor radius R − avrunding − 1 mm. Ønsket høyde er 12 % av diameteren, høyst 14 mm.
 * Smale brikker får mindre tekst. Gir det mer plass, roteres teksten 90° så den går langs brikka. Blir teksten lavere enn 4 mm, utelates merkingen på den brikka, og læreren får beskjed. Modellen blir aldri ugyldig. Testene sjekker at tekstboksen alltid ligger på den flate toppen, for alle nevnere og ytterverdier.
@@ -591,7 +606,7 @@ Ekstra regler, så små staver ikke blir svake eller ødelagt:
 * **Én SCAD-fil for alle lengdene.** Staven ligger langs X, midt over origo, med undersiden på z = 0, slik den skrives ut.
 * **Kantavrunding bare på de fire langsgående kantene.** Tverrsnittet (avrundet oppe, 45°-fas nede) ekstruderes langs staven. Da er endeflatene helt plane og hele, og lengden er nøyaktig n · enhet. Spesifikasjonen åpnet for å runde alle kanter, men det gir V-formede spalter når stavene ligger ende mot ende. Fasen mot byggeplaten gir ingen overheng.
 * **Enhetsinndeling:** n − 1 grunne riller på tvers av oversiden, nøyaktig ved k · enhet. Ingen riller på sidene, i bunnen eller på endene. Stav 1 har ingen riller.
-* **Tallmerking:** tallet senkes ned i oversiden med samme skrift som brøksirklene (Liberation Sans Bold, lagt ved i `models/fractions/fonts/`). `RodModel::labelLayout()` regner ut en boks som ligger på den flate delen av oversiden, minst 0,8 mm fra avrundingen og endene. Tallet er høyst 60 % av enhetslengden.
+* **Tallmerking:** tallet senkes ned i oversiden med samme skrift som brøksirklene. `RodModel::labelLayout()` regner ut en boks som ligger på den flate delen av oversiden, minst 0,8 mm fra avrundingen og endene. Tallet er høyst 60 % av enhetslengden.
   * Uten inndeling står tallet midt på staven.
   * Med inndeling står tallet i den midterste enheten, eller i enheten til venstre for midten når n er et partall. Da overlapper det aldri en rille.
   * Er det ikke plass til et tall som er minst 3 mm høyt, utelates tallet på den staven, og læreren får en advarsel. Det skjer for eksempel med «10» på 6 mm staver med inndeling.
@@ -830,7 +845,7 @@ Læreren skriver tallene i millimeter (desimalkomma går fint). Serveren valider
   * Størrelsen tilpasses feltet. Får teksten ikke plass med minst 3,5 mm høye tegn, får læreren en melding, og rammen kan ikke lastes ned før teksten er kortere eller feltet større.
   * Innfelt tekst er høyst så dyp at det er 1,5 mm materiale under.
 * **Ingen brukertekst til OpenSCAD:** formen sendes som en liste med tall (rutenes kolonne og rad), og teksten som en liste med tegnkoder (`chr()` i SCAD). `ScadGenerator` godtar bare tall og flate lister med tall.
-* **Tekstbredde:** Liberation Sans Bold har samme bredder som Helvetica Bold, så `LegoText` regner ut bredden fra FPDFs metrikkfil før OpenSCAD kjøres. Målt i OpenSCAD er sifrene ca. 0,98 · `size` høye, og blekkbredden er høyst ca. 1,42 · bredde i em · `size` (beregningen bruker 1,45). Testene kontrollerer i STL-fila at teksten ligger innenfor feltet.
+* **Tekstbredde:** Teksten er i skoleskrift, og bredden måles på omrisset (`SchoolScript::place()`). Uten skriftfilene brukes Liberation Sans Bold. Den har samme bredder som Helvetica Bold, så `LegoText` regner ut bredden fra FPDFs metrikkfil før OpenSCAD kjøres. Målt i OpenSCAD er sifrene ca. 0,98 · `size` høye, og blekkbredden er høyst ca. 1,42 · bredde i em · `size` (beregningen bruker 1,45). Testene kontrollerer i STL-fila at teksten ligger innenfor feltet.
 * **Kontroll av hver STL:** lukket og manifold, eksakte ytre mål og riktig Euler-tall (2 − 2 · antall gjennomgående hull: én åpning uten bunn pluss én per utsparing).
 
 ### Forhåndsvisning
@@ -913,7 +928,7 @@ Læreren velger:
 
 ### Forhåndsvisning = PDF
 
-`MarbleSheets` legger ut alle sidene som enkle tegneelementer i mm (rektangel, linje, sirkel, mangekant, tekst med størrelse og justering). Tekstbredder måles med FPDFs Helvetica-metrikk. `MarblePdf` tegner elementene i PDF-en, og PDF-fanene viser den samme PDF-en (se «Toppfelt, arkfaner og forhåndsvisning av PDF-en»). Alle sidene er liggende. Verdiark, oppgaver og fasit har to spalter. Elementtypen `group` (med `m` = [a, b, c, d, e, f] som i SVG-ens `matrix()`) tegnes med `LabelPdf::StartTransform()` i PDF-en og som `<g transform>` i `sheet-svg.js`. Minus skrives som tankestrek (–), som har samme bredde som sifrene og finnes i PDF-fontene.
+`MarbleSheets` legger ut alle sidene som enkle tegneelementer i mm (rektangel, linje, sirkel, mangekant, tekst med størrelse og justering). Tekstbredder måles med skriften teksten får i PDF-en. `MarblePdf` tegner elementene i PDF-en, og PDF-fanene viser den samme PDF-en (se «Toppfelt, arkfaner og forhåndsvisning av PDF-en»). Alle sidene er liggende. Verdiark, oppgaver og fasit har to spalter. Elementtypen `group` (med `m` = [a, b, c, d, e, f] som i SVG-ens `matrix()`) tegnes med `LabelPdf::StartTransform()` i PDF-en og som `<g transform>` i `sheet-svg.js`. Minus skrives som tankestrek (–), som har samme bredde som sifrene og finnes i PDF-fontene.
 
 I **3D-visningen** er de fem delene satt sammen og står i riktig helling. Hullarket for siden som er valgt, er lagt som tekstur på arket. «Løft spillet og se arket» løfter hoveddelen og pinnen 150 mm.
 
@@ -945,7 +960,7 @@ En flat mangekant med 3 til 12 kanter på en sekskantet pinne, brukt som terning
 * **Mål:** `app/config/models/spinner_top.php`. Størrelsen er diameteren på sirkelen gjennom hjørnene, før de rundes av.
 * **Koordinater:** Midten er i origo. Felt 1 har kanten mot −y, og feltene går med klokka. Symbolene står med foten mot kanten.
 * **To farger:** Symboler og streker er opphøyde og er det eneste over `color_change` (platetykkelsen). Ett filamentbytte der er nok. Er pinnen tykkere enn platen og ligger på samme byggeplate, får toppen av den også symbolfargen. 3MF-filen inneholder ikke selve byttet; det legges inn i sliceren.
-* **Verdier:** `content` er `numbers`, `letters`, `symbols` eller `custom`. Egne verdier sendes i `values` (liste, eller tekst delt med `|` i spørrestrengen), høyst fire tegn per felt. Formene (★ ● ▲ …) tegnes i `SpinnerShapes`, ikke med en font.
+* **Verdier:** `content` er `numbers`, `letters`, `symbols` eller `custom`. Egne verdier sendes i `values` (liste, eller tekst delt med `|` i spørrestrengen), høyst fire tegn per felt. Tall og bokstaver er i skoleskrift. Formene (★ ● ▲ …) tegnes i `SpinnerShapes`, ikke med en font.
 * **Størrelsen på symbolene** regnes ut i `SpinnerModel::sectors()`. Blir de lavere enn 3,5 mm, avvises valget.
 * **Tykkelsen på platen** går i trinn på 0,2 mm, så fargebyttet treffer mellom to lag.
 * **Pinnen** skrives ut liggende, så lagene går på langs. Platen hviler på to stoppere, som bare stikker ut til siden og går helt ned til byggeplaten. Derfor trengs ikke støtte. Stopperne er like store for alle klaringer, så platen kan skrives ut på nytt uten ny pinne.
@@ -1109,7 +1124,13 @@ php tests/run.php brøk     # bare tester med «brøk» i navnet
 php tests/run.php --del=2/4   # hver fjerde test; kjør 1/4–4/4 samtidig med hver sin MPLUS3D_STORAGE
 ```
 
-Testene dekker 223 tilfeller. De kjører uten skoleskriften (`tests/fixtures/uten-skrift`), så resultatet er likt med og uten skriftfilene.
+Testene dekker 227 tilfeller. De fleste kjører uten skoleskriften (`tests/fixtures/uten-skrift`), så resultatet er likt med og uten skriftfilene.
+
+**Skoleskrift (3, i `tests/school.php`, og 1 i `tests/spinner.php`)**, hoppes over når skriftfilene mangler:
+
+* elevsidene i PDF-ene har bare skoleskrift, unntatt margen, «FASIT» og det som gjelder utskriften, og sidene for læreren har Helvetica
+* arkene på 3D-modellene har teksten som baner
+* merkene på brøksirkler, tallstaver, Lego-rammer og snurrebass: skoleskrift, lukkede STL-filer og riktige mål
 
 **Stilen på arkene (12, i `tests/style.php`):**
 

@@ -10,14 +10,16 @@ declare(strict_types=1);
  *   ['k' => 'circle', 'x', 'y', 'r', 'f', 's', 'lw', 'd']
  *   ['k' => 'poly',   'p' => [[x, y], …], 'f', 's', 'lw', 'open' => true for åpen linje]
  *   ['k' => 'text',   'x', 'y' (grunnlinje), 't', 'sz' (mm), 'b' (fet), 'c' (farge), 'a' (L, C, R),
- *                     'ss' => true, 'mw' => bredde for skoleskrift i PDF-en (svar)]
+ *                     'ss' => true, 'mw' => bredde for svar i fasiten, 'h' => true for Helvetica]
+ *   ['k' => 'path',   'd' => SVG-bane, 'f'] tekst gjort om til omriss, se outlined()
  *   ['k' => 'margin', 't'] logoen og margteksten til høyre (bare i PDF-en)
  *   ['k' => 'group',  'm' => [a, b, c, d, e, f], 'items' => [...]]
  *       elementer i et eget koordinatsystem: (x, y) → (a·x + c·y + e, b·x + d·y + f),
  *       som SVG-attributtet transform="matrix(a b c d e f)"
  *
  * MarblePdf tegner sidene i PDF-en, og public/js/sheet-svg.js tegner arket på
- * 3D-modellen. Tekstbredder måles med FPDFs Helvetica-metrikk.
+ * 3D-modellen. Alt elevene leser, står i
+ * skoleskrift (LabelPdf::SchoolText()); 'h' er for læreren og utskriften.
  */
 abstract class SheetPages
 {
@@ -51,6 +53,8 @@ abstract class SheetPages
     protected array $warnings = [];
     /** Siden som lages nå, har svar. */
     protected bool $pageAnswers = false;
+    /** Skoleskrift på teksten som lages nå. */
+    protected bool $school = true;
     private LabelPdf $metrics;
 
     /** @param bool $fasit fasitutgaven: svarene fylles inn */
@@ -92,7 +96,7 @@ abstract class SheetPages
     protected function addPage(string $kind, string $label, ?int $variant, array $items, bool $name = false): void
     {
         if ($this->fasit && $this->pageAnswers) {
-            $items[] = $this->text(self::RIGHT, 10 + 0.359 * 4.94, 'FASIT', 4.94, true, self::INK, 'R');
+            $items[] = $this->plain(fn() => $this->text(self::RIGHT, 10 + 0.359 * 4.94, 'FASIT', 4.94, true, self::INK, 'R'));
         } elseif ($name) {
             $items[] = $this->text(self::RIGHT - 63, 11.5, 'Navn:', self::PT12, false, self::INK2);
             $items[] = ['k' => 'line', 'x1' => self::RIGHT - 50, 'y1' => 12, 'x2' => self::RIGHT, 'y2' => 12, 's' => self::INK, 'lw' => self::FRAME];
@@ -145,7 +149,7 @@ abstract class SheetPages
         for ($mm = 0; $mm <= 100; $mm += 5) {
             $items[] = ['k' => 'line', 'x1' => $x + $mm, 'y1' => $y, 'x2' => $x + $mm, 'y2' => $y - ($mm % 10 ? 1.8 : 3.0), 's' => self::INK, 'lw' => 0.2];
         }
-        $items[] = $this->text($x + 104, $y, 'Kontrollinje: skal være nøyaktig 100 mm', self::PT10, false, self::INK2);
+        $items[] = $this->plain(fn() => $this->text($x + 104, $y, 'Kontrollinje: skal være nøyaktig 100 mm', self::PT10, false, self::INK2));
         return $items;
     }
 
@@ -281,12 +285,55 @@ abstract class SheetPages
 
     protected function text(float $x, float $y, string $t, float $size, bool $bold, string $color, string $align = 'L'): array
     {
-        return ['k' => 'text', 'x' => $x, 'y' => $y, 't' => $t, 'sz' => $size, 'b' => $bold, 'c' => $color, 'a' => $align];
+        return ['k' => 'text', 'x' => $x, 'y' => $y, 't' => $t, 'sz' => $size, 'b' => $bold, 'c' => $color, 'a' => $align]
+            + ($this->school ? [] : ['h' => true]);
     }
 
-    /** Tekstbredde i mm (Helvetica, størrelse i mm). */
+    /** Elementer i Helvetica: til læreren og utskriften. */
+    protected function plain(callable $make): mixed
+    {
+        $before = $this->school;
+        $this->school = false;
+        $out = $make();
+        $this->school = $before;
+        return $out;
+    }
+
+    /**
+     * Skoleskriften som baner, til arket på 3D-modellen: nettleseren har ikke skriften.
+     * Uten skriftfilene er elementene uendret.
+     */
+    public static function outlined(array $items): array
+    {
+        $out = [];
+        foreach ($items as $it) {
+            if ($it['k'] === 'group') {
+                $it['items'] = self::outlined($it['items']);
+            } elseif ($it['k'] === 'text' && empty($it['h']) && SchoolScript::covers($it['t'], 'sr')) {
+                $font = $it['b'] ? 'sm' : 'sr';
+                $glyphs = array_map(fn($c) => SchoolScript::glyph($c, $font), mb_str_split($it['t']));
+                $x = $it['x'] - $it['sz'] * array_sum(array_column($glyphs, 'adv')) * ['L' => 0, 'C' => 0.5, 'R' => 1][$it['a']];
+                $d = '';
+                foreach ($glyphs as $g) {
+                    foreach ($g['ops'] as [$op, $p]) {
+                        foreach ($p as $i => $v) {
+                            $p[$i] = round($i % 2 ? $it['y'] - $it['sz'] * $v : $x + $it['sz'] * $v, 3);
+                        }
+                        $d .= $op . implode(' ', $p);
+                    }
+                    $x += $it['sz'] * $g['adv'];
+                }
+                $it = ['k' => 'path', 'd' => $d, 'f' => $it['c']];
+            }
+            $out[] = $it;
+        }
+        return $out;
+    }
+
+    /** Tekstbredde i mm (størrelse i mm). */
     public function tw(string $s, float $size, bool $bold = false): float
     {
+        $this->metrics->SchoolText($this->school);
         $this->metrics->SetFont('Helvetica', $bold ? 'B' : '', $size / self::PT);
         return $this->metrics->GetStringWidth(LabelPdf::enc($s));
     }

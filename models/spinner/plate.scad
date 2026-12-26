@@ -4,6 +4,7 @@
 // z = thickness er symboler og streker, så ett filamentbytte der gir to farger.
 
 use <../fractions/fonts/LiberationSans-Bold.ttf>
+use <../school.scad>
 
 outline   = [21.65, -12.5, 21.65, 12.5, 0, 25, -21.65, 12.5, -21.65, -12.5, 0, -25];
 inner     = [21.25, -12.27, 21.25, 12.27, 0, 24.54, -21.25, 12.27, -21.25, -12.27, 0, -24.54];
@@ -21,6 +22,11 @@ text_pos   = [];        // [x, y, dreining, …]
 text_size  = 5;
 shape_len  = [];        // antall punkter i hver form
 shape_pts  = [];        // [x, y, …]
+glyph_paths = [];       // skoleskrift, se school.scad
+glyph_len   = [];
+glyph_pts   = [];
+glyph_pos   = [];
+glyph_size  = 5;
 
 eps = 0.01;
 
@@ -38,6 +44,7 @@ module symbols2d() {
     pts = pairs(shape_pts);
     for (i = [0 : 1 : len(shape_len) - 1])
         polygon([for (k = [0 : shape_len[i] - 1]) pts[before(shape_len, i) + k]]);
+    school_text(glyph_paths, glyph_len, glyph_pts, glyph_pos, glyph_size);
 }
 
 difference() {

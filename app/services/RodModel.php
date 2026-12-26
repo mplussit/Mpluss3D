@@ -275,19 +275,22 @@ final class RodModel implements ParametricModel
      * det aldri overlapper en rille. Høyden er høyst 60 % av enhetslengden;
      * blir den lavere enn min_height, utelates tallet på den staven.
      *
-     * @return array{shown:bool,reason:?string,text:string,width:float,height:float,x:float,reduced:bool}
+     * 'cap' er høyden på en stor bokstav når tallet er i skoleskrift, ellers null.
+     *
+     * @return array{shown:bool,reason:?string,text:string,width:float,height:float,x:float,reduced:bool,cap:?float}
      */
     public function labelLayout(int $n, array $p): array
     {
         $cfg = $this->definition['labels'];
-        $none = ['shown' => false, 'reason' => null, 'text' => (string) $n, 'width' => 0.0, 'height' => 0.0, 'x' => 0.0, 'reduced' => false];
+        $none = ['shown' => false, 'reason' => null, 'text' => (string) $n, 'width' => 0.0, 'height' => 0.0, 'x' => 0.0, 'reduced' => false, 'cap' => null];
         if (!$p['labels']) {
             return ['reason' => 'off'] + $none;
         }
         $u = $p['unit'];
         $m = (float) $cfg['margin'];
         $L = $n * $u;
-        $k = (float) $cfg['aspect'][$n];
+        $script = SchoolScript::covers((string) $n) ? SchoolScript::place((string) $n) : null;      // skoleskrift
+        $k = $script ? $script['w'] / $script['h'] : (float) $cfg['aspect'][$n];
 
         $availY = $u - 2 * $p['edge_radius'] - 2 * $m;
         if ($p['grid'] && $n > 1) {
@@ -313,6 +316,7 @@ final class RodModel implements ParametricModel
             'height'  => $h,
             'x'       => round(($a + $b) / 2, 3),
             'reduced' => $h < $cap - 0.01,
+            'cap'     => $script ? $h / $script['h'] : null,
         ];
     }
 
@@ -389,6 +393,9 @@ final class RodModel implements ParametricModel
                 'edge_segments' => (int) $c['edge_segments'],
                 'text_segments' => (int) $c['text_segments'],
             ];
+            if ($label['shown'] && $label['cap']) {
+                $vars = SchoolScript::scad([[$label['text'], 0.0, 0.0, 0.0]], $label['cap']) + $vars;
+            }
             $parts[] = [
                 'key'       => (string) $n,
                 'scad'      => $def['scad'],

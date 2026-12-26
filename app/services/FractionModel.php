@@ -192,20 +192,23 @@ final class FractionModel implements ParametricModel
      * brikker får mindre tekst; er det plass til mer, kan teksten roteres 90°
      * så den går langs brikka. Blir teksten lavere enn min_height, utelates den.
      *
-     * @return array{shown:bool,reduced:bool,reason:?string,text:string,width:float,height:float,dist:float,rotate:int}
+     * 'cap' er høyden på en stor bokstav når teksten er i skoleskrift, ellers null.
+     *
+     * @return array{shown:bool,reduced:bool,reason:?string,text:string,width:float,height:float,dist:float,rotate:int,cap:?float}
      */
     public function labelLayout(int $n, array $p): array
     {
         $cfg = $this->definition['labels'];
         $text = $n === 1 ? '1' : "1/$n";
         $none = ['shown' => false, 'reduced' => false, 'reason' => null, 'text' => $text,
-                 'width' => 0.0, 'height' => 0.0, 'dist' => 0.0, 'rotate' => 0];
+                 'width' => 0.0, 'height' => 0.0, 'dist' => 0.0, 'rotate' => 0, 'cap' => null];
         if (!$p['labels']) {
             return ['reason' => 'off'] + $none;
         }
 
         $R = $p['diameter'] / 2;
-        $k = (float) $cfg['aspect'][$n];
+        $script = SchoolScript::covers($text) ? SchoolScript::place($text) : null;      // skoleskrift
+        $k = $script ? $script['w'] / $script['h'] : (float) $cfg['aspect'][$n];
         $cap = min((float) $cfg['max_height'], $p['diameter'] * $cfg['height_ratio']);
 
         $hu = $this->maxLabelHeight($n, $p, $k, 0);
@@ -237,6 +240,7 @@ final class FractionModel implements ParametricModel
             'height'  => $h,
             'dist'    => $dist,
             'rotate'  => $rotate,
+            'cap'     => $script ? $h / $script['h'] : null,
         ];
     }
 
@@ -306,6 +310,9 @@ final class FractionModel implements ParametricModel
                 'edge_segments' => (int) $c['edge_segments'],
                 'text_segments' => (int) $c['text_segments'],
             ];
+            if ($label['shown'] && $label['cap']) {
+                $vars = SchoolScript::scad([[$label['text'], 0.0, 0.0, 0.0]], $label['cap']) + $vars;
+            }
             if (!$label['shown']) {
                 $vars['label_depth'] = 0.0;    // påvirker ikke geometrien; gir felles hurtigbuffer
             }

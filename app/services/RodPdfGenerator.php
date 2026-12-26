@@ -92,7 +92,7 @@ final class RodPdfGenerator extends WorksheetPdf
         $pdf = $this->pdf;
         $p = $this->p;
         $u = RodModel::fmt($p['unit']);
-        $y = $this->header(1, 'Tallstaver – lærerveiledning', tab: 'Lærerveiledning', lead: sprintf(
+        $y = $this->header(1, 'Tallstaver – lærerveiledning', tab: 'Lærerveiledning', school: false, lead: sprintf(
             'Stav 1 er en kube på %1$s × %1$s × %1$s mm, og stav n er n ganger så lang. '
             . 'To staver lagt ende mot ende er nøyaktig like lange som summen.', $u
         ));

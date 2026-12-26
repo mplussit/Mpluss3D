@@ -90,6 +90,7 @@ final class MarblePdf
                         break;
                     }
                 }
+                $pdf->SchoolText(empty($it['h']));
                 $pdf->SetFont('Helvetica', $it['b'] ? 'B' : '', $it['sz'] / self::PT);
                 [$r, $g, $b] = LabelPdf::hexRgb($it['c']);
                 $pdf->SetTextColor($r, $g, $b);
