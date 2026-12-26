@@ -64,8 +64,8 @@ final class SolidDrawing
                 if ($pth['visible'] !== $visible) {
                     continue;
                 }
-                $pdf->SetDrawColor(...($visible ? [22, 22, 22] : [140, 136, 128]));
-                $pdf->SetLineWidth($visible ? 0.45 : 0.25);
+                $pdf->SetDrawColor(...($visible ? [0, 0, 0] : [119, 119, 119]));
+                $pdf->SetLineWidth($visible ? 0.42 : 0.3);
                 $pdf->SetDash(...($visible ? [0, 0] : [1.4, 1.0]));
                 $pts = array_map($map, $pth['pts']);
                 for ($i = 0; $i + 1 < count($pts); $i++) {
@@ -80,7 +80,7 @@ final class SolidDrawing
             foreach ($this->solid->annotations() as [$a, $b, $sym, $style]) {
                 $pa = $map($a);
                 $pb = $map($b);
-                $pdf->SetDrawColor(36, 80, 200);
+                $pdf->SetDrawColor(31, 78, 140);
                 $pdf->SetLineWidth(0.5);
                 if ($style === 'inner' || $style === 'face') {
                     $pdf->SetDash(1.6, 1.0);
@@ -91,9 +91,9 @@ final class SolidDrawing
                 $d = [$mid[0] - $center[0], $mid[1] - $center[1]];
                 $len = hypot($d[0], $d[1]);
                 $off = $style === 'inner' || $style === 'face' ? [2.2, 0] : ($len > 1e-6 ? [$d[0] / $len * 3.6, $d[1] / $len * 3.6] : [0, 3.6]);
-                $pdf->SetFont('Helvetica', 'BI', 10);
-                $pdf->SetTextColor(36, 80, 200);
-                $pdf->TextCentered($mid[0] + $off[0], $mid[1] + $off[1] + 1.3, $sym);
+                $pdf->SetFont('Helvetica', 'BI', 12);
+                $pdf->SetTextColor(31, 78, 140);
+                $pdf->TextCentered($mid[0] + $off[0], $mid[1] + $off[1] + 1.5, $sym);
             }
         }
     }

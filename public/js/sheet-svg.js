@@ -40,7 +40,7 @@ function item(it) {
         case 'group':
             return `<g transform="matrix(${it.m.join(' ')})">${it.items.map(item).join('')}</g>`;
         case 'rect':
-            return `<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}"${paint(it)}/>`;
+            return `<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}"${it.r ? ` rx="${it.r}"` : ''}${paint(it)}/>`;
         case 'line':
             return `<line x1="${it.x1}" y1="${it.y1}" x2="${it.x2}" y2="${it.y2}"${paint({ ...it, f: null })}/>`;
         case 'circle':

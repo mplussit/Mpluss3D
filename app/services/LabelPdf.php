@@ -66,9 +66,34 @@ final class LabelPdf extends FPDF
         return parent::Output($dest, $name, $isUTF8);
     }
 
+    /* ------------------------------------------------------- Ekte minustegn */
+
+    // Standardfontene i PDF har minustegnet (U+2212), men ikke tegnsettet Windows-1252.
+    // Plassen til den myke bindestreken (0xAD) brukes derfor til minus i Helvetica.
+    private const MINUS = "\u{AD}";
+
+    protected function _loadfont($path)
+    {
+        $font = parent::_loadfont($path);
+        if (str_starts_with($font['name'], 'Helvetica')) {
+            $font['cw']["\xAD"] = $font['cw']['+'];
+            $font['uv'][173] = 0x2212;     // riktig tegn når teksten kopieres ut av PDF-en
+        }
+        return $font;
+    }
+
+    protected function _put($s)
+    {
+        if ($s === '/Encoding /WinAnsiEncoding') {
+            $s = '/Encoding <</Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [173 /minus]>>';
+        }
+        parent::_put($s);
+    }
+
     /** Konverterer UTF-8 til tegnsettet som FPDFs standardfonter bruker. */
     public static function enc(string $s): string
     {
+        $s = str_replace('−', self::MINUS, $s);
         $out = @iconv('UTF-8', 'windows-1252//TRANSLIT', $s);
         return $out === false ? $s : $out;
     }
@@ -165,11 +190,83 @@ final class LabelPdf extends FPDF
         return array_map(fn($v) => (int) round($v + (255 - $v) * $tint), $c);
     }
 
+    /** Rektangel med avrundede hjørner (tekstrutene i M+ har radius 2,5 mm). */
+    public function RoundedRect(float $x, float $y, float $w, float $h, float $r = 2.5, string $style = 'D'): void
+    {
+        $r = min($r, $w / 2, $h / 2);
+        [$x2, $y2] = [$x + $w, $y + $h];
+        $this->PathPrims([
+            ['L', [$x + $r, $y], [$x2 - $r, $y]], ['A', [$x2 - $r, $y + $r], $r, -M_PI / 2, 0],
+            ['L', [$x2, $y + $r], [$x2, $y2 - $r]], ['A', [$x2 - $r, $y2 - $r], $r, 0, M_PI / 2],
+            ['L', [$x2 - $r, $y2], [$x + $r, $y2]], ['A', [$x + $r, $y2 - $r], $r, M_PI / 2, M_PI],
+            ['L', [$x, $y2 - $r], [$x, $y + $r]], ['A', [$x + $r, $y + $r], $r, M_PI, 3 * M_PI / 2],
+        ], $style);
+    }
+
+    /* ------------------------------------------------------ Margen til høyre */
+
+    // Som på arkene fra M+ matematikk: logoen nederst til høyre og en loddrett linje med
+    // opplysninger over den. Der M+ har lisensen, står modellen og innstillingene.
+    private const MARGIN_X = 289.1;       // grunnlinja på en liggende A4
+    private const MARGIN_Y = 189.0;       // teksten begynner her og leses oppover
+    private const LOGO = [283.2, 191.5, 7.0];
+
+    /**
+     * Logoen og margteksten (8 pt, høyst to linjer). Bare på liggende A4. $up flytter alt
+     * oppover (mm) når det ligger noe i full bredde nederst på arket.
+     */
+    public function MarginMark(string $text, float $up = 0): void
+    {
+        [$lx, $ly, $w] = self::LOGO;
+        $ly -= $up;
+        $s = $w / 839.3;                  // public/assets/mplus-logo.svg
+        $at = fn(array $pts): array => array_map(fn($p) => [$lx + $p[0] * $s, $ly + $p[1] * $s], $pts);
+        $this->SetFillColor(243, 109, 33);
+        $this->PathPrims([['A', [$lx + 289.7 * $s, $ly + 150.2 * $s], 124.5 * $s, 0, 2 * M_PI]], 'F');
+        $this->SetFillColor(255, 255, 255);
+        $this->SetDrawColor(0, 0, 0);
+        $this->SetLineWidth(0.1);
+        $this->Polygon($at([[718.2, 348.9], [798.5, 348.9], [798.5, 293.6], [718.2, 293.6], [718.2, 214.9], [664.8, 214.9],
+            [664.8, 293.6], [584.5, 293.6], [584.5, 348.9], [664.8, 348.9], [664.8, 429.2], [718.2, 429.2]]), 'FD');
+        $this->Polygon($at([[536.5, 215.3], [436.2, 215.3], [291, 427], [146.2, 215.3], [45.6, 215.3], [45.6, 596.7], [145.5, 596.7],
+            [145.5, 372.4], [291.1, 590.2], [436.3, 372.4], [436.3, 596.7], [536.6, 596.7]]), 'FD');
+
+        $this->SetFont('Helvetica', '', 8);
+        $this->SetTextColor(68, 68, 68);
+        $lines = $this->WrapText($text, self::MARGIN_Y - $up - 15);
+        foreach (array_reverse(array_slice($lines, 0, 2)) as $i => $line) {
+            $this->TextRotated(self::MARGIN_X - 3.5 * $i, self::MARGIN_Y - $up, self::enc($line), 90);
+        }
+    }
+
+    /** Mellomrom der en linje kan brytes: ikke mellom tall og enhet. */
+    public const WORD_BREAK = '/(?<!\d) +| +(?!(?:mm|cm|dm|m|g|kg|%)(?![\wæøåÆØÅ]))/u';
+
+    /** Deler teksten i linjer som får plass i bredden $w (mm) med gjeldende skrift. @return list<string> */
+    public function WrapText(string $text, float $w): array
+    {
+        $lines = [];
+        foreach (explode("\n", $text) as $para) {
+            $line = '';
+            foreach (preg_split(self::WORD_BREAK, trim($para)) as $word) {
+                $try = $line === '' ? $word : "$line $word";
+                if ($line !== '' && $this->RichWidth($try) > $w) {
+                    $lines[] = $line;
+                    $line = $word;
+                } else {
+                    $line = $try;
+                }
+            }
+            $lines[] = $line;
+        }
+        return $lines;
+    }
+
     /**
      * Linjal på nøyaktig 100 mm med mm-inndeling. (x, y) er venstre ende av grunnlinja.
-     * Teksten står til høyre for linjalen (174 mm i alt), eller over den med $above (100 mm bred).
+     * Teksten står til høyre for linjalen (til $right), eller over den med $above (100 mm bred).
      */
-    public function Ruler100(float $x, float $y, string $caption, string $help, bool $above = false): void
+    public function Ruler100(float $x, float $y, string $caption, string $help, bool $above = false, float $right = 278.3): void
     {
         $this->SetDrawColor(0, 0, 0);
         $this->SetLineWidth(0.2);
@@ -179,23 +276,21 @@ final class LabelPdf extends FPDF
             $this->SetLineWidth($mm % 10 === 0 ? 0.25 : 0.12);
             $this->LineExact($x + $mm, $y, $x + $mm, $y - $len);
         }
-        $this->SetFont('Helvetica', '', 6);
-        $this->SetTextColor(20, 20, 20);
+        $this->SetFont('Helvetica', '', 8);
+        $this->SetTextColor(0, 0, 0);
         foreach ([0, 50, 100] as $mm) {
-            $this->TextCentered($x + $mm, $y + 3, (string) $mm);
+            $this->TextCentered($x + $mm, $y + 3.4, (string) $mm);
         }
-        $this->SetFont('Helvetica', 'B', 9);
-        if ($above) {
-            $this->TextUtf8($x, $y - 15, $caption);
-            $this->SetFont('Helvetica', '', 7);
-            $this->SetXY($x - 1, $y - 13.5);
-            $this->MultiCell(102, 3.2, self::enc($help));
-            return;
+        $this->SetFont('Helvetica', '', 9);
+        $lines = $this->WrapText($help, $above ? 100 : $right - $x - 106);
+        [$tx, $ty] = $above ? [$x, $y - 7 - 4 * (count($lines) - 1)] : [$x + 106, $y - 0.2 - (count($lines) > 2 ? 2 : 0)];
+        $this->SetFont('Helvetica', 'B', 11);
+        $this->TextUtf8($tx, $ty - 4.4, $caption);
+        $this->SetFont('Helvetica', '', 9);
+        $this->SetTextColor(68, 68, 68);
+        foreach ($lines as $i => $line) {
+            $this->TextUtf8($tx, $ty + 4 * $i, $line);
         }
-        $this->TextUtf8($x + 106, $y - 1.5, $caption);
-        $this->SetFont('Helvetica', '', 7);
-        $this->SetXY($x + 106, $y);
-        $this->MultiCell(68, 3.2, self::enc($help));
     }
 
     /* ------------------------------------------- Stier med buer (utbrettingsnett) */
@@ -339,6 +434,47 @@ final class LabelPdf extends FPDF
         }
         return $w;
     }
+
+    /* --------------------------------------------------- Skoleskrift (som i M+) */
+
+    /**
+     * Et tall eller uttrykk med skoleskrift, med midten av sifrene på $yMid. $pt er
+     * størrelsen Helvetica ville hatt med like høye sifre. Mangler skriften (se
+     * SchoolScript), brukes Helvetica. Returnerer bredden.
+     */
+    public function Script(float $x, float $yMid, string $s, float $pt, string $align = 'L', string $font = 'fr'): float
+    {
+        $w = $this->ScriptWidth($s, $pt, $font);
+        $x -= ['L' => 0, 'C' => $w / 2, 'R' => $w][$align];
+        if (!SchoolScript::has($s, $font)) {
+            $this->TextRich($x, $yMid + 0.359 * $pt * 0.3528, $s);
+            return $w;
+        }
+        $out = '';
+        foreach (SchoolScript::paths($s, $x, $yMid, $pt * self::SCRIPT_SIZE, $font) as [$op, $p]) {
+            foreach ($p as $i => $v) {
+                $out .= sprintf('%.3F ', ($i % 2 ? $this->h - $v : $v) * $this->k);
+            }
+            $out .= ['M' => 'm ', 'L' => 'l ', 'C' => 'c ', 'Z' => 'h '][$op];
+        }
+        $this->SetFillColor(0, 0, 0);
+        $this->_out($out . 'f');
+        return $w;
+    }
+
+    /** Bredden av Script(). Setter Helvetica i samme størrelse når skriften mangler. */
+    public function ScriptWidth(string $s, float $pt, string $font = 'fr'): float
+    {
+        if (SchoolScript::has($s, $font)) {
+            return SchoolScript::width($s, $pt * self::SCRIPT_SIZE, $font);
+        }
+        $this->SetFont('Helvetica', '', $pt);
+        $this->SetTextColor(0, 0, 0);
+        return $this->RichWidth($s);
+    }
+
+    /** Linjehøyden i skoleskriften (mm) per punkt Helvetica, så sifrene blir like høye. */
+    private const SCRIPT_SIZE = 0.3528 * 1.1;
 
     /** Tekst (allerede kodet) rotert $deg grader mot klokka, startpunkt (x, y). */
     public function TextRotated(float $x, float $y, string $txt, float $deg): void

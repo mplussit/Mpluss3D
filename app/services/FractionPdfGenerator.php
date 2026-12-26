@@ -14,9 +14,6 @@ declare(strict_types=1);
  */
 final class FractionPdfGenerator extends WorksheetPdf
 {
-    private const PAGE_W = 210.0;
-    private const PAGE_H = 297.0;
-    private const BOTTOM = 276.0;    // innhold må slutte over bunnteksten
     private const PAGES = 4;
 
     private array $p;
@@ -53,118 +50,74 @@ final class FractionPdfGenerator extends WorksheetPdf
 
         // --- Illustrasjon av settene, på én rad over hele bredden -------------
         $n = count($parts);
-        $gap = 6.0;
-        $d = min(26.0, ($W - ($n - 1) * $gap) / $n * 0.8);
-        $cellW = min(44.0, ($W - ($n - 1) * $gap) / $n);
-        $x0 = self::M + ($W - ($n * $cellW + ($n - 1) * $gap)) / 2;
-        $y += 1;
+        $cellW = min(50.0, $W / $n);
+        $d = min(34.0, $cellW - 4);
+        $x0 = self::M + ($W - $n * $cellW) / 2;
         foreach ($parts as $i => $part) {
             $den = $part['info']['denominator'];
-            $cx = $x0 + $i * ($cellW + $gap) + $cellW / 2;
+            $cx = $x0 + ($i + 0.5) * $cellW;
             $cy = $y + $d / 2;
             $this->drawCircle($cx, $cy, $d / 2, $den, $den, $part['info']['color']);
-            $this->drawFraction($cx - $this->fracWidth(1, $den, 10) / 2, $cy + $d / 2 + 5.5, 1, $den, 10, false, $den === 1);
-            $pdf->SetFont('Helvetica', '', 8);
+            $this->drawFraction($cx - $this->fracWidth(1, $den, 12) / 2, $cy + $d / 2 + 7, 1, $den, 12, false, $den === 1);
+            $size = 10;
+            $name = LabelPdf::enc($this->model->name($den, $den === 1 ? 0 : 1));
+            do {
+                $pdf->SetFont('Helvetica', '', $size);
+            } while ($pdf->GetStringWidth($name) > $cellW - 1 && ($size -= 0.5) >= 8);
             $pdf->SetTextColor(...self::INK2);
-            $pdf->TextCentered($cx, $cy + $d / 2 + 13, $this->model->name($den, $den === 1 ? 0 : 1));
+            $pdf->Text($cx - $pdf->GetStringWidth($name) / 2, $cy + $d / 2 + 17, $name);
         }
-        $y += $d + 21;
+        $y += $d + 22;
 
         [[$xL, $wL], [$xR, $wR]] = $this->twoColumns();
-        $top = $y;
 
         // --- Venstre spalte: hva skal skrives ut -----------------------------
-        $pdf->SetFont('Helvetica', 'B', 12);
-        $pdf->SetTextColor(...self::INK);
-        $pdf->TextUtf8($xL, $y, 'Dette skal skrives ut');
-        $y += 4;
-        $cols = [['Farge', 20], ['Brøk', 12], ['Brikke', 25], ['STL-fil', 37], ['Antall', 30.5]];
-        $rowH = $n > 8 ? 6.0 : 7.0;
-        $pdf->SetFillColor(243, 239, 231);
-        $pdf->RectExact($xL, $y, $wL, $rowH, 'F');
-        $pdf->SetFont('Helvetica', 'B', 8.5);
-        $x = $xL;
-        foreach ($cols as [$label, $w]) {
-            $pdf->TextUtf8($x + 1.5, $y + $rowH / 2 + 1.5, $label);
-            $x += $w;
-        }
-        $y += $rowH;
+        $top = $y;
+        $y = $this->subheadingAt($xL, $y, 'Dette skal skrives ut');
+        $rowH = min(9.0, ($this->bottom() - $y) / ($n + 2));
+        $rows = [];
         $total = 0;
-        $pdf->SetDrawColor(217, 210, 196);
-        $pdf->SetLineWidth(0.2);
         foreach ($parts as $part) {
             $info = $part['info'];
             $total += $part['count'];
-            $base = $y + $rowH / 2 + 1.4;
-            $x = $xL;
-            $pdf->SetFillHex($info['color'], 0.35);
-            $pdf->SetDrawHex($info['color']);
-            $pdf->RectExact($x + 1.5, $base - 3.2, 5, 3.6, 'FD');
-            $pdf->SetFont('Helvetica', '', 7.5);
-            $pdf->SetTextColor(...self::INK2);
-            $pdf->TextUtf8($x + 8, $base, $info['color_name']);
-            $x += $cols[0][1];
-            $pdf->SetFont('Helvetica', 'B', 9.5);
-            $pdf->SetTextColor(...self::INK);
-            $pdf->TextUtf8($x + 1.5, $base, $info['fraction']);
-            $x += $cols[1][1];
-            $pdf->SetFont('Helvetica', '', 8.5);
-            $pdf->TextUtf8($x + 1.5, $base, $info['name']);
-            $x += $cols[2][1];
-            $pdf->SetFont('Courier', '', 7.5);
-            $pdf->TextUtf8($x + 1.5, $base, $part['filename']);
-            $x += $cols[3][1];
-            $pdf->SetFont('Helvetica', 'B', 8.5);
-            $pdf->TextUtf8($x + 1.5, $base, $part['count'] . ' ' . ($part['count'] === 1 ? 'eksemplar' : 'eksemplarer'));
-            $y += $rowH;
-            $pdf->SetDrawColor(217, 210, 196);
-            $pdf->LineExact($xL, $y, $xL + $wL, $y);
+            $rows[] = [
+                function (float $x, float $y, float $w, float $h) use ($info, $pdf): void {
+                    $this->swatch($x, $y, $h, $info['color']);
+                    $pdf->SetFont('Helvetica', '', 9.5);
+                    $pdf->SetTextColor(...self::INK);
+                    $pdf->TextUtf8($x + 8.2, $y + ($h + $this->capH(9.5)) / 2, $info['color_name']);
+                },
+                $info['fraction'], $info['name'], $part['filename'],
+                $part['count'] . ' ' . ($part['count'] === 1 ? 'eksemplar' : 'eksemplarer'),
+            ];
         }
-        $pdf->SetFont('Helvetica', 'B', 9.5);
-        $pdf->TextUtf8($xL + 1.5, $y + 5, 'Totalt');
-        $pdf->TextUtf8($xL + $wL - $cols[4][1] + 1.5, $y + 5, "$total brikker");
-        $y += 13;
+        $this->table($xL, $y, [['Farge', 27], ['Brøk', 13, 'C', true], ['Brikke', 26], ['STL-fil', 37], ['Antall', $wL - 103, 'L', true]],
+            $rows, $rowH, 10, ['Totalt', '', '', '', "$total brikker"]);
 
         // --- Til læreren og innstillingene: høyre spalte ----------------------
-        $blocks = [['h', 'Til læreren']];
-        $paras = [
-            'Hver STL-fil er én brikke. Skriv ut fila så mange ganger som står under «Antall». '
-            . 'Bruk gjerne én filamentfarge per brøksett, for eksempel fargene i tabellen. Da blir settene lette å skille fra hverandre.',
-            sprintf('Brikkene ligger flatt og trenger ikke støtte. Klaringen på %s mm gir en liten spalte mellom brikkene, '
-                . 'så de kan legges sammen uten å presse mot hverandre. Sirkelen beholder likevel diameteren %s mm.',
-                FractionModel::fmt($this->p['clearance']), FractionModel::fmt($this->p['diameter'])),
-            'Side 2 og 3 har oppgaver som bare bruker brikkene i dette settet. Side 4 er en arbeidsflate med sirkler '
-            . 'i full størrelse som brikkene kan legges på.',
+        $blocks = [
+            ['h', 'Til læreren'],
+            ['li', 'Hver STL-fil er én brikke. Skriv ut fila så mange ganger som det står under «Antall».'],
+            ['li', 'Bruk gjerne én farge for hvert brøksett. Da er det lett å skille settene fra hverandre.'],
+            ['li', sprintf('Brikkene ligger flatt og trenger ikke støtte. Klaringen på %s mm gir en liten spalte mellom dem, '
+                . 'men sirkelen er fortsatt %s mm i diameter.',
+                FractionModel::fmt($this->p['clearance']), FractionModel::fmt($this->p['diameter']))],
+            ['li', 'Side 2 og 3 har oppgaver til brikkene i settet. Side 4 har sirkler i full størrelse som brikkene kan legges på.'],
+            ['li', $this->p['labels']
+                ? sprintf('Brøken er senket ned %s mm i hver brikke.', FractionModel::fmt($this->p['label_depth']))
+                : 'Brikkene har ikke brøk skrevet på seg. Elevene kan skrive den på med tusj.'],
         ];
-        $paras[] = $this->p['labels']
-            ? sprintf('Brikkene har nedsenket brøkmerking (%s mm dyp).', FractionModel::fmt($this->p['label_depth']))
-            : 'Brikkene er uten brøkmerking. Elevene kan skrive brøken på brikkene med tusj om de vil.';
         foreach ($this->model->warnings($this->p) as $w) {
-            $paras[] = $w;
+            $blocks[] = ['li', $w];
         }
-        foreach ($paras as $para) {
-            $blocks[] = ['p', $para, 1.4];
-        }
-        $blocks[] = ['gap', 2.6];
-        // Innstillingene står også i bunnteksten, så boksen kan utelates ved plassmangel.
-        $blocks[] = ['box', 19.0, function (float $x, float $y, float $w) use ($pdf): void {
-            $pdf->SetFillColor(243, 239, 231);
-            $pdf->RectExact($x, $y, $w, 19, 'F');
-            $pdf->SetFont('Helvetica', 'B', 9);
-            $pdf->SetTextColor(...self::INK);
-            $pdf->TextUtf8($x + 4, $y + 6, 'Innstillinger');
-            $pdf->SetFont('Helvetica', '', 8.5);
-            $pdf->TextUtf8($x + 4, $y + 11, sprintf(
-                'Diameter %s mm  ·  tykkelse %s mm  ·  klaring %s mm',
-                FractionModel::fmt($this->p['diameter']), FractionModel::fmt($this->p['thickness']),
-                FractionModel::fmt($this->p['clearance'])
-            ));
-            $pdf->TextUtf8($x + 4, $y + 15.5, sprintf(
-                'Kantavrunding %s mm  ·  merking: %s',
-                FractionModel::fmt($this->p['edge_radius']), $this->p['labels'] ? 'nedsenket' : 'ingen'
-            ));
-        }];
-        $this->flowText($blocks, [[$xR, $top, $wR], [$xL, $y, $wL]]);
+        $blocks[] = ['h', 'Innstillinger'];
+        $blocks[] = ['p', sprintf(
+            'Diameter %s mm, tykkelse %s mm, klaring %s mm, kantavrunding %s mm, merking: %s.',
+            FractionModel::fmt($this->p['diameter']), FractionModel::fmt($this->p['thickness']),
+            FractionModel::fmt($this->p['clearance']), FractionModel::fmt($this->p['edge_radius']),
+            $this->p['labels'] ? 'nedsenket' : 'ingen'
+        )];
+        $this->flowText($blocks, [[$xR, $top, $wR]], 11.5);
         $this->footer();
     }
 
@@ -195,36 +148,35 @@ final class FractionPdfGenerator extends WorksheetPdf
         $y = $this->header(3, 'Likeverdige brøker',
             'To brøker er likeverdige når de dekker like mye av sirkelen. Legg brikkene oppå hverandre og finn tallet som mangler. '
             . 'Fargelegg like mye av sirkelen til høyre.');
-        $W = $this->contentW();
-        // Liggende: tre ruter i bredden og litt lavere ruter, så det blir plass til flere.
-        $cols = $this->landscape() ? 3 : 2;
-        $cellW = $W / $cols;
-        $cellH = $this->landscape() ? 47.0 : 52.0;
-        $r = $this->landscape() ? 12.0 : 13.0;
-        foreach ($eq as $i => $e) {
-            $col = $i % $cols;
-            $row = intdiv($i, $cols);
-            $x0 = self::M + $col * $cellW;
-            $y0 = $y + $row * $cellH;
-            if ($y0 + $cellH > $this->bottom()) {
-                break;
-            }
-            $pdf->SetDrawColor(217, 210, 196);
-            $pdf->SetLineWidth(0.2);
-            $pdf->RectExact($x0 + 2, $y0, $cellW - 4, $cellH - 4, 'D');
-            $cy = $y0 + 4 + $r + 1;
-            $cxL = $x0 + $cellW / 2 - 22;
-            $cxR = $x0 + $cellW / 2 + 22;
-            $this->drawCircle($cxL, $cy, $r, $e['a'], $e['k'], $this->model->color($e['a'])['hex']);
-            // Fasit: like mye av sirkelen til høyre er fargelagt.
-            $this->drawCircle($cxR, $cy, $r, $e['b'], $this->fasit ? $e['answer'] : 0, $this->model->color($e['b'])['hex']);
-            $pdf->SetFont('Helvetica', 'B', 16);
+        // Tre ruter i bredden og høyst tre i høyden, med felles ramme.
+        $cols = min(3, count($eq));
+        $rows = min(3, (int) ceil(count($eq) / $cols));
+        $cellW = $this->contentW() / $cols;
+        $cellH = min(80.0, ($this->bottom() - $y) / $rows);
+        $r = min(18.0, ($cellH - 28) / 2, $cellW / 4 - 6);
+        $this->k = 15 / 11;
+        foreach (array_slice($eq, 0, $cols * $rows) as $i => $e) {
+            $x0 = self::M + ($i % $cols) * $cellW;
+            $y0 = $y + intdiv($i, $cols) * $cellH;
+            $pdf->SetDrawColor(...self::INK);
+            $pdf->SetLineWidth(self::FRAME);
+            $pdf->RectExact($x0, $y0, $cellW, $cellH, 'D');
+            $pdf->SetFont('Helvetica', 'B', 13);
             $pdf->SetTextColor(...self::INK);
-            $pdf->TextCentered($x0 + $cellW / 2, $cy + 2, '=');
+            $pdf->TextUtf8($x0 + 3.2, $y0 + 3.4 + $this->capH(13), ($i + 1) . '.');
+            $cy = $y0 + ($cellH - 20) / 2 + 2;
+            $mid = $x0 + $cellW / 2 + 3;
+            $this->drawCircle($mid - $r - 6, $cy, $r, $e['a'], $e['k'], $this->model->color($e['a'])['hex']);
+            // Fasit: like mye av sirkelen til høyre er fargelagt.
+            $this->drawCircle($mid + $r + 6, $cy, $r, $e['b'], $this->fasit ? $e['answer'] : 0, $this->model->color($e['b'])['hex']);
+            $pdf->SetFont('Helvetica', '', 18);
+            $pdf->SetTextColor(...self::INK);
+            $pdf->TextCentered($mid, $cy + $this->capH(18) / 2, '=');
             [$tokens] = $this->fillAnswers($e);
-            $tw = $this->tokensWidth($tokens, 13);
-            $this->drawTokens($tokens, $x0 + $cellW / 2 - $tw / 2, $cy + $r + ($this->landscape() ? 9 : 10), 13);
+            $tw = $this->tokensWidth($tokens, 15);
+            $this->drawTokens($tokens, $mid - $tw / 2, $y0 + $cellH - 10.5, 15);
         }
+        $this->k = 1.0;
         $this->footer();
     }
 
@@ -234,31 +186,34 @@ final class FractionPdfGenerator extends WorksheetPdf
     {
         $pdf = $this->pdf;
         $lead = 'Legg brikkene på sirklene. Skriv brøkuttrykket du har laget på linjene, for eksempel 1/4 + 1/4 = 1/2.';
-        $help = 'Linjalen skal være nøyaktig 100 mm. Hvis ikke: skriv ut på nytt med «Faktisk størrelse» / 100 %, ikke «Tilpass til side».';
+        $help = 'Linjalen skal være nøyaktig 100 mm. Er den ikke det, skriver du ut på nytt med «Faktisk størrelse» / 100 %, ikke «Tilpass til side».';
         $W = $this->contentW();
         $D = (float) $this->p['diameter'];
         $rulerY = $this->bottom() - 4;
 
         // Sirkler i full størrelse ved siden av hverandre, med skrivelinjer under.
-        $cellH = $D + 22;
-        if ($cellH <= $rulerY - 12 - 45) {
-            $y = $this->header(4, 'Arbeidsflate', $lead);
-            $top = $y + 2;
-            $avail = $rulerY - 12 - $top;
-            $n = max(1, (int) floor(($W + 14) / ($D + 14)));
-            $rows = max(1, (int) floor(($avail + 8) / ($cellH + 8)));
+        $lineGap = 11.0;
+        $cellH = $D + 2 * $lineGap + 1;
+        $top = self::TOP + 1;
+        $avail = $rulerY - 13 - $top;
+        if ($cellH <= $avail) {
+            $this->header(4, 'Arbeidsflate', $lead);
+            $n = max(1, (int) floor(($W + 10) / ($D + 10)));
+            $rows = max(1, (int) floor(($avail + 6) / ($cellH + 6)));
             $gapX = $n > 1 ? min(30.0, ($W - $n * $D) / ($n - 1)) : 0;
             $x0 = self::M + ($W - $n * $D - ($n - 1) * $gapX) / 2;
+            $lines = $rows > 1 ? 2 : 2 + min(2, (int) floor(($avail - $cellH) / $lineGap));
             $gapY = $rows > 1 ? ($avail - $rows * $cellH) / ($rows - 1) : 0;
             for ($r = 0; $r < $rows; $r++) {
                 for ($c = 0; $c < $n; $c++) {
                     $cx = $x0 + $c * ($D + $gapX) + $D / 2;
                     $cy = $top + $r * ($cellH + $gapY) + $D / 2;
                     $this->worksheetCircle($cx, $cy, $D);
-                    $pdf->SetDrawColor(180, 174, 162);
-                    $pdf->SetLineWidth(0.25);
-                    foreach ([10, 20] as $dy) {
-                        $pdf->LineExact($cx - $D / 2, $cy + $D / 2 + $dy, $cx + $D / 2, $cy + $D / 2 + $dy);
+                    $pdf->SetDrawColor(...self::LINE);
+                    $pdf->SetLineWidth(self::FRAME);
+                    for ($l = 1; $l <= $lines; $l++) {
+                        $ly = $cy + $D / 2 + $l * $lineGap;
+                        $pdf->LineExact($cx - $D / 2, $ly, $cx + $D / 2, $ly);
                     }
                 }
             }
@@ -269,23 +224,20 @@ final class FractionPdfGenerator extends WorksheetPdf
 
         // Store sirkler: én sirkel helt til venstre (fra like under tittelen),
         // og teksten, skrivelinjene og linjalen i et felt til høyre.
-        $this->header(4, 'Arbeidsflate', '');
-        $top = 33.0;
-        $panelMin = 100.0;
-        $scale = min(1.0, ($this->pageH() - 9 - $top) / $D, ($W - $panelMin - 10) / $D);
+        $top = $this->header(4, 'Arbeidsflate', '');
+        $scale = min(1.0, ($this->pageH() - 8 - $top) / $D, ($W - 110) / $D);
         $Ds = $D * $scale;
         $this->worksheetCircle(self::M + $Ds / 2, $top + $Ds / 2, $Ds);
         $px = self::M + $Ds + 10;
         $pw = $W - $Ds - 10;
-        $y = $this->paragraph($top + 3, $lead, 9.5, 4.6, $px, $pw) + 3;
+        $y = $this->paragraph($top, $lead, 12, $px, $pw, self::INK2) + 2;
         if ($scale < 1.0) {
             $y = $this->paragraph($y, sprintf('Merk: Sirkelen er skalert til %d %% fordi diameteren (%s mm) er for stor for A4.',
-                (int) floor($scale * 100), FractionModel::fmt($D)), 9, 4.4, $px, $pw) + 3;
+                (int) floor($scale * 100), FractionModel::fmt($D)), 11, $px, $pw) + 2;
         }
-        $pdf->SetDrawColor(180, 174, 162);
-        $pdf->SetLineWidth(0.25);
-        $rulerY = $this->pageH() - 14;
-        for ($ly = $y + 12; $ly <= $rulerY - 24; $ly += 12) {
+        $pdf->SetDrawColor(...self::LINE);
+        $pdf->SetLineWidth(self::FRAME);
+        for ($ly = $y + 11; $ly <= $rulerY - 27; $ly += 11) {
             $pdf->LineExact($px, $ly, $px + $pw, $ly);
         }
         $pdf->Ruler100($px, $rulerY, 'Kontroller utskriften', $help, true);
@@ -297,7 +249,7 @@ final class FractionPdfGenerator extends WorksheetPdf
     {
         $pdf = $this->pdf;
         $pdf->SetDrawColor(...self::INK);
-        $pdf->SetLineWidth(0.35);
+        $pdf->SetLineWidth(self::FRAME);
         $pdf->Circle($cx, $cy, $d / 2, 'D');
         $pdf->SetLineWidth(0.2);
         $pdf->LineExact($cx - 2, $cy, $cx + 2, $cy);
@@ -308,7 +260,7 @@ final class FractionPdfGenerator extends WorksheetPdf
 
     protected function kicker(): string
     {
-        return 'M+ 3D  ·  BRØKSIRKLER';
+        return 'M+ 3D · Brøksirkler';
     }
 
     protected function pageCount(): int
@@ -319,8 +271,7 @@ final class FractionPdfGenerator extends WorksheetPdf
     protected function footerText(): string
     {
         return sprintf(
-            'M+ 3D · %s v%d · diameter %s mm · tykkelse %s mm · klaring %s mm · brøker: %s',
-            $this->model->definition()['id'], $this->model->definition()['version'],
+            'diameter %s mm · tykkelse %s mm · klaring %s mm · brøker: %s',
             FractionModel::fmt($this->p['diameter']), FractionModel::fmt($this->p['thickness']),
             FractionModel::fmt($this->p['clearance']),
             implode(', ', array_map(fn($n) => $n === 1 ? '1' : "1/$n", $this->p['denominators']))
@@ -334,8 +285,8 @@ final class FractionPdfGenerator extends WorksheetPdf
     private function drawCircle(float $cx, float $cy, float $r, int $n, int $filled, string $hex): void
     {
         $pdf = $this->pdf;
-        $pdf->SetLineWidth(0.3);
-        $pdf->SetDrawHex($hex, 0);
+        $pdf->SetLineWidth(self::FRAME);
+        $pdf->SetDrawColor(...self::INK);
         if ($n === 1) {
             $pdf->SetFillHex($hex, $filled ? 0.45 : 1.0);
             $pdf->Circle($cx, $cy, $r, 'FD');
@@ -353,39 +304,36 @@ final class FractionPdfGenerator extends WorksheetPdf
 
     private function fracWidth(int $num, int $den, float $size): float
     {
-        $this->pdf->SetFont('Helvetica', 'B', $size);
-        return max($this->pdf->GetStringWidth((string) $num), $this->pdf->GetStringWidth((string) $den)) + 1.6;
+        return max($this->pdf->ScriptWidth((string) $num, $size), $this->pdf->ScriptWidth((string) $den, $size)) + 2.0;
     }
 
     /**
-     * Stablet brøk. (x, yMid) = venstre kant og høyden til brøkstreken.
+     * Stablet brøk i skoleskrift. (x, yMid) = venstre kant og høyden til brøkstreken.
      * $boxNum gir tom rute i telleren. $whole viser bare «1» (hel).
      */
     private function drawFraction(float $x, float $yMid, int $num, int $den, float $size, bool $boxNum = false, bool $whole = false): float
     {
         $pdf = $this->pdf;
-        $pdf->SetFont('Helvetica', 'B', $size);
-        $pdf->SetTextColor(...self::INK);
         $cap = $this->capH($size);
         if ($whole) {
-            $w = $pdf->GetStringWidth('1');
-            $pdf->Text($x, $yMid + $cap / 2, '1');
-            return $w;
+            return $pdf->Script($x, $yMid, '1', $size);
         }
-        $w = $boxNum ? max(6.0, $pdf->GetStringWidth((string) $den) + 2.4) : $this->fracWidth($num, $den, $size);
+        $w = $boxNum ? $this->fracBoxWidth($den, $size) : $this->fracWidth($num, $den, $size);
         $pdf->SetDrawColor(...self::INK);
-        $pdf->SetLineWidth(0.3);
+        $pdf->SetLineWidth(self::FRAME);
         $pdf->LineExact($x, $yMid, $x + $w, $yMid);
         if ($boxNum) {
-            $pdf->SetLineWidth(0.25);
-            $pdf->RectExact($x + 0.3, $yMid - $cap - 2.4, $w - 0.6, $cap + 1.6, 'D');
+            $pdf->RectExact($x + 0.3, $yMid - $cap - 3.2, $w - 0.6, $cap + 2.2, 'D');
         } else {
-            $s = (string) $num;
-            $pdf->Text($x + ($w - $pdf->GetStringWidth($s)) / 2, $yMid - 0.9, $s);
+            $pdf->Script($x + $w / 2, $yMid - 1.1 - $cap / 2, (string) $num, $size, 'C');
         }
-        $s = (string) $den;
-        $pdf->Text($x + ($w - $pdf->GetStringWidth($s)) / 2, $yMid + 0.9 + $cap, $s);
+        $pdf->Script($x + $w / 2, $yMid + 1.1 + $cap / 2, (string) $den, $size, 'C');
         return $w;
+    }
+
+    private function fracBoxWidth(int $den, float $size): float
+    {
+        return max(7.0 * $this->k, $this->pdf->ScriptWidth((string) $den, $size) + 2.4);
     }
 
     /* Brøk-tokens i oppgavene: ['frac', teller, nevner] og ['fracbox', nevner, svar] (tom teller; svaret er «teller/nevner»). */
@@ -398,17 +346,14 @@ final class FractionPdfGenerator extends WorksheetPdf
     protected function customLineHeight(array $types): ?float
     {
         // Stablede brøker trenger mer plass enn ruter og vanlig tekst.
-        return array_intersect($types, ['frac', 'fracbox']) ? 11.0 : null;
+        return array_intersect($types, ['frac', 'fracbox']) ? 12.4 : null;
     }
 
     protected function customTokenWidth(array $t, float $size): ?float
     {
         return match ($t[0]) {
-            'frac'    => $this->fracWidth($t[1], $t[2], $size * 0.85),
-            'fracbox' => (function () use ($t, $size) {
-                $this->pdf->SetFont('Helvetica', 'B', $size * 0.85);
-                return max(6.0, $this->pdf->GetStringWidth((string) $t[1]) + 2.4);
-            })(),
+            'frac'    => $this->fracWidth($t[1], $t[2], $size),
+            'fracbox' => $this->fracBoxWidth($t[1], $size),
             default   => null,
         };
     }
@@ -416,14 +361,14 @@ final class FractionPdfGenerator extends WorksheetPdf
     protected function drawCustomToken(array $t, float $x, float $yMid, float $size): bool
     {
         if ($t[0] === 'frac') {
-            $this->drawFraction($x, $yMid, $t[1], $t[2], $size * 0.85);
+            $this->drawFraction($x, $yMid, $t[1], $t[2], $size);
             return true;
         }
         if ($t[0] === 'fracbox') {
-            $w = $this->drawFraction($x, $yMid, 0, $t[1], $size * 0.85, true);
+            $w = $this->drawFraction($x, $yMid, 0, $t[1], $size, true);
             if (isset($t[2])) {
-                $cap = $this->capH($size * 0.85);
-                $this->answerInBox($x + 0.3, $yMid - $cap - 2.4, $w - 0.6, $cap + 1.6, explode('/', (string) $t[2])[0], $size * 0.85);
+                $cap = $this->capH($size);
+                $this->answerInBox($x + 0.3, $yMid - $cap - 3.2, $w - 0.6, $cap + 2.2, explode('/', (string) $t[2])[0], $size * 0.9);
             }
             return true;
         }

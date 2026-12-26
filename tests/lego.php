@@ -97,7 +97,7 @@ test('validering av tall, tekst, valg og prosjekt', function () use ($lego, $lf,
     rejects($lego, ['frames' => array_fill(0, 13, $lf)], 'frames');
     rejects($lego, ['frames' => []], 'frames');
     rejects($lego, ['project' => '{nei'], 'project');
-    eq('8 − 3 × 2', $legoProject(['text_mode' => 'custom', 'text' => '8 - 3 * 2'])['frames'][0]['text'], '- og * gjøres om');
+    eq('8 − 3 · 2', $legoProject(['text_mode' => 'custom', 'text' => '8 - 3 * 2'])['frames'][0]['text'], '- og * gjøres om');
     $p = $lego->validate(['project' => json_encode(['frames' => [['rows' => ['11']]]])]);
     eq(2, $lego->shape($p['frames'][0])->count(), 'prosjekt som JSON (GET)');
     // Feil på en bestemt ramme sier hvilken

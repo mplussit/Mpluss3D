@@ -19,9 +19,13 @@ declare(strict_types=1);
  */
 final class NetLayout
 {
-    public const MARGIN = 10.0;     // mm fra arkkanten
-    public const TOP = 33.0;        // topptekst (tittel, målestokk, 100 %-varsel)
-    public const BOTTOM = 25.0;     // forklaring og kontrollinje på 50 mm
+    // Teksten følger margene på de andre arkene (se WorksheetPdf). Nettet kan gå litt lenger ut.
+    public const MARGIN = 10.8;     // venstre kant av teksten, mm fra arkkanten
+    public const RIGHT = 18.7;      // høyre kant av teksten, mm fra arkkanten
+    public const NET_X = 8.0;       // nettet: venstre kant og bredde
+    public const NET_W = 277.0;
+    public const TOP = 24.5;        // overskrift og målestokk
+    public const BOTTOM = 26.0;     // forklaring og kontrollinje på 50 mm
     public const OVERLAP = 12.0;    // overlapp mellom ark ved flersidig utskrift
     public const SCALES = [0.8, 2 / 3, 0.5, 0.4, 1 / 3, 0.25, 0.2];
     /** Arkretningene som prøves. Bare liggende, så alle sidene har samme retning. */
@@ -36,8 +40,8 @@ final class NetLayout
     /** Området nettet kan ligge i: [x, y, w, h] på arket. */
     public static function area(string $o): array
     {
-        [$W, $H] = self::page($o);
-        return [self::MARGIN, self::TOP, $W - 2 * self::MARGIN, $H - self::TOP - self::BOTTOM];
+        [, $H] = self::page($o);
+        return [self::NET_X, self::TOP, self::NET_W, $H - self::TOP - self::BOTTOM];
     }
 
     /**
@@ -108,7 +112,7 @@ final class NetLayout
             'cols'        => $best['cols'],
             'pages'       => $tiles,
             'overlap'     => self::OVERLAP,
-            'overview'    => self::overview($tiles, [self::MARGIN, 56.0, 277.0, 129.0]),
+            'overview'    => self::overview($tiles, [self::MARGIN, 53.0, 267.5, 146.0]),
             'scaled_alt'  => ['scale' => $scaled['scale'], 'label' => $scaled['label']],
         ];
     }

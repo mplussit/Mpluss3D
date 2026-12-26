@@ -13,7 +13,7 @@ const MODEL = 'target';
 const DEBOUNCE_MS = 350;
 const NUMBERS = ['num_min', 'num_max', 'factor_max', 'calc_count', 'find_count', 'variants'];
 const CHECKS = ['task_score', 'task_calc', 'task_find'];
-const OP_LABELS = { '+': '+', '*': '×' };
+const OP_LABELS = { '+': '+', '*': '·' };
 const CUSTOM_START = [50, 25, 10, 5, 1];        // egne tall når læreren begynner
 const HELP = {
     numbers: 'Alle feltene i en ring gir like mange poeng. Elevene ganger antall treff med poengene.',
@@ -177,7 +177,7 @@ function calculation(hits, { cells, content }) {
     if (content === 'numbers' || content === 'custom') {
         const count = new Map();
         for (const h of hits) count.set(h.ring, (count.get(h.ring) ?? 0) + 1);
-        const terms = [...count].sort((a, b) => a[0] - b[0]).map(([ring, n]) => `${n} × ${cells.find((c) => c.ring === ring).value}`);
+        const terms = [...count].sort((a, b) => a[0] - b[0]).map(([ring, n]) => `${n} · ${cells.find((c) => c.ring === ring).value}`);
         return { text: terms.join(' + '), sum };
     }
     return { text: found.map((c) => (c.op === '+' ? `(${c.label})` : c.label)).join(' + '), sum };

@@ -470,6 +470,7 @@ final class LegoModel implements ParametricModel
             'label_text' => $f['field'] === 'label' ? $this->content($f) : null,
             'copies'     => $f['field'] === 'label' ? $f['copies'] : 0,
             'operator'   => $f['operator'],
+            'sign'       => $this->sign($f['operator']),
             'studs'      => $g['studs'],
             'material_g' => round($g['volume'] / 1000 * $this->definition['material']['density'], 1),
         ];
@@ -491,6 +492,12 @@ final class LegoModel implements ParametricModel
         return $w;
     }
 
+    /** Regnetegnet slik det skrives i M+ (· for gange og : for dele). */
+    public function sign(string $operator): string
+    {
+        return $operator === '' ? '' : $this->definition['choices']['operator']['options'][$operator];
+    }
+
     /** Regnestykket rammene viser, f.eks. «8 + 4 = 12». */
     public function equation(array $p): string
     {
@@ -498,7 +505,7 @@ final class LegoModel implements ParametricModel
         foreach ($p['frames'] as $i => $f) {
             $s .= $this->shape($f)->count();
             if ($f['operator'] !== '' && $i < count($p['frames']) - 1) {
-                $s .= ' ' . $f['operator'] . ' ';
+                $s .= ' ' . $this->sign($f['operator']) . ' ';
             } elseif ($i < count($p['frames']) - 1) {
                 $s .= '   ';
             }

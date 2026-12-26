@@ -17,9 +17,11 @@ declare(strict_types=1);
  */
 final class LegoPdf extends WorksheetPdf
 {
+    private const EQ_H = 21.0;       // høyden på en rad i regnestykket
+    private const LABEL_TOP = 39.0;  // etikettene begynner under varselet
     private const GAP = 7.0;         // mm mellom etikettene
-    private const CAPTION = 4.5;     // plass til teksten under en etikett
-    private const ROW_H = 33.0;      // høyden på én ramme i oversikten
+    private const CAPTION = 6.2;     // plass til teksten under en etikett
+    private const ROW_H = 36.0;      // høyden på én ramme i oversikten
 
     private array $p;
     private int $pages = 1;
@@ -49,7 +51,7 @@ final class LegoPdf extends WorksheetPdf
 
     protected function kicker(): string
     {
-        return 'M+ 3D  ·  REGN MED LEGO';
+        return 'M+ 3D · Regn med Lego';
     }
 
     protected function pageCount(): int
@@ -60,8 +62,7 @@ final class LegoPdf extends WorksheetPdf
     protected function footerText(): string
     {
         $n = count($this->p['frames']);
-        return sprintf('M+ 3D · %s v%d · %d %s · LEGO® er et varemerke for LEGO-gruppen, som ikke står bak M+ 3D',
-            $this->model->definition()['id'], $this->model->definition()['version'], $n, $n === 1 ? 'ramme' : 'rammer');
+        return sprintf('%d %s · LEGO® er et varemerke for LEGO-gruppen, som ikke står bak M+ 3D', $n, $n === 1 ? 'ramme' : 'rammer');
     }
 
     /* ------------------------------------------------------------ Oversikt */
@@ -73,18 +74,12 @@ final class LegoPdf extends WorksheetPdf
     private function overviewChunks(): array
     {
         $frames = array_keys($this->p['frames']);
-        $top = 43.0;
-        $firstTop = $top + 22 + 16 * ($this->equationRows() - 1);
-        $perCol = fn(float $y, float $reserve) => max(1, (int) floor(($this->bottomL() - $reserve - $y) / self::ROW_H));
+        $top = self::TOP;
+        $firstTop = $top + 8 + self::EQ_H * $this->equationRows();
+        $perCol = fn(float $y, float $reserve) => max(1, (int) floor((self::BOTTOM - $reserve - $y) / self::ROW_H));
         $first = array_slice($frames, 0, 2 * $perCol($firstTop, 12));
         $rest = array_chunk(array_slice($frames, count($first)), 2 * $perCol($top, 0));
         return [$first, ...$rest];
-    }
-
-    /** Bunnen på en liggende side (over bunnteksten). */
-    private function bottomL(): float
-    {
-        return 210.0 - 21.0;
     }
 
     private function overviewPage(int $no, array $frames, bool $first): void
@@ -106,13 +101,9 @@ final class LegoPdf extends WorksheetPdf
             $end = max($end, $this->frameRow($x, $y + ($k % $perCol) * self::ROW_H, $w, $i));
         }
         if ($first) {
-            $pdf->SetFont('Helvetica', '', 8.5);
-            $pdf->SetTextColor(...self::INK2);
-            $pdf->SetXY(self::M - 1, max($end + 2, $this->bottom() - 10));
-            $pdf->MultiCell($this->contentW() + 2, 4, LabelPdf::enc(
-                'Passformen mot klossene er uprøvd til den er testet med ekte klosser. Skriv ut én ramme først, og juster '
-                . 'klaringen om klossene sitter for stramt eller for løst. En form kan kreve smale klosser eller 1 × 1-klosser.'
-            ));
+            $this->paragraph($end + 2, 'Passformen er ikke testet med ekte klosser. Skriv ut én ramme først, og juster '
+                . 'klaringen hvis klossene sitter for stramt eller for løst. En form kan kreve smale klosser eller 1 × 1-klosser.',
+                10, self::M, $this->contentW(), self::INK2);
         }
         $this->footer();
     }
@@ -122,13 +113,13 @@ final class LegoPdf extends WorksheetPdf
     {
         $measure = new LabelPdf('L', 'A4');
         $measure->AddPage();
-        $measure->SetFont('Helvetica', 'B', 16);
+        $measure->SetFont('Helvetica', 'B', 20);
         $x = self::M;
         $rows = 1;
         $frames = $this->p['frames'];
         foreach ($frames as $i => $f) {
-            $w = max(14.0, $measure->GetStringWidth((string) $this->model->shape($f)->count()) + 8);
-            if ($x + $w > self::M + 297 - 2 * self::M) {
+            $w = max(17.0, $measure->GetStringWidth((string) $this->model->shape($f)->count()) + 9);
+            if ($x + $w + ($f['operator'] !== '' ? 11 : 0) > self::RIGHT) {
                 $x = self::M;
                 $rows++;
             }
@@ -142,39 +133,35 @@ final class LegoPdf extends WorksheetPdf
     {
         $pdf = $this->pdf;
         $frames = $this->p['frames'];
-        $pdf->SetFont('Helvetica', 'B', 11);
-        $pdf->SetTextColor(...self::INK);
-        $pdf->TextUtf8(self::M, $y + 3, 'Regnestykket');
+        $y = $this->subheadingAt(self::M, $y, 'Regnestykket') + 1;
         $x = self::M;
-        $y += 7;
         foreach ($frames as $i => $f) {
             $n = (string) $this->model->shape($f)->count();
-            $pdf->SetFont('Helvetica', 'B', 16);
-            $w = max(14.0, $pdf->GetStringWidth($n) + 8);
-            if ($x + $w > self::M + $this->contentW()) {
+            $pdf->SetFont('Helvetica', 'B', 20);
+            $w = max(17.0, $pdf->GetStringWidth($n) + 9);
+            if ($x + $w + ($f['operator'] !== '' ? 11 : 0) > self::RIGHT) {
                 $x = self::M;
-                $y += 16;
+                $y += self::EQ_H;
             }
             $pdf->SetDrawColor(...self::INK);
-            $pdf->SetFillColor(255, 243, 230);
-            $pdf->SetLineWidth(0.4);
-            $pdf->RectExact($x, $y, $w, 12, 'FD');
-            $pdf->TextCentered($x + $w / 2, $y + 8.2, $n);
-            $pdf->SetFont('Helvetica', '', 6.5);
-            $pdf->SetTextColor(...self::INK2);
-            $pdf->TextCentered($x + $w / 2, $y + 15, 'Ramme ' . ($i + 1));
+            $pdf->SetLineWidth(self::FRAME);
+            $pdf->RectExact($x, $y, $w, 13, 'D');
             $pdf->SetTextColor(...self::INK);
+            $pdf->TextCentered($x + $w / 2, $y + 6.5 + $this->capH(20) / 2, $n);
+            $pdf->SetFont('Helvetica', '', 9);
+            $pdf->SetTextColor(...self::INK2);
+            $pdf->TextCentered($x + $w / 2, $y + 17, 'Ramme ' . ($i + 1));
             $x += $w + 3;
             if ($f['operator'] !== '' && $i < count($frames) - 1) {
-                $pdf->SetFont('Helvetica', 'B', 16);
-                $op = self::op($f['operator']);
-                $pdf->TextCentered($x + 4, $y + 8.2, $op);
+                $pdf->SetFont('Helvetica', 'B', 20);
+                $pdf->SetTextColor(...self::INK);
+                $pdf->TextCentered($x + 4, $y + 6.5 + $this->capH(20) / 2, $this->model->sign($f['operator']));
                 $x += 11;
             } else {
                 $x += 4;
             }
         }
-        return $y + 22;
+        return $y + self::EQ_H;
     }
 
     /** Én ramme i oversikten (i en spalte): form, mengde, mål, merkefelt og STL. Returnerer y under. */
@@ -183,24 +170,23 @@ final class LegoPdf extends WorksheetPdf
         $pdf = $this->pdf;
         $f = $this->p['frames'][$i];
         $g = $this->model->geometry($f);
-        $pdf->SetDrawColor(...self::RULE);
-        $pdf->SetLineWidth(0.2);
-        $pdf->LineExact($x0, $y, $x0 + $W, $y);
+        $pdf->SetDrawColor(...self::INK);
+        $pdf->SetLineWidth(self::FRAME);
+        $pdf->RectExact($x0, $y, $W, self::ROW_H, 'D');
 
         // Formen i liten skala
         $s = min(26 / max($g['cols'], $g['rows']), 4.0);
-        $sx = $x0 + 2 + (26 - $g['cols'] * $s) / 2;
-        $sy = $y + 2 + (26 - $g['rows'] * $s) / 2;
-        $pdf->SetFillColor(243, 109, 33);
-        $pdf->SetDrawColor(255, 255, 255);
-        $pdf->SetLineWidth(0.15);
+        $sx = $x0 + 4 + (26 - $g['cols'] * $s) / 2;
+        $sy = $y + (self::ROW_H - $g['rows'] * $s) / 2;
+        $pdf->SetFillColor(217, 217, 217);
+        $pdf->SetLineWidth(0.2);
         foreach ($this->model->shape($f)->cells() as [$c, $r]) {
             $pdf->RectExact($sx + $c * $s, $sy + $r * $s, $s, $s, 'FD');
         }
 
-        $x = $x0 + 33;
-        $tw = $W - 33;
-        $this->fitText($x, $y + 6, sprintf('Ramme %d  ·  plass til %d knotter', $i + 1, $g['count']), 'B', 11, $tw, self::INK);
+        $x = $x0 + 35;
+        $tw = $W - 35 - 3;
+        $this->fitText($x, $y + 7.2, sprintf('Ramme %d  ·  plass til %d knotter', $i + 1, $g['count']), 'B', 13, $tw, self::INK);
         $lines = [
             sprintf('Innvendig %s × %s mm%s', self::fmt($g['inner'][0]), self::fmt($g['inner'][1]), $g['rectangle'] ? '' : ' (største mål)'),
             sprintf('Utvendig %s × %s mm · høyde %s mm (%s)', self::fmt($g['outer'][0]), self::fmt($g['outer'][1]), self::fmt($g['height']),
@@ -211,19 +197,19 @@ final class LegoPdf extends WorksheetPdf
             'STL: ' . $this->model->filename($f, $i),
         ];
         foreach ($lines as $k => $line) {
-            $this->fitText($x, $y + 10.5 + $k * 4.1, $line, '', 8.5, $tw, self::INK2);
+            $this->fitText($x, $y + 13.2 + $k * 4.8, $line, '', 10, $tw, self::INK2);
         }
         return $y + self::ROW_H;
     }
 
-    /** Tekst på én linje som krympes (ned til 6,5 pt) hvis den er bredere enn $w. */
+    /** Tekst på én linje som krympes (ned til 8 pt) hvis den er bredere enn $w. */
     private function fitText(float $x, float $y, string $text, string $style, float $size, float $w, array $color): void
     {
         $pdf = $this->pdf;
         $pdf->SetFont('Helvetica', $style, $size);
         $tw = $pdf->GetStringWidth(LabelPdf::enc($text));
         if ($tw > $w) {
-            $pdf->SetFont('Helvetica', $style, max(6.5, $size * $w / $tw));
+            $pdf->SetFont('Helvetica', $style, max(8.0, $size * $w / $tw));
         }
         $pdf->SetTextColor(...$color);
         $pdf->TextUtf8($x, $y, $text);
@@ -285,9 +271,9 @@ final class LegoPdf extends WorksheetPdf
     private function pack(array $items): array
     {
         $left = self::M;
-        $right = 297 - self::M;
-        $top = 52.0;
-        $bottom = 210 - 21 - 18;      // over linjalen og bunnteksten
+        $right = self::RIGHT;
+        $top = self::LABEL_TOP;
+        $bottom = self::BOTTOM - 14;      // over linjalen
         $pages = [];
         $page = [];
         $x = $left;
@@ -320,15 +306,9 @@ final class LegoPdf extends WorksheetPdf
 
     private function labelPage(int $no, array $placed): void
     {
-        $this->header($no, 'Etiketter', 'Klipp langs linjene og lim eller tap etiketten på det flate etikettfeltet på rammen.', 'L');
+        $y = $this->header($no, 'Etiketter', 'Klipp langs linjene og lim eller tape etiketten på det flate etikettfeltet på rammen.', 'L');
         $pdf = $this->pdf;
-        $pdf->SetFillColor(255, 243, 205);
-        $pdf->SetDrawColor(230, 180, 60);
-        $pdf->SetLineWidth(0.3);
-        $pdf->RectExact(self::M, 41, $this->contentW(), 7, 'FD');
-        $pdf->SetFont('Helvetica', 'B', 9);
-        $pdf->SetTextColor(...self::INK);
-        $pdf->TextUtf8(self::M + 2.5, 45.7, 'Skriv ut i 100 % («Faktisk størrelse»), ikke «Tilpass til siden». Kontroller linjalen nederst.');
+        $this->notice($y - 1, 'Skriv ut i 100 % («Faktisk størrelse»), ikke «Tilpass til siden». Kontroller linjalen nederst.');
 
         foreach ($placed as $it) {
             $this->drawItem($it);
@@ -342,23 +322,17 @@ final class LegoPdf extends WorksheetPdf
     {
         $pdf = $this->pdf;
         ['x' => $x, 'y' => $y, 'w' => $w, 'h' => $h] = $it;
-        if ($it['kind'] === 'card') {
-            $pdf->SetFillColor(255, 243, 230);
-            $pdf->SetDrawColor(...self::INK);
-            $pdf->SetLineWidth(0.3);
-            $pdf->RectExact($x, $y, $w, $h, 'FD');
-        } else {
-            $pdf->SetDrawColor(...self::INK);
-            $pdf->SetLineWidth(0.25);
-            $pdf->RectExact($x, $y, $w, $h);
-        }
+        $pdf->SetFillColor(255, 255, 255);
+        $pdf->SetDrawColor(...self::INK);
+        $pdf->SetLineWidth(0.25);
+        $pdf->RectExact($x, $y, $w, $h, $it['kind'] === 'card' ? 'FD' : 'D');
         // Klippemerker utenfor hjørnene
         $pdf->SetLineWidth(0.15);
         foreach ([[$x, $y, -1, -1], [$x + $w, $y, 1, -1], [$x, $y + $h, -1, 1], [$x + $w, $y + $h, 1, 1]] as [$cx, $cy, $dx, $dy]) {
             $pdf->LineExact($cx + $dx * 0.8, $cy, $cx + $dx * 2.8, $cy);
             $pdf->LineExact($cx, $cy + $dy * 0.8, $cx, $cy + $dy * 2.8);
         }
-        $text = self::op($it['text']);
+        $text = $it['kind'] === 'card' ? self::op($it['text']) : $it['text'];
         if ($text !== '') {
             // Største skrift som får plass: versalhøyde ≤ 65 % av høyden, bredde ≤ bredden − 3 mm.
             $pt = min($h * 0.65 / (0.3528 * 0.72), 60);
@@ -371,9 +345,9 @@ final class LegoPdf extends WorksheetPdf
             $pdf->SetTextColor(...self::INK);
             $pdf->TextCentered($x + $w / 2, $y + $h / 2 + $pt * 0.3528 * 0.72 / 2, $text);
         }
-        $pdf->SetFont('Helvetica', '', 6.5);
+        $pdf->SetFont('Helvetica', '', 8);
         $pdf->SetTextColor(...self::INK2);
-        $pdf->TextUtf8($x, $y + $h + 3.6, $this->caption($it));
+        $pdf->TextUtf8($x, $y + $h + 5.5, $this->caption($it));
     }
 
     private function caption(array $it): string
@@ -383,16 +357,16 @@ final class LegoPdf extends WorksheetPdf
 
     private function captionWidth(array $it): float
     {
-        $this->pdf->SetFont('Helvetica', '', 6.5);
+        $this->pdf->SetFont('Helvetica', '', 8);
         return $this->pdf->GetStringWidth(LabelPdf::enc($this->caption($it)));
     }
 
     /* ------------------------------------------------------------ Hjelpere */
 
-    /** Minustegnet finnes ikke i standardfontene; tankestrek ser likt ut. */
+    /** Regnetegnet slik det skrives i M+: · for gange og : for dele. */
     private static function op(string $s): string
     {
-        return str_replace('−', '–', $s);
+        return strtr($s, ['×' => '·', '÷' => ':']);
     }
 
     private static function fmt(float|int $v): string

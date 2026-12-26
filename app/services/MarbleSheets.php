@@ -17,7 +17,7 @@ declare(strict_types=1);
  * (public/js/sheet-svg.js) tegner nøyaktig disse elementene, så de kan
  * ikke bli forskjellige.
  *
- * Fasit (p['_fasit']): de samme sidene, men med svarene fylt inn (rødt) på
+ * Fasit (p['_fasit']): de samme sidene, men med svarene fylt inn på
  * oppgavearket: verdiene og svaret i «Regn med verdiene» og en løsning i
  * «Finn hullene» (flere løsninger står under). Sider med svar har 'answers' => true.
  *
@@ -36,7 +36,7 @@ final class MarbleSheets extends SheetPages
     public const SHEET_LX = 32.25;
     public const SHEET_LY = 30.0;
 
-    private const HOLE_FILL = '#fff3e6';
+    private const HOLE_FILL = self::SOFT;
 
     public function __construct(private array $def, private array $p)
     {
@@ -242,15 +242,15 @@ final class MarbleSheets extends SheetPages
         return ['pages' => $this->pages, 'variants' => $variants, 'warnings' => array_values($this->warnings)];
     }
 
-    protected function kicker(): string
+    protected function gameName(): string
     {
-        return 'M+ 3D  ·  KULESPILL ' . $this->p['layout'];
+        return 'Kulespill ' . $this->p['layout'];
     }
 
     protected function footerText(): string
     {
         $c = $this->def['contents'][$this->p['content']];
-        return "M+ 3D · Kulespill {$this->p['layout']} · $c · frø {$this->p['seed']}";
+        return "$c · frø {$this->p['seed']}";
     }
 
     /* -------------------------------------------------------------- Hullark */
@@ -271,20 +271,15 @@ final class MarbleSheets extends SheetPages
     private function holeSheet(array $v, ?int $num): void
     {
         $this->orient(true);
-        $page = [];
         $items = [];
         $x0 = self::SHEET_X;
         $y0 = self::SHEET_Y;
         $W = $this->def['sheet']['width'];
         $L = $this->def['sheet']['length'];
         $board = $this->p['layout'];
-        $title = "Kulespill $board · Hullark" . ($num ? " · Sett $num" : ($this->p['variants'] > 1 ? ' · alle sett' : ''));
-        // Topptekst på den liggende siden (ikke dreid).
-        $lx = self::SHEET_LX;
-        array_push($page, ...$this->badge($lx, 5.0, 9.0));
-        $page[] = $this->text($lx + 12, 13.5, $title, 3.9, true, self::INK);
-        $page[] = $this->text($lx + $L, 13.5, 'Skriv ut i 100 % (faktisk størrelse) · klipp langs streken: 154 × 232,5 mm, rund topp', 2.6, false, self::INK2, 'R');
-        $page[] = $this->text($lx + $L, 18.0, 'Toppen av spillet er mot venstre', 2.6, false, self::INK2, 'R');
+        // Overskriften på den liggende siden (ikke dreid).
+        [$page] = $this->header('Hullark' . (!$num && $this->p['variants'] > 1 ? ' · alle sett' : ''), $num,
+            'Skriv ut i 100 % (faktisk størrelse). Klipp langs streken: 154 × 232,5 mm med rund topp. Toppen av spillet er mot venstre.');
 
         // Skjærelinje: rette sider og rund topp, som lomma i papirbrettet. Merker ved hjørnene nederst.
         $r = $this->def['sheet']['arc_r'];
@@ -295,12 +290,12 @@ final class MarbleSheets extends SheetPages
             $a = M_PI + M_PI * $i / 48;
             $cut[] = [$ax + $r * cos($a), $ay + $r * sin($a)];
         }
-        $items[] = ['k' => 'poly', 'p' => $cut, 's' => self::INK2, 'lw' => 0.2];
+        $items[] = ['k' => 'poly', 'p' => $cut, 's' => self::INK, 'lw' => 0.25];
         foreach ([[$x0, $y0 + $L, -1, 1], [$x0 + $W, $y0 + $L, 1, 1]] as [$cx, $cy, $sx, $sy]) {
             $items[] = ['k' => 'line', 'x1' => $cx + $sx * 2, 'y1' => $cy, 'x2' => $cx + $sx * 9, 'y2' => $cy, 's' => self::INK, 'lw' => 0.25];
             $items[] = ['k' => 'line', 'x1' => $cx, 'y1' => $cy + $sy * 2, 'x2' => $cx, 'y2' => $cy + $sy * 9, 's' => self::INK, 'lw' => 0.25];
         }
-        $items[] = $this->text($ax, $y0 + 9, 'TOPP', 2.6, true, self::RULE, 'C');
+        $items[] = $this->text($ax, $y0 + 9, 'TOPP', self::PT8, true, self::LINE, 'C');
 
         $R = $this->def['hole_diameter'] / 2;
         // Samme tekststørrelse i alle hullene: den største som får plass i alle.
@@ -311,7 +306,7 @@ final class MarbleSheets extends SheetPages
         foreach ($this->def['holes'] as $i => [$hx, $hy]) {
             [$cx, $cy] = $this->toSheet($hx, $hy);
             $items[] = ['k' => 'circle', 'x' => $cx, 'y' => $cy, 'r' => $R + 1.5, 'f' => self::HOLE_FILL];
-            $items[] = ['k' => 'circle', 'x' => $cx, 'y' => $cy, 'r' => $R, 's' => '#e6c9a8', 'lw' => 0.2, 'd' => [0.8, 0.8]];
+            $items[] = ['k' => 'circle', 'x' => $cx, 'y' => $cy, 'r' => $R, 's' => self::LINE, 'lw' => 0.25, 'd' => [0.8, 0.8]];
             array_push($items, ...$this->holeContent($v['holes'][$i], $cx, $cy, $size));
         }
 
@@ -321,24 +316,16 @@ final class MarbleSheets extends SheetPages
 
         $note = $num ? "Sett $num" : ($this->sharedHoleSheet() && $this->p['variants'] > 1 ? 'Samme hullark for alle settene' : '');
         if ($note !== '') {
-            $items[] = $this->text($x0 + 4, $y0 + $L - 4, $note, 2.4, false, '#a8a196');
+            $items[] = $this->text($x0 + 4, $y0 + $L - 4, $note, self::PT8, false, self::LINE);
         }
 
         // Selve arket, dreid 90° på siden.
         $page[] = ['k' => 'group', 'm' => $this->sheetMatrix(), 'items' => $items];
 
-        // Kontrollinje på 100 mm (ikke dreid).
-        $rx = $lx;
-        $ry = 202.0;
-        $page[] = ['k' => 'line', 'x1' => $rx, 'y1' => $ry, 'x2' => $rx + 100, 'y2' => $ry, 's' => self::INK, 'lw' => 0.2];
-        for ($mm = 0; $mm <= 100; $mm += 5) {
-            $len = $mm % 10 === 0 ? 3.0 : 1.8;
-            $page[] = ['k' => 'line', 'x1' => $rx + $mm, 'y1' => $ry, 'x2' => $rx + $mm, 'y2' => $ry - $len, 's' => self::INK, 'lw' => $mm % 10 === 0 ? 0.25 : 0.15];
-        }
-        $page[] = $this->text($rx + 104, $ry, 'Kontroll: skal være nøyaktig 100 mm', 2.5, false, self::INK2);
+        array_push($page, ...$this->ruler(self::M, 197.0));
 
         $label = 'Hullark' . ($num ? " $num" : '');
-        $this->pages[] = ['kind' => 'holes', 'label' => $label, 'variant' => $num, 'o' => 'L', 'w' => $this->pw, 'h' => $this->ph, 'items' => $page];
+        $this->addPage('holes', $label, $num, $page);
     }
 
     /** Spillkoordinater (mm) → punkt på A4. */
@@ -372,29 +359,29 @@ final class MarbleSheets extends SheetPages
     private function valueSheet(array $v, ?int $num): void
     {
         $this->orient(true);
-        $what = $this->p['content'] === 'letters' ? 'bokstav' : 'symbol';
+        $what = $this->p['content'] === 'letters' ? 'Hver bokstav' : 'Hvert symbol';
         [$items, $y] = $this->header('Verdiark', $num,
-            "Hvert $what i kulespillet har en verdi. Bruk verdiene når du regner ut poengene og løser oppgavene.");
-        $cw = 54.0;
-        $ch = 34.0;
-        $gap = ($this->pw - 2 * self::M - 3 * $cw) / 2;
-        $y += 2;
+            "$what i kulespillet har en verdi. Bruk verdiene når du regner ut poengene og løser oppgavene.");
+        // Kort i full bredde. Kantene ligger inntil hverandre, så ett klipp skiller to kort.
+        $rows = intdiv(count($v['holes']) + 2, 3);
+        $cw = (self::RIGHT - self::M) / 3;
+        $ch = min(56.0, (self::BOTTOM - 7 - $y) / $rows);
+        $size = 0.42 * $ch;
+        $vs = min(0.34 * $ch, ...array_map(fn($h) => ($cw - 46) / $this->tw('= ' . $h['value'], 1.0, true), $v['holes']));
         foreach ($v['holes'] as $i => $h) {
-            $x = self::M + ($i % 3) * ($cw + $gap);
-            $yy = $y + intdiv($i, 3) * ($ch + 6);
-            $items[] = ['k' => 'rect', 'x' => $x, 'y' => $yy, 'w' => $cw, 'h' => $ch, 'f' => '#fffdf9', 's' => self::INK, 'lw' => 0.35];
-            $cx = $x + 15;
+            $x = self::M + ($i % 3) * $cw;
+            $yy = $y + intdiv($i, 3) * $ch;
+            $items[] = $this->box($x, $yy, $cw, $ch);
+            $cx = $x + 24;
             $cy = $yy + $ch / 2;
             if (isset($h['symbol'])) {
-                array_push($items, ...$this->symbol($h['symbol'], $cx, $cy, 9.5));
+                array_push($items, ...$this->symbol($h['symbol'], $cx, $cy, min(15.0, 0.32 * $ch)));
             } else {
-                $items[] = $this->text($cx, $cy + 0.359 * 17, $h['label'], 17, true, self::INK, 'C');
+                $items[] = $this->text($cx, $cy + 0.359 * $size, $h['label'], $size, true, self::INK, 'C');
             }
-            $vs = min(12.0, 12.0 * ($cw - 32) / $this->tw('= ' . $h['value'], 12.0, true));
-            $items[] = $this->text($x + 29, $cy + 0.359 * $vs, '= ' . $h['value'], $vs, true, self::INK);
+            $items[] = $this->text($x + 42, $cy + 0.359 * $vs, '= ' . $h['value'], $vs, true, self::INK);
         }
-        $y += intdiv(count($v['holes']) + 2, 3) * ($ch + 6) + 4;
-        $items[] = $this->text(self::M, $y, 'Tips: Heng opp verdiarket eller legg det ved siden av spillet. Klipp gjerne ut kortene.', 3.3, false, self::INK2);
+        $items[] = $this->text(self::M, $y + $rows * $ch + 5.5, 'Tips: Heng opp verdiarket, eller legg det ved siden av spillet. Klipp gjerne ut kortene.', self::PT10, false, self::INK2);
         $this->addPage('values', 'Verdiark' . ($num ? " $num" : ''), $num, $items);
     }
 
@@ -403,95 +390,39 @@ final class MarbleSheets extends SheetPages
     private function taskSheet(array $v, ?int $num): void
     {
         $this->orient(true);
-        [$items, $y] = $this->header('Oppgaver', $num, $this->taskLead());
-        $items[] = $this->text($this->pw - self::M - 62, 25, 'Navn:', 3.5, false, self::INK2);
-        $items[] = ['k' => 'line', 'x1' => $this->pw - self::M - 51, 'y1' => 25.6, 'x2' => $this->pw - self::M, 'y2' => 25.6, 's' => self::INK2, 'lw' => 0.25];
-        $section = 0;
-        $label = 'Oppgaver' . ($num ? " $num" : '');
-
-        // To spalter på den liggende siden: fyll venstre spalte, så høyre, så ny side.
-        $gap = 12.0;
-        $cw = ($this->pw - 2 * self::M - $gap) / 2;
-        $x0 = self::M;
-        $top = $y;
-        $ensure = function (float $need) use (&$items, &$y, &$x0, &$top, $num, $label, $cw, $gap) {
-            if ($y + $need <= $this->bottom()) {
-                return;
-            }
-            if ($x0 === self::M) {
-                $x0 = self::M + $cw + $gap;
-                $y = $top;
-                return;
-            }
-            $this->addPage('tasks', $label, $num, $items);
-            [$items, $y] = $this->header('Oppgaver (fortsatt)', $num, '');
-            $x0 = self::M;
-            $top = $y;
-        };
-
+        $sections = [];
         if ($this->p['task_round']) {
-            $section++;
             $n = $this->p['balls'];
-            $ensure(14 + ($n + 2) * 8.5);
-            $items[] = $this->text($x0, $y, "$section · Kulerunde", 4.2, true, self::INK);
-            $y += 5.5;
-            foreach ($this->wrap($this->roundText(), 3.5, $cw) as $line) {
-                $items[] = $this->text($x0, $y, $line, 3.5, false, self::INK);
-                $y += 4.8;
-            }
-            $y += 2;
-            $tw = ($cw - 8) / 2;
-            foreach ([0, 1] as $t) {
-                array_push($items, ...$this->roundTable($x0 + $t * ($tw + 8), $y, $tw, 'Runde ' . ($t + 1)));
-            }
-            $y += 6 + ($n + 2) * 8.5 + 8;
+            $sections[] = ['title' => 'Kulerunde', 'text' => $this->roundText(), 'rows' => [[
+                8 + ($n + 2) * 8.5 + self::PAD,
+                function (float $x, float $y, float $w): array {
+                    $tw = ($w - 3 * self::PAD) / 2;
+                    return [...$this->roundTable($x + self::PAD, $y + 3, $tw, 'Runde 1'),
+                            ...$this->roundTable($x + 2 * self::PAD + $tw, $y + 3, $tw, 'Runde 2')];
+                },
+            ]]];
         }
-
         if ($v['calc']) {
-            $section++;
-            $ensure(30);
             $what = $this->p['content'] === 'letters' ? 'hver bokstav' : 'hvert symbol';
-            $items[] = $this->text($x0, $y, "$section · Regn med verdiene", 4.2, true, self::INK);
-            $y += 5.5;
-            $items[] = $this->text($x0, $y, "Skriv verdien under $what, og regn ut svaret.", 3.5, false, self::INK);
-            $y += 7;
-            $w = $this->calcWidth($this->p['calc_terms']);
-            $cols = 2 * $w + 10 <= $cw ? 2 : 1;
-            foreach (array_chunk($v['calc'], $cols) as $ri => $row) {
-                $ensure(19);
-                foreach ($row as $ci => $c) {
-                    $i = $ri * $cols + $ci;
-                    $x = $x0 + $ci * (($cw) / $cols);
-                    array_push($items, ...$this->calcItem($x, $y, chr(97 + $i) . ')', $c, $v['holes']));
-                }
-                $y += 19;
-            }
-            $y += 4;
+            $sections[] = ['title' => 'Regn med verdiene', 'text' => "Skriv verdien under $what, og regn ut svaret.",
+                'rows' => array_map(fn($i, $c) => [23.0, fn(float $x, float $y): array => $this->calcItem($x + self::PAD, $y + 8, $i, $c, $v['holes'])],
+                    array_keys($v['calc']), $v['calc'])];
         }
-
         if ($v['find']) {
-            $section++;
-            $ensure(26);
-            $items[] = $this->text($x0, $y, "$section · Finn hullene", 4.2, true, self::INK);
-            $y += 5.5;
-            foreach ($this->wrap($this->findText(), 3.5, $cw) as $line) {
-                $items[] = $this->text($x0, $y, $line, 3.5, false, self::INK);
-                $y += 4.8;
+            $cols = $this->p['find_size'] === 2 ? 2 : 1;
+            $rows = [];
+            foreach (array_chunk($v['find'], $cols, true) as $row) {
+                $rows[] = [18.0, function (float $x, float $y, float $w) use ($row, $cols, $v): array {
+                    $items = $cols === 2 ? [['k' => 'line', 'x1' => $x + $w / 2, 'y1' => $y, 'x2' => $x + $w / 2, 'y2' => $y + 18, 's' => self::INK, 'lw' => self::FRAME]] : [];
+                    foreach ($row as $i => $f) {
+                        array_push($items, ...$this->findItem($x + ($i % $cols) * $w / $cols + 3, $y + 7.5, $i, $f, $v['holes'], $w / $cols - 4));
+                    }
+                    return $items;
+                }];
             }
-            $y += 4;
-            $fw = 7 + 20 * $this->p['find_size'] + 12;     // a)  [ ] + [ ] = 17
-            $cols = 2 * $fw + 6 <= $cw ? 2 : 1;
-            foreach (array_chunk($v['find'], $cols) as $ri => $row) {
-                $ensure(14);
-                foreach ($row as $ci => $f) {
-                    $i = $ri * $cols + $ci;
-                    $x = $x0 + $ci * (($cw) / $cols);
-                    array_push($items, ...$this->findItem($x, $y, chr(97 + $i) . ')', $f, $v['holes'], $cw / $cols));
-                }
-                $y += 14;
-            }
+            $sections[] = ['title' => 'Finn hullene', 'text' => $this->findText(), 'rows' => $rows];
         }
-        $this->addPage('tasks', $label, $num, $items);
+        $this->flowTasks($sections, $num, $this->taskLead(), 'Oppgaver' . ($num ? " $num" : ''));
     }
 
     private function taskLead(): string
@@ -528,53 +459,49 @@ final class MarbleSheets extends SheetPages
 
     private function roundTable(float $x, float $y, float $w, string $title): array
     {
-        $items = [$this->text($x, $y + 3.5, $title, 3.5, true, self::INK)];
-        $y += 6;
+        $items = [$this->text($x, $y + 3.2, $title, self::PT12, true, self::INK)];
+        $y += 5;
         $rh = 8.5;
         $cols = match ($this->p['content']) {
-            'numbers'     => [['Kule', 0.22], ['Tall', 0.78]],
-            'expressions' => [['Kule', 0.18], ['Regnestykke', 0.48], ['Svar', 0.34]],
-            'letters'     => [['Kule', 0.18], ['Bokstav', 0.4], ['Verdi', 0.42]],
-            default       => [['Kule', 0.18], ['Symbol', 0.4], ['Verdi', 0.42]],
+            'numbers'     => [['Kule', 0.24], ['Tall', 0.76]],
+            'expressions' => [['Kule', 0.2], ['Regnestykke', 0.48], ['Svar', 0.32]],
+            'letters'     => [['Kule', 0.2], ['Bokstav', 0.4], ['Verdi', 0.4]],
+            default       => [['Kule', 0.2], ['Symbol', 0.4], ['Verdi', 0.4]],
         };
         $n = $this->p['balls'];
+        $base = $rh / 2 + 0.359 * self::PT10;
         $items[] = ['k' => 'rect', 'x' => $x, 'y' => $y, 'w' => $w, 'h' => $rh, 'f' => self::SOFT];
         $cx = $x;
         foreach ($cols as [$name, $frac]) {
-            $items[] = $this->text($cx + 2, $y + 5.8, $name, 3.1, true, self::INK);
+            $items[] = $this->text($cx + 1.8, $y + $base, $name, self::PT10, true, self::INK);
             $cx += $w * $frac;
         }
         for ($r = 1; $r <= $n; $r++) {
-            $items[] = $this->text($x + $w * $cols[0][1] / 2, $y + $r * $rh + 5.8, (string) $r, 3.3, false, self::INK2, 'C');
+            $items[] = $this->text($x + $w * $cols[0][1] / 2, $y + $r * $rh + $base, (string) $r, self::PT10, false, self::INK, 'C');
         }
         $sumY = $y + ($n + 1) * $rh;
-        $items[] = $this->text($x + 2, $sumY + 5.8, 'Sum', 3.3, true, self::INK);
+        $items[] = $this->text($x + 1.8, $sumY + $base, 'Sum', self::PT10, true, self::INK);
         // Rammer og linjer.
-        $items[] = ['k' => 'rect', 'x' => $x, 'y' => $y, 'w' => $w, 'h' => ($n + 2) * $rh, 's' => self::INK, 'lw' => 0.3];
         for ($r = 1; $r <= $n + 1; $r++) {
             $items[] = ['k' => 'line', 'x1' => $x, 'y1' => $y + $r * $rh, 'x2' => $x + $w, 'y2' => $y + $r * $rh,
-                's' => $r === $n + 1 ? self::INK : self::RULE, 'lw' => $r === $n + 1 ? 0.45 : 0.2];
+                's' => $r === $n + 1 ? self::INK : self::LINE, 'lw' => $r === $n + 1 ? self::TABLE : 0.25];
         }
         $cx = $x;
         foreach (array_slice($cols, 0, -1) as [, $frac]) {
             $cx += $w * $frac;
-            $items[] = ['k' => 'line', 'x1' => $cx, 'y1' => $y, 'x2' => $cx, 'y2' => $sumY, 's' => self::RULE, 'lw' => 0.2];
+            $items[] = ['k' => 'line', 'x1' => $cx, 'y1' => $y, 'x2' => $cx, 'y2' => $sumY, 's' => self::LINE, 'lw' => 0.25];
         }
+        $items[] = ['k' => 'rect', 'x' => $x, 'y' => $y, 'w' => $w, 'h' => ($n + 2) * $rh, 's' => self::LINE, 'lw' => self::TABLE];
         return $items;
     }
 
     private const TERM_W = 13.0;
     private const OP_W = 6.0;
 
-    private function calcWidth(int $terms): float
+    /** a)  A + B − C = [  ] med en rute under hvert ledd. */
+    private function calcItem(float $x, float $y, int $no, array $c, array $holes): array
     {
-        return 7 + $terms * self::TERM_W + ($terms - 1) * self::OP_W + self::OP_W + 18;
-    }
-
-    /** a)  A + B – C = [  ] med en rute under hvert ledd. */
-    private function calcItem(float $x, float $y, string $tag, array $c, array $holes): array
-    {
-        $items = [$this->text($x, $y + 1.5, $tag, 3.5, true, self::INK2)];
+        $items = [$this->tag($x, $y, $no)];
         $cx = $x + 7;
         $mid = $y;                          // midtlinja til bokstavene/symbolene
         foreach ($c['terms'] as $i => $h) {
@@ -584,27 +511,27 @@ final class MarbleSheets extends SheetPages
             } else {
                 $items[] = $this->text($tc, $mid + 0.359 * 6, $holes[$h]['label'], 6, true, self::INK, 'C');
             }
-            $items[] = ['k' => 'rect', 'x' => $tc - 5.5, 'y' => $mid + 5, 'w' => 11, 'h' => 8, 's' => self::INK2, 'lw' => 0.25];
-            array_push($items, ...$this->answer($tc, $mid + 9, (string) $holes[$h]['value'], 4.2, 10));
+            $items[] = $this->box($tc - 5.5, $mid + 4.5, 11, 8);
+            array_push($items, ...$this->answer($tc, $mid + 8.5, (string) $holes[$h]['value'], 4.2, 10));
             $cx += self::TERM_W;
             $sign = $i < count($c['ops']) ? self::opSign($c['ops'][$i]) : '=';
             $items[] = $this->text($cx + self::OP_W / 2, $mid + 0.359 * 5, $sign, 5, true, self::INK, 'C');
             $cx += self::OP_W;
         }
-        $items[] = ['k' => 'rect', 'x' => $cx + 1, 'y' => $mid - 4.5, 'w' => 16, 'h' => 9, 's' => self::INK, 'lw' => 0.35];
+        $items[] = $this->box($cx + 1, $mid - 4.5, 16, 9);
         array_push($items, ...$this->answer($cx + 9, $mid, (string) $c['answer'], 5, 15));
         return $items;
     }
 
     /** a)  [  ] + [  ] = 13. I fasiten står én løsning i rutene og de andre under. */
-    private function findItem(float $x, float $y, string $tag, array $f, array $holes, float $w): array
+    private function findItem(float $x, float $y, int $no, array $f, array $holes, float $w): array
     {
         $target = $f['target'];
-        $items = [$this->text($x, $y + 1.5, $tag, 3.5, true, self::INK2)];
+        $items = [$this->tag($x, $y, $no)];
         $cx = $x + 7;
         $first = $f['solutions'][0] ?? [];
         for ($i = 0; $i < $this->p['find_size']; $i++) {
-            $items[] = ['k' => 'rect', 'x' => $cx, 'y' => $y - 4.5, 'w' => 13, 'h' => 9, 's' => self::INK, 'lw' => 0.35];
+            $items[] = $this->box($cx, $y - 4.5, 13, 9);
             if (isset($first[$i])) {
                 $hole = $holes[$first[$i]];
                 if (isset($hole['symbol'])) {
@@ -622,11 +549,8 @@ final class MarbleSheets extends SheetPages
             $cx += 7;
         }
         $items[] = $this->text($cx + 1, $y + 0.359 * 5.5, (string) $target, 5.5, true, self::INK);
-        if ($this->fasit && count($f['solutions']) > 1) {
-            $more = array_map(fn($sol) => implode(' + ', array_map(fn($h) => $this->holeName($holes[$h]), $sol)), array_slice($f['solutions'], 1));
-            $line = $this->wrap('Også: ' . implode(',  ', $more), 2.4, $w - 8)[0];
-            $items[] = $this->text($x + 7, $y + 7.6, $line, 2.4, false, self::ANSWER);
-        }
+        $more = array_map(fn($sol) => implode(' + ', array_map(fn($h) => $this->holeName($holes[$h]), $sol)), array_slice($f['solutions'], 1));
+        array_push($items, ...$this->alsoLine($x + 1, $y + 8.4, $w, $more));
         return $items;
     }
 
@@ -635,18 +559,6 @@ final class MarbleSheets extends SheetPages
     private function holeName(array $h): string
     {
         return $this->p['content'] === 'expressions' ? (string) $h['value'] : $h['label'];
-    }
-
-    /* ------------------------------------------------------------- Felles */
-
-    /** Merket med bokstaven til spillbrettet (A, B eller C): oransje rute med hvit bokstav. */
-    protected function badge(float $x, float $y, float $size): array
-    {
-        $fs = $size * 0.72;
-        return [
-            ['k' => 'rect', 'x' => $x, 'y' => $y, 'w' => $size, 'h' => $size, 'f' => self::ORANGE],
-            $this->text($x + $size / 2, $y + $size / 2 + 0.359 * $fs, $this->p['layout'], $fs, true, '#ffffff', 'C'),
-        ];
     }
 
     /* --------------------------------------------------------------- Symboler */

@@ -141,16 +141,16 @@ test('kulespill: regnestykkene i hullene har riktige, hele og positive svar inne
                 eq(9, count($v['holes']), 'ni stykker');
                 eq(9, count(array_unique(array_column($v['holes'], 'label'))), 'ulike stykker');
                 foreach ($v['holes'] as $h) {
-                    ok((bool) preg_match('/^(\d+) (\+|–|×|:) (\d+)$/u', $h['label'], $m), "ugyldig stykke {$h['label']}");
+                    ok((bool) preg_match('/^(\d+) (\+|−|·|:) (\d+)$/u', $h['label'], $m), "ugyldig stykke {$h['label']}");
                     [$a, $b] = [(int) $m[1], (int) $m[3]];
-                    $ans = match ($m[2]) { '+' => $a + $b, '–' => $a - $b, '×' => $a * $b, ':' => intdiv($a, $b) };
+                    $ans = match ($m[2]) { '+' => $a + $b, '−' => $a - $b, '·' => $a * $b, ':' => intdiv($a, $b) };
                     if ($m[2] === ':') {
                         eq(0, $a % $b, "$a : $b går ikke opp");
                     }
                     eq($ans, $h['value'], $h['label']);
                     ok($ans >= 0 && $ans <= $max, "{$h['label']} = $ans er utenfor 0–$max");
-                    ok(in_array(array_search($m[2], ['+' => '+', '-' => '–', '*' => '×', '/' => ':']), $ops, true), 'regneart som ikke er valgt');
-                    if ($m[2] === '×' || $m[2] === ':') {
+                    ok(in_array(array_search($m[2], ['+' => '+', '-' => '−', '*' => '·', '/' => ':']), $ops, true), 'regneart som ikke er valgt');
+                    if ($m[2] === '·' || $m[2] === ':') {
                         ok(min($a, $b) <= 10 && ($m[2] === ':' ? $b <= 10 && $ans <= 10 : max($a, $b) <= 10), "{$h['label']} er utenfor gangetabellen");
                     }
                 }
@@ -232,12 +232,12 @@ test('kulespill: brett A, B og C – riktige hull på arket, og alle sidene merk
             }
             foreach ($d['pages'] as $page) {
                 $texts = array_column(array_filter([...$page['items'], ...$sheetItems($page)], fn($it) => $it['k'] === 'text'), 't');
-                ok(in_array($key, $texts, true), "$key/$c: «{$page['label']}» mangler merket $key");
-                ok((bool) array_filter($texts, fn($t) => str_contains($t, "Kulespill $key") || str_contains($t, "KULESPILL $key")),
+                ok((bool) array_filter($texts, fn($t) => str_starts_with($t, "Kulespill $key · ")),
                     "$key/$c: «{$page['label']}» mangler «Kulespill {$key}»");
             }
-            // Hullarket har en sirkel per hull.
+            // Hullarket har bokstaven på selve arket, og en sirkel per hull.
             $holePage = $d['pages'][0];
+            ok(in_array($key, array_column($sheetItems($holePage), 't'), true), "$key/$c: arket mangler merket $key");
             eq('L', $holePage['o'], "$key/$c: hullarket er liggende");
             $dashed = array_filter($sheetItems($holePage), fn($it) => $it['k'] === 'circle' && isset($it['d']));
             eq($n, count($dashed), "$key/$c: hull på arket");
@@ -283,9 +283,10 @@ test('kulespill: alt ligger innenfor A4 og over bunnteksten, og teksten i hullen
                 $x0 = match ($it['a']) { 'C' => $it['x'] - $w / 2, 'R' => $it['x'] - $w, default => $it['x'] };
                 ok($x0 >= 8 && $x0 + $w <= $PW - 8, "$label: «{$it['t']}» går utenfor arket ($x0 + $w)");
                 ok($it['y'] <= $PH - 5 && $it['y'] - $it['sz'] >= 5, "$label: «{$it['t']}» utenfor arket i høyden");
-                ok($it['y'] < $PH - 12 || $it['sz'] <= 2.6, "$label: «{$it['t']}» i bunnteksten");
+                ok($x0 + $w <= 278.4 && $it['y'] <= $PH - 10, "$label: «{$it['t']}» i margen til logoen eller under innholdet");
+                ok($it['sz'] >= 2.82, "$label: «{$it['t']}» er under 8 pt");
             } elseif ($it['k'] === 'rect') {
-                ok($it['x'] >= 8 && $it['x'] + $it['w'] <= $PW - 8 && $it['y'] >= 5 && $it['y'] + $it['h'] <= $PH - 19, "$label: rute utenfor");
+                ok($it['x'] >= 10.7 && $it['x'] + $it['w'] <= 278.4 && $it['y'] >= 18.9 && $it['y'] + $it['h'] <= 199.3, "$label: rute utenfor");
             }
         }
         // Teksten i hullene ligger innenfor content_diameter.
@@ -345,9 +346,11 @@ test('kulespill: fasiten har de samme sidene, med svarene på oppgavearket', fun
         foreach ($plain as $i => $page) {
             eq($page['kind'] === 'tasks', $page['answers'] ?? false, "$c: «{$page['label']}» har svar bare på oppgavearket");
         }
-        $red = fn(array $pages) => count(array_filter(iterator_to_array($allItems($pages), false), fn($it) => ($it['c'] ?? '') === '#c81e1e'));
-        eq(0, $red($plain), "$c: ingen svar uten fasit");
-        ok($red($fasit) > 0, "$c: svarene står i fasiten");
+        // Svarene er de eneste elementene med skoleskrift. De er svarte.
+        $answers = fn(array $pages) => array_filter(iterator_to_array($allItems($pages), false), fn($it) => !empty($it['ss']));
+        eq([], $answers($plain), "$c: ingen svar uten fasit");
+        ok(count($answers($fasit)) > 0, "$c: svarene står i fasiten");
+        eq(['#000000'], array_values(array_unique(array_column($answers($fasit), 'c'))), "$c: svarte svar");
         // Svaret på hvert regnestykke står i fasiten.
         $texts = array_column(array_filter(iterator_to_array($allItems($fasit), false), fn($it) => $it['k'] === 'text'), 't');
         foreach ($marble->sheets($p)->variants() as $v) {

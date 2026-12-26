@@ -3,7 +3,7 @@
  *
  *   decompose(243)  → { tusener: 0, hundrer: 2, tier: 4, ener: 3 }
  *   expanded(243)   → "243 = 200 + 40 + 3"
- *   terms(243)      → "243 = 2 × 100 + 4 × 10 + 3 × 1"
+ *   terms(243)      → "243 = 2 · 100 + 4 · 10 + 3 · 1"
  *   words(243)      → "to hundre og førtitre"
  *   check(243, types, counts) → hva mangler i settet
  */
@@ -41,12 +41,12 @@ export function expanded(n) {
     return `${n} = ${parts.length ? parts.join(' + ') : '0'}`;
 }
 
-/** 405 → "405 = 4 × 100 + 0 × 10 + 5 × 1" (fra høyeste plass som er i bruk). */
+/** 405 → "405 = 4 · 100 + 0 · 10 + 5 · 1" (fra høyeste plass som er i bruk). */
 export function terms(n) {
     const d = decompose(n);
     const first = PLACES.findIndex((p) => d[p.type] > 0);
     const used = first < 0 ? [PLACES[3]] : PLACES.slice(first);
-    return `${n} = ${used.map((p) => `${d[p.type]} × ${p.value}`).join(' + ')}`;
+    return `${n} = ${used.map((p) => `${d[p.type]} · ${p.value}`).join(' + ')}`;
 }
 
 /** «3 hundrere, 1 tier og 5 enere» */

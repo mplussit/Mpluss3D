@@ -110,10 +110,10 @@ test('blinkspill: poengene stemmer med det som står i feltene, og midten gir me
                     eq(1 + 4 * ($rings - 1), count($cells), "$name: antall felt");
                     eq(count($cells), count(array_unique(array_map(fn($c) => "{$c['ring']}/{$c['q']}", $cells))));
                     foreach ($cells as $c) {
-                        ok((bool) preg_match('/^(\d+)(?: (\+|×) (\d+))?$/u', $c['label'], $m), "$name: «{$c['label']}»");
-                        $value = match ($m[2] ?? '') { '' => (int) $m[1], '+' => $m[1] + $m[3], '×' => $m[1] * $m[3] };
+                        ok((bool) preg_match('/^(\d+)(?: (\+|·) (\d+))?$/u', $c['label'], $m), "$name: «{$c['label']}»");
+                        $value = match ($m[2] ?? '') { '' => (int) $m[1], '+' => $m[1] + $m[3], '·' => $m[1] * $m[3] };
                         eq($value, $c['value'], "$name: {$c['label']}");
-                        eq(['' => '', '+' => '+', '×' => '*'][$m[2] ?? ''], $c['op'], "$name: {$c['label']}");
+                        eq(['' => '', '+' => '+', '·' => '*'][$m[2] ?? ''], $c['op'], "$name: {$c['label']}");
                         ok($c['value'] <= $cells[0]['value'], "$name: {$c['label']} gir mer enn midten");
                         if ($in['content'] === 'expressions') {
                             ok(in_array($c['op'], $p['ops'], true) && $value <= $p['expr_max'], "$name: {$c['label']}");
@@ -223,10 +223,10 @@ test('blinkspill: teksten står innenfor feltet sitt på arket', function () use
 });
 
 test('blinkspill: tekst som kan leses opp ned, får strek under', function () {
-    foreach (['6', '9', '66', '86', '6 × 6', '6 × 8', '9 + 1', '16'] as $s) {
+    foreach (['6', '9', '66', '86', '6 · 6', '6 · 8', '9 + 1', '16'] as $s) {
         ok(TargetSheets::flips($s), "$s skal ha strek");
     }
-    foreach (['8', '1', '0', '69', '96', '2', '26', '5 × 6', '8 + 1'] as $s) {
+    foreach (['8', '1', '0', '69', '96', '2', '26', '5 · 6', '8 + 1'] as $s) {
         ok(!TargetSheets::flips($s), "$s skal ikke ha strek");
     }
 });

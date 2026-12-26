@@ -12,7 +12,7 @@ final class SpinnerPdf extends WorksheetPdf
 
     protected function kicker(): string
     {
-        return 'M+ 3D  ·  SNURREBASS';
+        return 'M+ 3D · Snurrebass';
     }
 
     protected function pageCount(): int
@@ -23,7 +23,7 @@ final class SpinnerPdf extends WorksheetPdf
     protected function footerText(): string
     {
         $f = [ParameterValidator::class, 'fmt'];
-        return "Snurrebass · {$this->p['sides']} kanter · {$f($this->p['size'])} mm · plate {$f($this->p['thickness'])} mm · pinne "
+        return "{$this->p['sides']} kanter · {$f($this->p['size'])} mm · plate {$f($this->p['thickness'])} mm · pinne "
             . "{$f($this->p['pin_width'])} × {$f($this->p['pin_length'])} mm · klaring {$f($this->p['clearance'])} mm";
     }
 
@@ -42,43 +42,47 @@ final class SpinnerPdf extends WorksheetPdf
         $p = $this->p;
         $f = [ParameterValidator::class, 'fmt'];
         $y = $this->header(1, 'Snurrebass', 'Fungerer som en terning, men kan ha fra 3 til 12 kanter.', 'L', 'Veiledning');
-        $w = 80.0;
-        $this->flowText([
+        // To ruter med tekst, og platen sett ovenfra i en tredje.
+        $gap = self::COLUMN_GAP;
+        $w = 92.0;
+        $x3 = self::M + 2 * ($w + $gap);
+        $w3 = self::RIGHT - $x3;
+        [$end] = $this->flowText([
             ['h', 'Skriv ut'],
             ['li', 'Legg platen med symbolene opp, og pinnen på en av de flate sidene. Ingen av dem trenger støtte.'],
             ['li', "To farger: Legg inn et filamentbytte i sliceren ved det første laget over {$f($p['thickness'])} mm. "
                 . 'Da får symbolene og strekene den nye fargen.'],
             ['li', 'Filamentbyttet gjelder alt som ligger på byggeplaten. Skriv ut pinnen for seg hvis den skal ha bare én farge.'],
-            ['gap', 5],
             ['h', 'Sett sammen'],
             ['li', 'Hold pinnen med stopperne ned. Tre platen på ovenfra, med symbolene opp, til den hviler på stopperne.'],
             ['li', 'Er pinnen for trang eller for løs, endrer du klaringen og skriver ut platen på nytt. En løs pinne kan også festes med litt lim.'],
-        ], [[self::M, $y, $w]]);
-        $this->flowText([
+            ['next'],
             ['h', 'Les av verdien'],
             ['li', 'Snurr pinnen mellom fingrene på et jevnt og hardt underlag.'],
             ['li', 'Når snurrebassen stopper, legger den seg på en av kantene.'],
             ['li', 'Verdien er den som står i feltet med kanten ned mot bordet.'],
-            ['gap', 5],
             ['h', 'Er den rettferdig?'],
             ['p', 'Kantene er like lange, så hvert felt skal ha like stor sjanse. Skjev pinne, ujevnt bord eller små feil i utskriften '
-                . 'kan likevel gjøre at noen felt kommer oftere. Det kan elevene undersøke på side 3.'],
+                . "kan likevel gjøre at noen felt kommer oftere. Det kan elevene undersøke på side\u{A0}3."],
             ['p', 'Står samme verdi i flere felt, får den verdien større sjanse.'],
-        ], [[self::M + $w + 10, $y, $w]]);
+        ], [[self::M, $y, $w], [self::M + $w + $gap, $y, $w]]);
+        $pdf = $this->pdf;
+        $pdf->SetDrawColor(...self::LINE);
+        $pdf->SetLineWidth(self::TABLE);
+        $pdf->RoundedRect($x3, $y, $w3, $end - $y);
 
         // Platen sett ovenfra, med feltet som er nederst markert
-        $r = min($p['size'] / 2, 30.0);
-        $cx = self::M + 2 * ($w + 10) + 38;
-        $cy = $y + 34;
+        $r = min($p['size'] / 2, 29.0);
+        $cx = $x3 + $w3 / 2;
+        $cy = ($y + $end) / 2 - 4;
         $this->disc($cx, $cy, $r / ($p['size'] / 2), true);
         $edge = $cy + $r * cos(M_PI / $p['sides']);
-        $pdf = $this->pdf;
         $pdf->SetDrawColor(...self::INK);
-        $pdf->SetLineWidth(0.4);
-        $pdf->LineExact($cx - 36, $edge + 0.4, $cx + 36, $edge + 0.4);
-        $pdf->SetFont('Helvetica', '', 9);
+        $pdf->SetLineWidth(self::TABLE);
+        $pdf->LineExact($cx - 32, $edge + 0.4, $cx + 32, $edge + 0.4);
+        $pdf->SetFont('Helvetica', '', 11);
         $pdf->SetTextColor(...self::INK);
-        $pdf->TextCentered($cx, $edge + 6, 'Denne kanten ligger mot bordet.');
+        $pdf->TextCentered($cx, $edge + 7, 'Denne kanten ligger mot bordet.');
         $this->footer();
     }
 
@@ -87,16 +91,16 @@ final class SpinnerPdf extends WorksheetPdf
         $y = $this->header(2, 'Papirskiver', 'Uten 3D-printer: Lim arket på papp, klipp ut skivene og stikk en tannpirker eller en kort blyant gjennom midten.');
         $size = $this->p['size'];
         $gap = 6.0;
-        $rulerH = 20.0;
+        $rulerH = 15.0;
         $cols = max(1, (int) floor(($this->contentW() + $gap) / ($size + $gap)));
         $rows = max(1, (int) floor(($this->bottom() - $rulerH - $y + $gap) / ($size + $gap)));
-        $x0 = $this->pageW() / 2 - ($cols - 1) * ($size + $gap) / 2;
+        $x0 = self::M + $this->contentW() / 2 - ($cols - 1) * ($size + $gap) / 2;
         for ($r = 0; $r < $rows; $r++) {
             for ($c = 0; $c < $cols; $c++) {
                 $this->disc($x0 + $c * ($size + $gap), $y + $size / 2 + $r * ($size + $gap));
             }
         }
-        $this->pdf->Ruler100(self::M, $this->bottom() - 6, 'Kontrollinje: 100 mm', 'Skriv ut i 100 % (faktisk størrelse).');
+        $this->pdf->Ruler100(self::M, $this->bottom() - 4, 'Kontrollinje: 100 mm', 'Skriv ut i 100 % (faktisk størrelse).');
         $this->footer();
     }
 
@@ -108,29 +112,37 @@ final class SpinnerPdf extends WorksheetPdf
         $y = $this->header(3, 'Undersøk snurrebassen', 'Snurr 50 ganger. Sett en strek for hvert resultat, og sammenlign med det dere ventet.', 'L', 'Undersøk');
         $pdf = $this->pdf;
 
-        $cols = [['Verdi', 20], ['Sjanse', 20], ['Tellestreker', 60], ['Antall', 20]];
-        $rowH = min(10.0, ($this->bottom() - $y - 7) / count($outcomes));
-        $pdf->SetLineWidth(0.25);
+        $headH = 9.0;
+        $rowH = min(14.0, ($this->bottom() - $y - $headH) / count($outcomes));
+        $widths = [['Verdi', 22], ['Sjanse', 24], ['Tellestreker', 62], ['Antall', 22]];
+        $W = array_sum(array_column($widths, 1));
+        $H = $headH + $rowH * count($outcomes);
+        $pdf->SetFillColor(...self::SOFT);
+        $pdf->RectExact(self::M, $y, $W, $headH, 'F');
         $x = self::M;
-        foreach ($cols as [$title, $w]) {
-            $pdf->SetFillColor(...self::SOFT);
-            $pdf->SetDrawColor(...self::INK2);
-            $pdf->RectExact($x, $y, $w, 7, 'FD');
-            $pdf->SetFont('Helvetica', 'B', 9);
+        foreach ($widths as [$title, $w]) {
+            $pdf->SetFont('Helvetica', 'B', 12);
             $pdf->SetTextColor(...self::INK);
-            $pdf->TextUtf8($x + 2, $y + 4.8, $title);
+            $pdf->TextUtf8($x + 2.4, $y + ($headH + $this->capH(12)) / 2, $title);
             foreach ($outcomes as $i => $o) {
-                $top = $y + 7 + $i * $rowH;
-                $pdf->SetDrawColor(...self::INK2);
-                $pdf->RectExact($x, $top, $w, $rowH);
+                $top = $y + $headH + $i * $rowH;
                 if ($title === 'Verdi') {
-                    $this->value($o['value'], $x + $w / 2, $top + $rowH / 2, 12);
+                    $this->value($o['value'], $x + $w / 2, $top + $rowH / 2, 14);
                 } elseif ($title === 'Sjanse') {
                     $this->answerInBox($x, $top, $w, $rowH, "{$o['count']}/$n");
                 }
             }
             $x += $w;
+            $pdf->SetDrawColor(...self::INK);
+            $pdf->SetLineWidth(self::FRAME);
+            if ($title !== 'Antall') {
+                $pdf->LineExact($x, $y, $x, $y + $H);
+            }
         }
+        foreach (array_keys($outcomes) as $i) {
+            $pdf->LineExact(self::M, $y + $headH + $i * $rowH, self::M + $W, $y + $headH + $i * $rowH);
+        }
+        $pdf->RectExact(self::M, $y, $W, $H, 'D');
 
         usort($outcomes, fn($a, $b) => $b['count'] <=> $a['count']);
         $top = $outcomes[0];
@@ -155,29 +167,9 @@ final class SpinnerPdf extends WorksheetPdf
         $tasks[] = ['tokens' => [['text', 'Hvilken verdi fikk dere oftest? '], ['line']]];
         $tasks[] = ['tokens' => [['text', 'Slå sammen tallene med en annen gruppe. Kommer resultatet nærmere det dere ventet?'], ['br'], ['line'], ['line'], ['line']]];
 
-        $this->drawColumn($tasks, $y);
+        $x = self::M + $W + self::COLUMN_GAP;
+        $this->drawSections([['title' => '', 'intro' => null, 'tasks' => $tasks]], $y, 1, 1, $x, self::RIGHT - $x);
         $this->footer();
-    }
-
-    /** Oppgavene i høyre spalte, ved siden av tabellen. */
-    private function drawColumn(array $tasks, float $y): void
-    {
-        $x = self::M + 132;
-        $w = $this->contentW() - 132;
-        foreach ($tasks as $i => $task) {
-            [$tokens] = $this->fillAnswers($task);
-            foreach ($this->wrapTokens($tokens, $w - 9, 11) as $k => $line) {
-                $h = $this->lineHeight($line);
-                if ($k === 0) {
-                    $this->pdf->SetFont('Helvetica', 'B', 11);
-                    $this->pdf->SetTextColor(...self::ACCENT);
-                    $this->pdf->TextUtf8($x, $y + $h / 2 + 1.4, ($i + 1) . '.');
-                }
-                $this->drawTokens($line, $x + 9, $y + $h / 2, 11, $x + $w);
-                $y += $h;
-            }
-            $y += 3;
-        }
     }
 
     /* ------------------------------------------------------------ Tegning */
@@ -188,7 +180,7 @@ final class SpinnerPdf extends WorksheetPdf
             return null;
         }
         if (SpinnerShapes::points($t[1])) {
-            return 5.0;
+            return 5.0 * $this->k;
         }
         $this->pdf->SetFont('Helvetica', 'B', $size);
         return $this->pdf->RichWidth($t[1]);
@@ -228,11 +220,11 @@ final class SpinnerPdf extends WorksheetPdf
         if ($mark) {
             $half = M_PI / $p['sides'];
             $R = $p['size'] / 2 - 1;
-            $pdf->SetFillColor(255, 214, 184);
+            $pdf->SetFillColor(217, 217, 217);
             $pdf->Polygon(array_map($at, [[0, 0], [-$R * sin($half), -$R * cos($half)], [$R * sin($half), -$R * cos($half)]]), 'F');
         }
         $pdf->SetDrawColor(...self::INK);
-        $pdf->SetLineWidth(0.3);
+        $pdf->SetLineWidth(self::FRAME);
         $pdf->Polygon(array_map($at, $this->model->outline($p)));
         [$from, $to] = $this->model->lineSpan($p);
         for ($i = 0; $i < $p['sides']; $i++) {

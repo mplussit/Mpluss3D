@@ -13,8 +13,8 @@ const VIEWS = {
     top:   [0, -0.002, 1],
     front: [0, -1, 0.3],
 };
-const TRAY = 0xcfc8bb;
-const GRID = 0xfffdf9;
+const TRAY = 0xc3cad4;
+const GRID = 0xffffff;
 /** Fargene til spillerne: foran, høyre, bak, venstre. */
 export const PLAYERS = [
     { name: 'Oransje', color: 0xf36d21 },

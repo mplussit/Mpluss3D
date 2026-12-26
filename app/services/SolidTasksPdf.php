@@ -41,7 +41,7 @@ final class SolidTasksPdf extends WorksheetPdf
 
     protected function kicker(): string
     {
-        return 'M+ 3D  ·  ROMFIGURER  ·  ' . mb_strtoupper(self::LEVELS[$this->p['level']]);
+        return 'M+ 3D · Romfigurer';
     }
 
     protected function pageCount(): int
@@ -57,9 +57,7 @@ final class SolidTasksPdf extends WorksheetPdf
                 $dims[] = $m['symbol'] . ' = ' . Solid::fmt($m['value']) . ' mm';
             }
         }
-        return sprintf('M+ 3D · %s v%d · %s (%s) · %s',
-            $this->model->definition()['id'], $this->model->definition()['version'],
-            $this->solid->name(), implode(', ', $dims), self::LEVELS[$this->p['level']]);
+        return sprintf('%s (%s) · %s', $this->solid->name(), implode(', ', $dims), self::LEVELS[$this->p['level']]);
     }
 
     /* -------------------------------------------------------------- Sider */
@@ -87,36 +85,31 @@ final class SolidTasksPdf extends WorksheetPdf
     private function figureBand(float $y, bool $withDims): float
     {
         $pdf = $this->pdf;
-        $h = 52.0;
-        $pdf->SetFillColor(...self::SOFT);
-        $pdf->RectExact(self::M, $y, $this->contentW(), $h, 'F');
-        (new SolidDrawing($this->solid))->draw($pdf, self::M + 4, $y + 4, 78, $h - 8, $withDims);
-        $x = self::M + 92;
-        $pdf->SetTextColor(...self::INK);
+        $h = 46.0;
+        $pdf->SetDrawColor(...self::LINE);
+        $pdf->SetLineWidth(self::TABLE);
+        $pdf->RoundedRect(self::M, $y, $this->contentW(), $h);
+        (new SolidDrawing($this->solid))->draw($pdf, self::M + 6, $y + 3, 90, $h - 6, $withDims);
+        $x = self::M + 112;
+        $w = $this->contentW() - 112 - self::PAD;
         if ($withDims) {
-            $pdf->SetFont('Helvetica', 'B', 10.5);
-            $pdf->TextUtf8($x, $y + 8, 'Opplysninger på arket');
-            $yy = $y + 15;
+            $yy = $this->subheadingAt($x, $y + 6, 'Opplysninger på arket') + 1;
             foreach ($this->solid->measures() as $k => $m) {
                 if (!in_array($k, ['side', 'length', 'width', 'height', 'base', 'diameter'], true)) {
                     continue;
                 }
-                $pdf->SetFont('Helvetica', '', 10);
-                $pdf->TextUtf8($x, $yy, $m['label']);
-                $pdf->SetFont('Helvetica', 'B', 10);
-                $pdf->TextUtf8($x + 52, $yy, $m['symbol'] . ' = ' . Solid::fmt($m['value']) . ' mm');
-                $yy += 6;
+                $pdf->SetFont('Helvetica', '', 12);
+                $pdf->SetTextColor(...self::INK);
+                $pdf->TextUtf8($x, $yy + 3, $m['label']);
+                $pdf->SetFont('Helvetica', 'B', 12);
+                $pdf->TextUtf8($x + 58, $yy + 3, $m['symbol'] . ' = ' . Solid::fmt($m['value']) . ' mm');
+                $yy += 7;
             }
         } else {
-            $pdf->SetFont('Helvetica', 'B', 10.5);
-            $pdf->TextUtf8($x, $y + 8, 'Slik ser figuren ut');
-            $pdf->SetFont('Helvetica', '', 9.5);
-            $pdf->SetTextColor(...self::INK2);
-            $pdf->SetXY($x - 1, $y + 11);
-            $pdf->MultiCell($this->contentW() - 92, 4.6, LabelPdf::enc(
-                'Heltrukne linjer er kanter du ser. Stiplede linjer er kanter som er skjult bak figuren.'
-                . (in_array($this->solid->shape(), ['cylinder', 'cone'], true) ? ' Sirkelkantene ser ut som ellipser når vi ser dem på skrå.' : '')
-            ));
+            $yy = $this->subheadingAt($x, $y + 6, 'Slik ser figuren ut') + 0.5;
+            $this->paragraph($yy, 'Heltrukne linjer er kanter du ser. Stiplede linjer er kanter som er skjult bak figuren.'
+                . (in_array($this->solid->shape(), ['cylinder', 'cone'], true) ? ' Sirkelkantene ser ut som ellipser når vi ser dem på skrå.' : ''),
+                12, $x, $w, self::INK2);
         }
         return $y + $h + 4;
     }
@@ -132,7 +125,7 @@ final class SolidTasksPdf extends WorksheetPdf
                 $out[] = $t;
                 continue;
             }
-            foreach (preg_split('/(?<= )/u', $t[1]) as $word) {
+            foreach (preg_split('/(?<= )/u', self::glueMath($t[1])) as $word) {
                 if ($word === '') {
                     continue;
                 }

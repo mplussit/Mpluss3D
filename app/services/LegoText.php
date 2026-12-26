@@ -26,7 +26,7 @@ final class LegoText
     public static function normalize(string $s): string
     {
         $s = trim(preg_replace('/\s+/u', ' ', $s) ?? '');
-        return strtr($s, ['-' => '−', '*' => '×']);
+        return strtr($s, ['-' => '−', '*' => '·']);
     }
 
     /** Bredde i em (Helvetica Bold / Liberation Sans Bold). */

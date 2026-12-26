@@ -51,7 +51,7 @@ final class RodPdfGenerator extends WorksheetPdf
 
     protected function kicker(): string
     {
-        return 'M+ 3D  ·  TALLSTAVER';
+        return 'M+ 3D · Tallstaver';
     }
 
     protected function pageCount(): int
@@ -67,8 +67,7 @@ final class RodPdfGenerator extends WorksheetPdf
             ? $counts[0] . ' av hver lengde (' . $this->lengthList() . ')'
             : implode(', ', array_map(fn($n) => "$n: {$p['counts'][$n]}", $p['lengths']));
         return sprintf(
-            'M+ 3D · %s v%d · enhet %s mm · avrunding %s mm · inndeling %s · tall %s · sett: %s',
-            $this->model->definition()['id'], $this->model->definition()['version'],
+            'enhet %s mm · avrunding %s mm · inndeling %s · tall %s · sett: %s',
             RodModel::fmt($p['unit']), RodModel::fmt($p['edge_radius']),
             $p['grid'] ? RodModel::fmt($p['groove_depth']) . ' × ' . RodModel::fmt($p['groove_width']) . ' mm' : 'av',
             $p['labels'] ? RodModel::fmt($p['label_depth']) . ' mm' : 'av',
@@ -94,97 +93,59 @@ final class RodPdfGenerator extends WorksheetPdf
         $p = $this->p;
         $u = RodModel::fmt($p['unit']);
         $y = $this->header(1, 'Tallstaver – lærerveiledning', tab: 'Lærerveiledning', lead: sprintf(
-            'Staver i opptil ti lengder til 3D-printing. Stav 1 er en kube på %1$s × %1$s × %1$s mm, og stav n er n ganger så lang. '
-            . 'Alle stavene har samme tverrsnitt og plane ender, så to staver lagt ende mot ende er nøyaktig like lange som summen.', $u
+            'Stav 1 er en kube på %1$s × %1$s × %1$s mm, og stav n er n ganger så lang. '
+            . 'To staver lagt ende mot ende er nøyaktig like lange som summen.', $u
         ));
         [[$xL, $wL], [$xR, $wR]] = $this->twoColumns();
 
         // --- Venstre spalte: tabell over stavene, tegnet som en trapp ---------
         $top = $y;
-        $y = $this->subheadingAt($xL, $y, 'Dette skal skrives ut') + 1.5;
-        $cols = [['Stav', 30], ['Farge', 20], ['Mål (mm)', 23], ['STL-fil', 28], ['Antall', 12], ['PLA', 11]];
-        $rowH = 6.0;
-        $pdf->SetFillColor(...self::SOFT);
-        $pdf->RectExact($xL, $y, $wL, 6.5, 'F');
-        $pdf->SetFont('Helvetica', 'B', 8.5);
-        $pdf->SetTextColor(...self::INK);
-        $x = $xL;
-        foreach ($cols as [$label, $w]) {
-            $pdf->TextUtf8($x + 1.5, $y + 4.5, $label);
-            $x += $w;
-        }
-        $y += 6.5;
+        $y = $this->subheadingAt($xL, $y, 'Dette skal skrives ut');
+        $rowH = 7.0;
         $pieces = 0;
         $grams = 0.0;
+        $rows = [];
         foreach ($this->model->parts($p) as $part) {
             $i = $part['info'];
-            $n = $i['length'];
             $pieces += $part['count'];
             $g = $part['count'] * $i['material']['print_g'];
             $grams += $g;
-            $x = $xL;
-            $this->drawRod($x + 1.5, $y + 0.9, $n, 2.6, $rowH - 1.8, true);
-            $x += $cols[0][1];
-            $pdf->SetFont('Helvetica', '', 8);
-            $pdf->SetTextColor(...self::INK);
-            $pdf->TextUtf8($x + 1.5, $y + 4.2, $i['color_name']);
-            $x += $cols[1][1];
-            $pdf->TextUtf8($x + 1.5, $y + 4.2, implode(' × ', array_map([RodModel::class, 'fmt'], $i['size_mm'])));
-            $x += $cols[2][1];
-            $pdf->SetFont('Courier', '', 7.5);
-            $pdf->TextUtf8($x + 1.5, $y + 4.2, $part['filename']);
-            $x += $cols[3][1];
-            $pdf->SetFont('Helvetica', 'B', 8);
-            $pdf->TextUtf8($x + 1.5, $y + 4.2, $part['count'] . ' stk');
-            $x += $cols[4][1];
-            $pdf->SetFont('Helvetica', '', 8);
-            $pdf->TextUtf8($x + 1.5, $y + 4.2, RodModel::grams($g));
-            $y += $rowH;
-            $pdf->SetDrawColor(...self::RULE);
-            $pdf->SetLineWidth(0.2);
-            $pdf->LineExact($xL, $y, $xL + $wL, $y);
+            $rows[] = [
+                fn(float $x, float $y) => $this->drawRod($x + 1.5, $y + 1.1, $i['length'], 2.6, $rowH - 2.2, true),
+                $i['color_name'], implode(' × ', array_map([RodModel::class, 'fmt'], $i['size_mm'])),
+                $part['filename'], $part['count'] . ' stk', RodModel::grams($g),
+            ];
         }
-        $pdf->SetFont('Helvetica', 'B', 9);
-        $pdf->SetTextColor(...self::INK);
-        $pdf->TextUtf8($xL + 1.5, $y + 4.6, 'Totalt');
-        $xCount = $xL + array_sum(array_column(array_slice($cols, 0, 4), 1));
-        $pdf->TextUtf8($xCount + 1.5, $y + 4.6, "$pieces stk");
-        $pdf->TextUtf8($xCount + $cols[4][1] + 1.5, $y + 4.6, RodModel::grams($grams));
-        $y += 7.5;
-        $pdf->SetFont('Helvetica', '', 8);
-        $pdf->SetTextColor(...self::INK2);
-        $pdf->SetXY($xL - 1, $y);
-        $pdf->MultiCell($wL + 2, 3.8, LabelPdf::enc(sprintf(
-            'Filament er et overslag for PLA med 2 vegger og 15 %% fyll. Alle stavene etter hverandre blir %d enheter (%s cm).',
+        $y = $this->table($xL, $y, [['Stav', 30], ['Farge', 23], ['Mål (mm)', 25], ['STL-fil', 25], ['Antall', 15.25, 'L', true], ['PLA', 13]],
+            $rows, $rowH, 9, ['Totalt', '', '', '', "$pieces stk", RodModel::grams($grams)]) + 1.5;
+        $y = $this->paragraph($y, sprintf(
+            'PLA-vekten er et overslag med 2 vegger og 15 %% fyll. Alle stavene etter hverandre blir %d enheter (%s cm).',
             $this->tasks->totalLength(), RodModel::fmt(round($this->tasks->totalLength() * $p['unit'] / 10, 1))
-        )));
-        $y = $pdf->GetY() + 6;
+        ), 9, $xL, $wL, self::INK2) + 3;
 
         // --- Teksten: under tabellen og videre i høyre spalte ------------------
         $colors = match ($p['color_mode']) {
-            'single' => 'Alle stavene har samme farge. Da må elevene sammenligne lengdene direkte, og det er lengden alene som viser verdien. ',
-            'custom' => 'Stavene har farger valgt av læreren (se tabellen). Staver med samme lengde har samme farge, så fargen hjelper elevene å kjenne igjen lengdene. ',
-            default  => 'Stavene har de klassiske Cuisenaire-fargene: 1 hvit, 2 rød, 3 lysegrønn, 4 lilla, 5 gul, 6 mørkegrønn, 7 svart, 8 brun, 9 blå og 10 oransje. '
-                . 'Fargene gjør det lett å finne en lengde, og «familier» hører sammen: rød 2, lilla 4 og brun 8 er doblinger. ',
+            'single' => 'Alle stavene har samme farge. Da må elevene sammenligne lengdene direkte. ',
+            'custom' => 'Stavene har fargene du har valgt (se tabellen). Staver med samme lengde har samme farge. ',
+            default  => 'Stavene har de klassiske Cuisenaire-fargene. Fargene gjør det lett å finne en lengde, og noen hører sammen: '
+                . 'rød 2, lilla 4 og brun 8 er doblinger. ',
         };
-        $colors .= 'STL-filer har ingen farge: skriv ut hver lengde med sitt filament, eller mal stavene etterpå.';
+        $colors .= 'STL-filer har ingen farge. Skriv ut hver lengde med sin egen farge, eller mal stavene etterpå.';
         $blocks = [
             ['h', 'Farger'], ['p', $colors],
+            ['next'],
             ['h', 'Stavene kan brukes uten tall'],
-            ['p', 'Elevene trenger ikke å kjenne tallverdiene på forhånd. La dem først utforske: Hvilke to staver er like lange som den gule? '
-                . 'Hvilken stav er dobbelt så lang som den røde? Når de setter navn på lengdene selv, må de resonnere om sammenhengene. '
-                . 'Tallene kan komme senere – og verdien til en stav avhenger av hvilken stav som er én hel (side 6).'],
+            ['p', 'La elevene utforske først: Hvilke to staver er like lange som den gule? Hvilken stav er dobbelt så lang som den røde? '
+                . 'Tallene kan komme senere. Verdien til en stav avhenger av hvilken stav som er én hel (side 6).'],
             ['h', 'Forslag til aktiviteter'],
-            ['li', 'Tall og tallkombinasjoner: Lag «tog» som er like lange som en stav. Finn alle måtene å bygge 10 på (side 2).'],
-            ['li', 'Addisjon og subtraksjon: Legg to staver etter hverandre og finn staven som er like lang. Legg to staver ved siden av hverandre og finn forskjellen (side 3 og 4).'],
-            ['li', 'Multiplikasjon og divisjon: Legg like staver etter hverandre (3 × 4). Hvor mange røde staver er like lange som den brune? (side 5)'],
-            ['li', 'Partall og oddetall: Kan staven bygges med to like staver? (side 5)'],
-            ['li', 'Brøk og forhold: Velg en stav som én hel og finn halvdelen, femtedelen … Bytt hel og se at verdiene endres (side 6).'],
+            ['li', 'Tall: Lag «tog» som er like lange som en stav. Finn alle måtene å bygge 10 på (side 2).'],
+            ['li', 'Addisjon og subtraksjon: Legg to staver etter hverandre og finn staven som er like lang. Legg to staver ved siden av hverandre og finn forskjellen (side 3 og 4).'],
+            ['li', 'Multiplikasjon og divisjon: Legg like staver etter hverandre (3 · 4). Hvor mange røde staver er like lange som den brune? (side 5)'],
+            ['li', 'Partall og oddetall: Kan staven bygges med to like staver? (side 5)'],
+            ['li', 'Brøk og forhold: Velg en stav som én hel og finn halvdelen og femtedelen. Bytt hel og se at verdiene endres (side 6).'],
             ['li', 'Mønstre: Bygg en trapp fra 1 til 10. Hva skjer når du legger en hvit stav på hvert trinn?'],
-            ['gap', 4.2],
             ['h', 'Utskrift'],
-            ['p', 'Stavene ligger slik de skal skrives ut og trenger ikke støtte. Kantene mot byggeplaten har en liten fas i stedet for avrunding. '
-                . 'Endeflatene er plane, så stavene kan legges ende mot ende. Anbefalt: PLA, 0,2 mm laghøyde, 2–3 vegger, 15 % fyll.'],
+            ['p', 'Stavene ligger slik de skal skrives ut, og trenger ikke støtte. Anbefalt: PLA, 0,2 mm laghøyde, 2–3 vegger og 15 % fyll.'],
         ];
         $this->flowText($blocks, [[$xL, $y, $wL], [$xR, $top, $wR]]);
         $this->footer();
@@ -217,7 +178,7 @@ final class RodPdfGenerator extends WorksheetPdf
     {
         [$sections, $paper] = $this->sections($spec);
         if ($paper) {
-            $lead .= ' Oppgaver merket TEGNEOPPGAVE trenger staver som ikke er i settet. Tegn stavene på arbeidsarket (side 7) i stedet.';
+            $lead .= ' Oppgaver merket TEGNEOPPGAVE trenger staver som ikke er i settet. Tegn stavene på arbeidsarket (side 7) i stedet.';
         }
         $y = $this->header($page, $title, $lead);
         $this->drawSections($sections, $y);
@@ -254,7 +215,7 @@ final class RodPdfGenerator extends WorksheetPdf
 
     private function pageMultiplication(): void
     {
-        $this->taskPage(5, 'Multiplikasjon og divisjon', 'Like staver etter hverandre viser gange: 3 × 4 er tre staver med lengde 4. Deling er å finne hvor mange like staver som får plass.', [
+        $this->taskPage(5, 'Multiplikasjon og divisjon', 'Like staver etter hverandre viser gange: 3 · 4 er tre staver med lengde 4. Deling er å finne hvor mange like staver som får plass.', [
             ['Like staver etter hverandre', null, [['mul', 'lett', 3], ['mul', 'middels', 2], ['mul', 'vanskelig', 1]]],
             ['Deling', null, [['div', 'lett', 2], ['div', 'middels', 1], ['div', 'vanskelig', 1]]],
             ['Partall og oddetall', null, [['parity', 'lett', 2]]],
@@ -280,7 +241,7 @@ final class RodPdfGenerator extends WorksheetPdf
         [$sections, $paper] = $this->sections($spec);
         $sections = array_map(fn($sec) => ['tasks' => array_map([self::class, 'dropWhole'], $sec['tasks'])] + $sec, $sections);
         if ($paper) {
-            $lead .= ' Settet har ingen staver som går opp i hverandre. Tegneoppgavene løses på arbeidsarket (side 7).';
+            $lead .= ' Settet har ingen staver som går opp i hverandre. Tegneoppgavene løses på arbeidsarket (side 7).';
         }
         $y = $this->header(6, 'Brøk', $lead);
 
@@ -288,25 +249,25 @@ final class RodPdfGenerator extends WorksheetPdf
         if ($w1 !== null) {
             $units = $this->tasks->wholes()[0]['units'];
             $rows = array_slice($units, 0, 4, true);
-            $s = min(12.0, ($W - 30) / $w1);
-            $h = 6.2;
+            $s = min(16.0, ($W - 24) / $w1);
+            $h = 7.0;
             $x0 = self::M + 22;
             $this->drawRod($x0, $y, $w1, $s, $h, true);
-            $pdf->SetFont('Helvetica', 'B', 9.5);
+            $pdf->SetFont('Helvetica', 'B', 12);
             $pdf->SetTextColor(...self::INK);
-            $pdf->TextUtf8(self::M, $y + 3.8, 'én hel');
-            $yy = $y + $h + 1.4;
+            $pdf->TextUtf8(self::M, $y + ($h + $this->capH(12)) / 2, 'én hel');
+            $yy = $y + $h;
             foreach ($rows as $q => $len) {
                 for ($i = 0; $i < $q; $i++) {
                     $this->drawRod($x0 + $i * $len * $s, $yy, $len, $s, $h, $i === 0);
                 }
-                $this->drawFrac(self::M + 4, $yy + $h / 2, 1, $q, 7.5);
-                $yy += $h + 1.4;
+                $pdf->SetFont('Helvetica', 'B', 11);
+                $pdf->SetTextColor(...self::INK);
+                $pdf->TextUtf8(self::M, $yy + ($h + $this->capH(11)) / 2, "1/$q");
+                $yy += $h;
             }
-            $pdf->SetFont('Helvetica', '', 8);
-            $pdf->SetTextColor(...self::INK2);
-            $pdf->TextUtf8(self::M, $yy + 3, "Brøkvegg med stav $w1 som én hel. Bygg den med stavene, og se at like staver dekker helen nøyaktig.");
-            $y = $yy + 7;
+            $y = $this->paragraph($yy + 0.8, "Brøkvegg med stav $w1 som én hel. Bygg den med stavene, og se at like staver dekker helen nøyaktig.",
+                10, $x0, $W - 24, self::INK2) + 1.5;
         }
 
         $second = $this->tasks->secondWhole();
@@ -353,57 +314,50 @@ final class RodPdfGenerator extends WorksheetPdf
         $u = (float) $this->p['unit'];
         $y = $this->header(7, 'Arbeidsark', 'Legg stavene i banene, med venstre ende ved 0. Tegn kombinasjonene og skriv regnestykket på linja under.', 'L');
         $W = $this->contentW();
-        $labelW = 8.0;
-        $avail = $W - $labelW - 2;
+        $labelW = 10.0;
+        $avail = $W - $labelW - 1;
         $scale = 10 * $u <= $avail ? 1.0 : $avail / (10 * $u);
         $s = $u * $scale;
         $units = min(20, (int) floor($avail / $s + 1e-9));
-        $rulerH = 16.0;
-        $trackH = $s;
-        $rowH = $trackH + 13;
-        $rows = max(1, (int) floor(($this->bottom() - $rulerH - $y) / $rowH));
-
         if ($scale < 1) {
-            $pdf->SetFillColor(255, 243, 205);
-            $pdf->RectExact(self::M, $y - 3, $W, 7, 'F');
-            $pdf->SetFont('Helvetica', 'B', 9);
-            $pdf->SetTextColor(...self::ACCENT);
-            $pdf->TextUtf8(self::M + 2, $y + 1.6, sprintf('SKALERT: Arket er %s %% av full størrelse. Stavene passer ikke i banene – tegn dem i stedet.', RodModel::fmt(round($scale * 100))));
-            $y += 6;
+            $y = $this->notice($y - 1, sprintf('SKALERT: Arket er %s %% av full størrelse. Stavene passer ikke i banene. Tegn dem i stedet.', RodModel::fmt(round($scale * 100))));
         }
+        $trackH = $s;
+        $end = $this->bottom() - 13;
+        $rows = max(1, (int) floor(($end - $y) / ($trackH + 17)));
+        $rowH = min($trackH + 24, ($end - $y) / $rows);
 
         $x0 = self::M + $labelW;
         for ($r = 0; $r < $rows; $r++) {
-            $top = $y + $r * $rowH + 4;
+            $top = $y + $r * $rowH + 4.4;
             // tall over inndelingen
-            $pdf->SetFont('Helvetica', '', 6.5);
+            $pdf->SetFont('Helvetica', '', 9);
             $pdf->SetTextColor(...self::INK2);
             for ($k = 0; $k <= $units; $k++) {
                 if ($k % ($s < 7 ? 2 : 1) === 0) {
-                    $pdf->TextCentered($x0 + $k * $s, $top - 1, (string) $k);
+                    $pdf->TextCentered($x0 + $k * $s, $top - 1.2, (string) $k);
                 }
             }
-            $pdf->SetFont('Helvetica', 'B', 10);
-            $pdf->SetTextColor(...self::ACCENT);
-            $pdf->TextUtf8(self::M, $top + $trackH / 2 + 1.5, (string) ($r + 1));
-            $pdf->SetFillColor(250, 248, 243);
-            $pdf->SetDrawColor(...self::INK2);
-            $pdf->SetLineWidth(0.3);
+            $pdf->SetFont('Helvetica', 'B', 13);
+            $pdf->SetTextColor(...self::INK);
+            $pdf->TextUtf8(self::M, $top + ($trackH + $this->capH(13)) / 2, ($r + 1) . '.');
+            $pdf->SetFillColor(255, 255, 255);
+            $pdf->SetDrawColor(...self::INK);
+            $pdf->SetLineWidth(self::FRAME);
             $pdf->RectExact($x0, $top, $units * $s, $trackH, 'FD');
-            $pdf->SetDrawColor(...self::RULE);
-            $pdf->SetLineWidth(0.15);
             for ($k = 1; $k < $units; $k++) {
-                $pdf->SetDrawColor(...($k % 10 === 0 ? self::INK2 : ($k % 5 === 0 ? [190, 182, 168] : self::RULE)));
+                $pdf->SetLineWidth($k % 5 === 0 ? 0.42 : 0.25);
+                $pdf->SetDrawColor(...($k % 10 === 0 ? self::INK : ($k % 5 === 0 ? self::LINE : self::RULE)));
                 $pdf->LineExact($x0 + $k * $s, $top, $x0 + $k * $s, $top + $trackH);
             }
-            // skrivelinje
-            $ly = $top + $trackH + 8;
-            $pdf->SetFont('Helvetica', '', 8.5);
-            $pdf->SetTextColor(...self::INK2);
-            $pdf->TextUtf8($x0, $ly, 'Regnestykke:');
-            $pdf->SetDrawColor(...self::INK2);
-            $pdf->SetLineWidth(0.2);
-            $pdf->LineExact($x0 + 20, $ly + 0.6, $x0 + $units * $s, $ly + 0.6);
+            // svarlinje
+            $ly = $top + $trackH + 10.5;
+            $pdf->SetFont('Helvetica', '', 12);
+            $pdf->SetTextColor(...self::INK);
+            $pdf->TextUtf8($x0, $ly - 0.6, 'Regnestykke:');
+            $pdf->SetDrawColor(...self::INK);
+            $pdf->SetLineWidth(self::FRAME);
+            $pdf->LineExact($x0 + 29, $ly, $x0 + $units * $s, $ly);
         }
 
         // Kontroll av utskriftsstørrelsen
@@ -412,8 +366,8 @@ final class RodPdfGenerator extends WorksheetPdf
             $pdf->Ruler100(self::M, $ry, 'Kontroller utskriften', sprintf(
                 'Linjalen skal være nøyaktig 100 mm, og banene %s mm brede. Skriv ut i 100 %% (ikke «tilpass til side»).', RodModel::fmt($u)));
         } else {
-            $pdf->SetFont('Helvetica', 'B', 9);
-            $pdf->SetTextColor(...self::ACCENT);
+            $pdf->SetFont('Helvetica', 'B', 11);
+            $pdf->SetTextColor(...self::INK);
             $pdf->TextUtf8(self::M, $ry, sprintf('Skalert til %s %%: én enhet er %s mm på arket, men %s mm på stavene.',
                 RodModel::fmt(round($scale * 100)), RodModel::fmt(round($s, 1)), RodModel::fmt($u)));
         }
@@ -435,19 +389,19 @@ final class RodPdfGenerator extends WorksheetPdf
         $pdf = $this->pdf;
         $hex = $this->colors[$n]['hex'];
         $pdf->SetFillHex($hex);
-        $pdf->SetDrawHex(self::isDark($hex) ? '#161616' : '#5d5a55');
-        $pdf->SetLineWidth(0.2);
+        $pdf->SetDrawColor(...self::INK);
+        $pdf->SetLineWidth(0.25);
         $pdf->RectExact($x, $yTop, $n * $s, $h, 'FD');
         if ($this->p['grid'] && $n > 1 && $s >= 2) {
             // inndelingen: lysere strek på mørke staver, grå på lyse
-            self::isDark($hex) ? $pdf->SetDrawHex($hex, 0.45) : $pdf->SetDrawColor(115, 110, 100);
+            self::isDark($hex) ? $pdf->SetDrawHex($hex, 0.45) : $pdf->SetDrawColor(...self::LINE);
             $pdf->SetLineWidth(0.1);
             for ($k = 1; $k < $n; $k++) {
                 $pdf->LineExact($x + $k * $s, $yTop + 0.3, $x + $k * $s, $yTop + $h - 0.3);
             }
         }
         if ($number) {
-            $size = min(8.0, $h * 1.7);
+            $size = max(8.0, min(11.0, $h * 1.8));
             $pdf->SetFont('Helvetica', 'B', $size);
             $pdf->SetTextColor(...(self::isDark($hex) ? [255, 255, 255] : self::INK));
             $cx = $this->p['grid'] && $n > 1 ? $x + (intdiv($n - 1, 2) + 0.5) * $s : $x + $n * $s / 2;
@@ -457,22 +411,20 @@ final class RodPdfGenerator extends WorksheetPdf
 
     private function fracWidth(int $p, int $q, float $size): float
     {
-        $this->pdf->SetFont('Helvetica', 'B', $size);
-        return max($this->pdf->GetStringWidth((string) $p), $this->pdf->GetStringWidth((string) $q)) + 1.6;
+        return max($this->pdf->ScriptWidth((string) $p, $size), $this->pdf->ScriptWidth((string) $q, $size)) + 2.0;
     }
 
-    /** Stablet brøk sentrert om (x, yMid). x er venstre kant. */
+    /** Stablet brøk i skoleskrift. x er venstre kant, og yMid er brøkstreken. */
     private function drawFrac(float $x, float $yMid, int $p, int $q, float $size): void
     {
         $pdf = $this->pdf;
         $w = $this->fracWidth($p, $q, $size);
-        $pdf->SetFont('Helvetica', 'B', $size);
-        $pdf->SetTextColor(...self::INK);
-        $pdf->TextCentered($x + $w / 2, $yMid - 0.9, (string) $p);
-        $pdf->TextCentered($x + $w / 2, $yMid + 0.9 + $this->capH($size), (string) $q);
+        $cap = $this->capH($size);
+        $pdf->Script($x + $w / 2, $yMid - 1.1 - $cap / 2, (string) $p, $size, 'C');
+        $pdf->Script($x + $w / 2, $yMid + 1.1 + $cap / 2, (string) $q, $size, 'C');
         $pdf->SetDrawColor(...self::INK);
-        $pdf->SetLineWidth(0.25);
-        $pdf->LineExact($x + 0.3, $yMid, $x + $w - 0.3, $yMid);
+        $pdf->SetLineWidth(self::FRAME);
+        $pdf->LineExact($x, $yMid, $x + $w, $yMid);
     }
 
     /* ======================================================= Egne tokens */
@@ -491,21 +443,21 @@ final class RodPdfGenerator extends WorksheetPdf
     protected function customLineHeight(array $types): ?float
     {
         if (array_intersect($types, ['frac', 'fracbox'])) {
-            return 11.0;
+            return in_array('fracbox', $types, true) ? 14.0 : 12.0;
         }
-        return in_array('rod', $types, true) ? 9.5 : null;
+        return in_array('rod', $types, true) ? (in_array('box', $types, true) ? 9.0 : 7.4) : null;
     }
 
     protected function customTokenWidth(array $t, float $size): ?float
     {
         return match ($t[0]) {
-            'rod'     => $t[1] * self::ROD_S + 1.0,
+            'rod'     => ($t[1] * self::ROD_S + 1.0) * $this->k,
             'strong'  => (function () use ($t, $size) {
                 $this->pdf->SetFont('Helvetica', 'B', $size);
                 return $this->pdf->GetStringWidth(LabelPdf::enc($t[1]));
             })(),
-            'frac'    => $this->fracWidth($t[1], $t[2], $size * 0.85) + 1.0,
-            'fracbox' => 9.0,
+            'frac'    => $this->fracWidth($t[1], $t[2], $size) + 1.0,
+            'fracbox' => 9.0 * $this->k,
             default   => null,
         };
     }
@@ -515,7 +467,7 @@ final class RodPdfGenerator extends WorksheetPdf
         $pdf = $this->pdf;
         switch ($t[0]) {
             case 'rod':
-                $this->drawRod($x + 0.5, $yMid - self::ROD_H / 2, $t[1], self::ROD_S, self::ROD_H, true);
+                $this->drawRod($x + 0.5, $yMid - self::ROD_H * $this->k / 2, $t[1], self::ROD_S * $this->k, self::ROD_H * $this->k, true);
                 return true;
             case 'strong':
                 $pdf->SetFont('Helvetica', 'B', $size);
@@ -523,18 +475,19 @@ final class RodPdfGenerator extends WorksheetPdf
                 $pdf->TextUtf8($x, $yMid + $this->capH($size) / 2, $t[1]);
                 return true;
             case 'frac':
-                $this->drawFrac($x + 0.5, $yMid, $t[1], $t[2], $size * 0.85);
+                $this->drawFrac($x + 0.5, $yMid, $t[1], $t[2], $size);
                 return true;
             case 'fracbox':
+                $k = $this->k;
                 $pdf->SetDrawColor(...self::INK);
-                $pdf->SetLineWidth(0.25);
-                $pdf->RectExact($x + 1.5, $yMid - 5.2, 6, 4.4, 'D');
-                $pdf->RectExact($x + 1.5, $yMid + 0.8, 6, 4.4, 'D');
-                $pdf->LineExact($x + 0.8, $yMid, $x + 8.2, $yMid);
+                $pdf->SetLineWidth(self::FRAME);
+                $pdf->RectExact($x + 1.2 * $k, $yMid - 6.4 * $k, 6.6 * $k, 5.4 * $k, 'D');
+                $pdf->RectExact($x + 1.2 * $k, $yMid + 1.0 * $k, 6.6 * $k, 5.4 * $k, 'D');
+                $pdf->LineExact($x + 0.6, $yMid, $x + 8.4 * $k, $yMid);
                 if (isset($t[1]) && str_contains((string) $t[1], '/')) {
                     [$num, $den] = explode('/', (string) $t[1], 2);
-                    $this->answerInBox($x + 1.5, $yMid - 5.2, 6, 4.4, $num, 8);
-                    $this->answerInBox($x + 1.5, $yMid + 0.8, 6, 4.4, $den, 8);
+                    $this->answerInBox($x + 1.2 * $k, $yMid - 6.4 * $k, 6.6 * $k, 5.4 * $k, $num, $size * 0.85);
+                    $this->answerInBox($x + 1.2 * $k, $yMid + 1.0 * $k, 6.6 * $k, 5.4 * $k, $den, $size * 0.85);
                 }
                 return true;
         }

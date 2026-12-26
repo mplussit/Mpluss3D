@@ -417,7 +417,7 @@ final class Base10Tasks
 
         return [
             'add' => $this->pick($addEasy, $addHard, '+', $perOp),
-            'sub' => $this->pick($subEasy, $subHard, '–', $perOp),   // tankestrek: U+2212 finnes ikke i PDF-fontene
+            'sub' => $this->pick($subEasy, $subHard, '−', $perOp),
         ];
     }
 

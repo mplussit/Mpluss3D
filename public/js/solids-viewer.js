@@ -91,7 +91,7 @@ export class SolidViewer extends ModelViewer {
         const geo = this.geo;
         const t = Math.max(0.35, Math.max(...geo.size_mm) * 0.009);
         const edgeMat = this.edgeMat ??= new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 0.5 });
-        const vertMat = this.vertMat ??= new THREE.MeshStandardMaterial({ color: 0xfffdf9, roughness: 0.4 });
+        const vertMat = this.vertMat ??= new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
         for (const e of geo.edges) {
             if (e.kind === 'line') {
                 const a = new THREE.Vector3(...e.a);

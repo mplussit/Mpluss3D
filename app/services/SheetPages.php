@@ -5,11 +5,13 @@ declare(strict_types=1);
  * Felles for arkene til spillene (Kulespill og Blinkspill): sider av enkle
  * tegneelementer i millimeter fra øvre venstre hjørne:
  *
- *   ['k' => 'rect',   'x', 'y', 'w', 'h', 'f' => fyll, 's' => strek, 'lw', 'd' => [på, av]]
+ *   ['k' => 'rect',   'x', 'y', 'w', 'h', 'f' => fyll, 's' => strek, 'lw', 'd' => [på, av], 'r' => hjørneradius]
  *   ['k' => 'line',   'x1', 'y1', 'x2', 'y2', 's', 'lw', 'd']
  *   ['k' => 'circle', 'x', 'y', 'r', 'f', 's', 'lw', 'd']
  *   ['k' => 'poly',   'p' => [[x, y], …], 'f', 's', 'lw', 'open' => true for åpen linje]
- *   ['k' => 'text',   'x', 'y' (grunnlinje), 't', 'sz' (mm), 'b' (fet), 'c' (farge), 'a' (L, C, R)]
+ *   ['k' => 'text',   'x', 'y' (grunnlinje), 't', 'sz' (mm), 'b' (fet), 'c' (farge), 'a' (L, C, R),
+ *                     'ss' => true, 'mw' => bredde for skoleskrift i PDF-en (svar)]
+ *   ['k' => 'margin', 't'] logoen og margteksten til høyre (bare i PDF-en)
  *   ['k' => 'group',  'm' => [a, b, c, d, e, f], 'items' => [...]]
  *       elementer i et eget koordinatsystem: (x, y) → (a·x + c·y + e, b·x + d·y + f),
  *       som SVG-attributtet transform="matrix(a b c d e f)"
@@ -22,14 +24,23 @@ abstract class SheetPages
     public const PAGE_W = 210.0;
     public const PAGE_H = 297.0;
 
-    protected const M = 18.0;                 // marg på oppgavesidene
-    protected const INK = '#161616';
-    protected const INK2 = '#5d5a55';
-    protected const ACCENT = '#a33f0e';
-    protected const ORANGE = '#f36d21';
-    protected const RULE = '#d9d2c4';
-    protected const SOFT = '#f3efe7';
-    protected const ANSWER = '#c81e1e';
+    // Samme mål, streker og farger som WorksheetPdf (stilen i M+ matematikk)
+    protected const M = 10.8;                 // innholdet begynner her …
+    protected const RIGHT = 278.3;            // … og slutter her; margen til høyre er til logoen
+    protected const TOP = 25.0;
+    protected const BOTTOM = 199.2;
+    protected const INK = '#000000';
+    protected const INK2 = '#444444';
+    protected const LINE = '#777777';
+    protected const RULE = '#bbbbbb';
+    protected const SOFT = '#f2f2f2';
+    protected const FRAME = 0.33;             // rammer og svarlinjer
+    protected const TABLE = 0.42;             // tabeller og tekstruter
+    protected const PAD = 4.2;                // luft inni en rute
+    protected const COLUMN_GAP = 5.0;
+    protected const PT8 = 2.83;               // 8 pt i mm, den minste skriften på arket
+    protected const PT10 = 3.53;
+    protected const PT12 = 4.24;
     private const PT = 25.4 / 72;             // mm per punkt
 
     /** Gjeldende side: alle sidene er liggende (som i M+ matematikk). */
@@ -48,17 +59,11 @@ abstract class SheetPages
         $this->metrics = new LabelPdf();
     }
 
-    /** Øverst på hver side, f.eks. «M+ 3D  ·  BLINKSPILL». */
-    abstract protected function kicker(): string;
+    /** Navnet på spillet, først i overskriften på hver side: «Kulespill A». */
+    abstract protected function gameName(): string;
 
-    /** Bunnteksten (innstillingene), samme på alle sider. */
+    /** Innstillingene i margteksten, samme på alle sider. */
     abstract protected function footerText(): string;
-
-    /** Et merke til venstre for tittelen (tomt når spillet ikke har noe). */
-    protected function badge(float $x, float $y, float $size): array
-    {
-        return [];
-    }
 
     /** @return list<list<int>> */
     public static function combinations(int $n, int $k, int $start = 0): array
@@ -75,21 +80,22 @@ abstract class SheetPages
         return $out;
     }
 
-    /** Regnetegnet slik det skrives på arket. «–» (tankestrek) har samme bredde som et siffer. */
+    /** Regnetegnet slik det skrives i M+: ekte minustegn, · for gange og : for dele. */
     public static function opSign(string $op): string
     {
-        return ['+' => '+', '-' => '–', '*' => '×', '/' => ':'][$op];
+        return ['+' => '+', '-' => '−', '*' => '·', '/' => ':'][$op];
     }
 
     /* ------------------------------------------------------------- Sider */
 
-    protected function addPage(string $kind, string $label, ?int $variant, array $items): void
+    /** @param bool $name «Navn:» øverst til høyre. I fasiten står «FASIT» der på sidene som har svar. */
+    protected function addPage(string $kind, string $label, ?int $variant, array $items, bool $name = false): void
     {
-        $items[] = $this->text(self::M, $this->ph - 6.5, $this->footerText(), 2.3, false, '#828282');
         if ($this->fasit && $this->pageAnswers) {
-            // «FASIT» øverst til høyre (til venstre for «Sett n» hvis den står der).
-            $x = $this->pw - self::M - ($variant ? $this->tw("Sett $variant", 2.82, true) + 5 : 0);
-            $items[] = $this->text($x, 13, 'FASIT', 2.82, true, self::ANSWER, 'R');
+            $items[] = $this->text(self::RIGHT, 10 + 0.359 * 4.94, 'FASIT', 4.94, true, self::INK, 'R');
+        } elseif ($name) {
+            $items[] = $this->text(self::RIGHT - 63, 11.5, 'Navn:', self::PT12, false, self::INK2);
+            $items[] = ['k' => 'line', 'x1' => self::RIGHT - 50, 'y1' => 12, 'x2' => self::RIGHT, 'y2' => 12, 's' => self::INK, 'lw' => self::FRAME];
         }
         $this->pages[] = [
             'kind' => $kind, 'label' => $label, 'variant' => $variant,
@@ -100,12 +106,13 @@ abstract class SheetPages
         $this->pageAnswers = false;
     }
 
-    /** «Side n av m» på alle sidene. */
+    /** Logoen og margteksten med «Side n av m» på alle sidene. */
     protected function numberPages(): void
     {
         $total = count($this->pages);
         foreach ($this->pages as $i => &$page) {
-            $page['items'][] = $this->text($page['w'] - self::M, $page['h'] - 6.5, 'Side ' . ($i + 1) . " av $total", 2.3, false, '#828282', 'R');
+            $page['items'][] = ['k' => 'margin', 't' => 'M+ 3D · ' . $this->gameName() . ' · ' . $this->footerText()
+                . " · Side\u{A0}" . ($i + 1) . "\u{A0}av\u{A0}$total"];
         }
         unset($page);
     }
@@ -116,35 +123,144 @@ abstract class SheetPages
         [$this->pw, $this->ph] = $landscape ? [self::PAGE_H, self::PAGE_W] : [self::PAGE_W, self::PAGE_H];
     }
 
-    /** Innhold slutter over bunnteksten. */
-    protected function bottom(): float
-    {
-        return $this->ph - 21.0;
-    }
-
-    /** Topptekst, tittel og ingress som de andre PDF-ene. @return array{0:list<array>,1:float} */
+    /** Overskrift og instruksjon som på arkene i M+ matematikk. @return array{0:list<array>,1:float} elementene og y under */
     protected function header(string $title, ?int $num, string $lead): array
     {
-        $badge = $this->badge(self::M, 17.5, 10.5);
-        $tx = self::M + ($badge ? 14 : 0);
-        $items = [
-            ...$badge,
-            $this->text($tx, 13, $this->kicker(), 2.82, true, self::ACCENT),
-            $this->text($tx, 25, $title, 7.76, true, self::INK),
-            ['k' => 'rect', 'x' => $tx, 'y' => 28.5, 'w' => 14, 'h' => 1.2, 'f' => self::ORANGE],
-        ];
-        if ($num) {
-            $items[] = $this->text($this->pw - self::M, 13, "Sett $num", 2.82, true, self::INK2, 'R');
+        $heading = $this->gameName() . ($title !== '' ? " · $title" : '') . ($num ? " · Sett $num" : '');
+        $items = [$this->text(self::M, 10 + 0.359 * 7.06, $heading, 7.06, true, self::INK)];
+        if ($lead === '') {
+            return [$items, 19.0];
         }
-        $y = 36.5;
-        if ($lead !== '') {
-            foreach ($this->wrap($lead, 3.7, $this->pw - 2 * self::M) as $line) {
-                $items[] = $this->text(self::M, $y, $line, 3.7, false, self::INK2);
-                $y += 5;
+        $lines = $this->wrap($lead, self::PT12, self::RIGHT - self::M);
+        foreach ($lines as $i => $line) {
+            $items[] = $this->text(self::M, 17.9 + 0.359 * self::PT12 + 5.4 * $i, $line, self::PT12, false, self::INK2);
+        }
+        return [$items, self::TOP + 5.4 * (count($lines) - 1)];
+    }
+
+    /** Kontrollinje på nøyaktig 100 mm med tekst til høyre. (x, y) er venstre ende. */
+    protected function ruler(float $x, float $y): array
+    {
+        $items = [['k' => 'line', 'x1' => $x, 'y1' => $y, 'x2' => $x + 100, 'y2' => $y, 's' => self::INK, 'lw' => 0.2]];
+        for ($mm = 0; $mm <= 100; $mm += 5) {
+            $items[] = ['k' => 'line', 'x1' => $x + $mm, 'y1' => $y, 'x2' => $x + $mm, 'y2' => $y - ($mm % 10 ? 1.8 : 3.0), 's' => self::INK, 'lw' => 0.2];
+        }
+        $items[] = $this->text($x + 104, $y, 'Kontrollinje: skal være nøyaktig 100 mm', self::PT10, false, self::INK2);
+        return $items;
+    }
+
+    /* --------------------------------------------- Oppgaver i ruter, to spalter */
+
+    /**
+     * Legger oppgavene i to spalter: hver del har en grå tittelrad med instruksjonen under,
+     * og oppgavene i ruter som deler ramme. En del holdes samlet i én spalte når det ikke
+     * gir flere sider.
+     * @param list<array{title:string,text:string,rows:list<array{float,callable(float,float,float):array}>}> $sections
+     */
+    protected function flowTasks(array $sections, ?int $num, string $lead, string $label): void
+    {
+        [$first, $top] = $this->header('Oppgaver', $num, $lead);
+        $cw = (self::RIGHT - self::M - self::COLUMN_GAP) / 2;
+        foreach ($sections as $i => &$s) {
+            $s['title'] = ($i + 1) . ' · ' . $s['title'];
+            $s['lines'] = $this->wrap($s['text'], self::PT12, $cw - 2 * self::PAD);
+            $s['head'] = 8 + 3 + 5.4 * count($s['lines']) + 1.5;
+        }
+        unset($s);
+        $loose = $this->arrange($sections, $top, false);
+        $tight = $this->arrange($sections, $top, true);
+        $pages = max(array_column($tight, 0)) <= max(array_column($loose, 0)) ? $tight : $loose;
+
+        $items = $first;
+        $page = 0;
+        foreach ($pages as [$col, $y, $si, $ri, $h]) {
+            if (intdiv($col, 2) !== $page) {
+                $this->addPage('tasks', $label, $num, $items, $page === 0);
+                [$items] = $this->header('Oppgaver (fortsatt)', $num, '');
+                $page = intdiv($col, 2);
             }
-            $y += 5;
+            $x = self::M + ($col % 2) * ($cw + self::COLUMN_GAP);
+            $s = $sections[$si];
+            if ($ri === null) {
+                $items[] = ['k' => 'rect', 'x' => $x, 'y' => $y, 'w' => $cw, 'h' => 8, 'f' => self::SOFT];
+                $items[] = $this->text($x + self::PAD, $y + 4 + 0.359 * 4.59, $s['title'], 4.59, true, self::INK);
+                foreach ($s['lines'] as $i => $line) {
+                    $items[] = $this->text($x + self::PAD, $y + 14.2 + 5.4 * $i, $line, self::PT12, false, self::INK);
+                }
+            } else {
+                array_push($items, ...($s['rows'][$ri][1])($x, $y, $cw));
+            }
+            $items[] = ['k' => 'rect', 'x' => $x, 'y' => $y, 'w' => $cw, 'h' => $h, 's' => self::INK, 'lw' => self::FRAME];
         }
-        return [$items, $y];
+        $this->addPage('tasks', $label, $num, $items, $page === 0);
+    }
+
+    /** @return list<array{int,float,int,?int,float}> [spalte, y, del, rad (null = tittelen), høyde] */
+    private function arrange(array $sections, float $top, bool $keep): array
+    {
+        $out = [];
+        $col = 0;
+        $start = fn(int $c): float => $c < 2 ? $top : 19.0;
+        $y = $top;
+        foreach ($sections as $si => $s) {
+            $heights = array_column($s['rows'], 0);
+            $need = $s['head'] + ($keep ? array_sum($heights) : $heights[0]);
+            if ($y > $start($col) && $y + $need > self::BOTTOM + 0.01) {
+                $y = $start(++$col);
+            }
+            $out[] = [$col, $y, $si, null, $s['head']];
+            $y += $s['head'];
+            foreach ($heights as $ri => $h) {
+                if ($y + $h > self::BOTTOM + 0.01) {
+                    $y = $start(++$col);
+                }
+                $out[] = [$col, $y, $si, $ri, $h];
+                $y += $h;
+            }
+            $y += self::COLUMN_GAP;
+        }
+        // Får alt plass i venstre spalte, står den siste delen øverst i den høyre.
+        $last = count($sections) - 1;
+        if ($col === 0 && $last > 0) {
+            $shift = null;
+            foreach ($out as &$o) {
+                if ($o[2] === $last) {
+                    $shift ??= $o[1] - $top;
+                    [$o[0], $o[1]] = [1, $o[1] - $shift];
+                }
+            }
+        }
+        return $out;
+    }
+
+    /** «Også: …» under en oppgave med flere løsninger (bare i fasiten). Det som ikke får plass, telles. */
+    protected function alsoLine(float $x, float $y, float $w, array $solutions): array
+    {
+        if (!$this->fasit || !$solutions) {
+            return [];
+        }
+        $line = 'Også: ';
+        foreach ($solutions as $i => $sol) {
+            $try = $line . ($i ? ',  ' : '') . $sol;
+            $left = count($solutions) - $i - 1;
+            if ($this->tw($try . ($left ? "  og $left til" : ''), self::PT8) > $w) {
+                $line .= ($i ? '  og ' : '') . ($left + 1) . ($i ? ' til' : ' andre løsninger');
+                break;
+            }
+            $line = $try;
+        }
+        return [$this->text($x, $y, $line, self::PT8, false, self::INK)];
+    }
+
+    /** Oppgavebokstaven: a), b), … */
+    protected function tag(float $x, float $mid, int $i): array
+    {
+        return $this->text($x, $mid + 0.359 * self::PT12, chr(97 + $i) . ')', self::PT12, true, self::INK);
+    }
+
+    protected function box(float $x, float $y, float $w, float $h): array
+    {
+        return ['k' => 'rect', 'x' => $x, 'y' => $y, 'w' => $w, 'h' => $h, 's' => self::INK, 'lw' => self::FRAME];
     }
 
     /* ------------------------------------------------------------- Tekst */
@@ -160,7 +276,7 @@ abstract class SheetPages
             return [];
         }
         $size = min($size, $size * $w / max(0.1, $this->tw($s, $size, true)));
-        return [$this->text($cx, $mid + 0.359 * $size, $s, $size, true, self::ANSWER, 'C')];
+        return [$this->text($cx, $mid + 0.359 * $size, $s, $size, true, self::INK, 'C') + ['ss' => true, 'mw' => $w]];
     }
 
     protected function text(float $x, float $y, string $t, float $size, bool $bold, string $color, string $align = 'L'): array
@@ -180,7 +296,7 @@ abstract class SheetPages
     {
         $lines = [];
         $line = '';
-        foreach (preg_split('/\s+/u', trim($text)) as $word) {
+        foreach (preg_split(LabelPdf::WORD_BREAK, trim($text)) as $word) {
             $try = $line === '' ? $word : "$line $word";
             if ($line !== '' && $this->tw($try, $size) > $width) {
                 $lines[] = $line;

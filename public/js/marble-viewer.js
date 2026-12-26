@@ -21,7 +21,7 @@ const VIEWS = {
 
 const BOARD = 0xf36d21;
 const SIDE = 0x3fb56e;
-const TRAY = 0xcfc8bb;
+const TRAY = 0xc3cad4;
 const PIN = 0x2e6db4;
 const PAPER = 0.1;              // arkets tykkelse
 const LIFT = 150;               // så høyt spillet løftes for å vise arket

@@ -9,7 +9,7 @@
  */
 declare(strict_types=1);
 header('X-Content-Type-Options: nosniff');
-$v = '1';
+$v = '2';
 // Avsnitt om sider som ikke er publisert i dette miljøet (utkast), vises ikke.
 $site = require __DIR__ . '/../../app/config/pages.php';
 $site = published_pages($site);
@@ -21,9 +21,6 @@ $shown = static fn(string $slug): bool => isset($site['pages'][$slug]);
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>M+ 3D – hjelp</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400..700&display=swap">
     <link rel="stylesheet" href="hjelp.css?v=<?= $v ?>">
 </head>
 <body>
@@ -79,28 +76,28 @@ $shown = static fn(string $slug): bool => isset($site['pages'][$slug]);
     <figure class="flow" aria-label="Fra M+ 3D til ferdig konkret og ark">
         <svg viewBox="0 0 760 210" role="img" aria-labelledby="flow-title">
             <title id="flow-title">M+ 3D lager en 3MF-fil som åpnes i sliceren og printes på 3D-printeren, og en PDF som skrives ut på vanlig skriver.</title>
-            <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#5d5a55"/></marker></defs>
-            <g font-family="Figtree, system-ui, sans-serif" font-size="15" text-anchor="middle">
-                <rect x="10" y="70" width="150" height="70" rx="6" fill="#fffdf9" stroke="#161616" stroke-width="1.5"/>
-                <text x="85" y="101" font-weight="700">M+ 3D</text><text x="85" y="122" fill="#5d5a55" font-size="13">velg og still inn</text>
+            <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#5f6b7a"/></marker></defs>
+            <g font-family="Segoe UI, system-ui, sans-serif" font-size="15" text-anchor="middle">
+                <rect x="10" y="70" width="150" height="70" rx="6" fill="#ffffff" stroke="#b7c0cc" stroke-width="1.5"/>
+                <text x="85" y="101" font-weight="700">M+ 3D</text><text x="85" y="122" fill="#5f6b7a" font-size="13">velg og still inn</text>
 
-                <path d="M160 92 C200 92 200 45 238 45" fill="none" stroke="#5d5a55" stroke-width="1.6" marker-end="url(#arr)"/>
-                <path d="M160 118 C200 118 200 165 238 165" fill="none" stroke="#5d5a55" stroke-width="1.6" marker-end="url(#arr)"/>
+                <path d="M160 92 C200 92 200 45 238 45" fill="none" stroke="#5f6b7a" stroke-width="1.6" marker-end="url(#arr)"/>
+                <path d="M160 118 C200 118 200 165 238 165" fill="none" stroke="#5f6b7a" stroke-width="1.6" marker-end="url(#arr)"/>
 
-                <rect x="240" y="15" width="130" height="60" rx="6" fill="#fde3d2" stroke="#f36d21" stroke-width="1.5"/>
-                <text x="305" y="42" font-weight="700">3MF-fil</text><text x="305" y="61" fill="#5d5a55" font-size="13">byggeplaten</text>
-                <path d="M370 45 H418" stroke="#5d5a55" stroke-width="1.6" marker-end="url(#arr)"/>
-                <rect x="420" y="15" width="150" height="60" rx="6" fill="#fffdf9" stroke="#161616" stroke-width="1.5"/>
-                <text x="495" y="42" font-weight="700">Slicer</text><text x="495" y="61" fill="#5d5a55" font-size="13">programmet til printeren</text>
-                <path d="M570 45 H618" stroke="#5d5a55" stroke-width="1.6" marker-end="url(#arr)"/>
-                <rect x="620" y="15" width="130" height="60" rx="6" fill="#fffdf9" stroke="#161616" stroke-width="1.5"/>
-                <text x="685" y="42" font-weight="700">3D-printer</text><text x="685" y="61" fill="#5d5a55" font-size="13">konkretene</text>
+                <rect x="240" y="15" width="130" height="60" rx="6" fill="#e8f0fe" stroke="#1f6feb" stroke-width="1.5"/>
+                <text x="305" y="42" font-weight="700">3MF-fil</text><text x="305" y="61" fill="#5f6b7a" font-size="13">byggeplaten</text>
+                <path d="M370 45 H418" stroke="#5f6b7a" stroke-width="1.6" marker-end="url(#arr)"/>
+                <rect x="420" y="15" width="150" height="60" rx="6" fill="#ffffff" stroke="#b7c0cc" stroke-width="1.5"/>
+                <text x="495" y="42" font-weight="700">Slicer</text><text x="495" y="61" fill="#5f6b7a" font-size="13">programmet til printeren</text>
+                <path d="M570 45 H618" stroke="#5f6b7a" stroke-width="1.6" marker-end="url(#arr)"/>
+                <rect x="620" y="15" width="130" height="60" rx="6" fill="#ffffff" stroke="#b7c0cc" stroke-width="1.5"/>
+                <text x="685" y="42" font-weight="700">3D-printer</text><text x="685" y="61" fill="#5f6b7a" font-size="13">konkretene</text>
 
-                <rect x="240" y="135" width="130" height="60" rx="6" fill="#e7eef8" stroke="#2e6db4" stroke-width="1.5"/>
-                <text x="305" y="162" font-weight="700">PDF-fil</text><text x="305" y="181" fill="#5d5a55" font-size="13">arkene</text>
-                <path d="M370 165 H618" stroke="#5d5a55" stroke-width="1.6" marker-end="url(#arr)"/>
-                <rect x="620" y="135" width="130" height="60" rx="6" fill="#fffdf9" stroke="#161616" stroke-width="1.5"/>
-                <text x="685" y="162" font-weight="700">Skriver</text><text x="685" y="181" fill="#5d5a55" font-size="13">ark på papir</text>
+                <rect x="240" y="135" width="130" height="60" rx="6" fill="#e8f0fe" stroke="#1f6feb" stroke-width="1.5"/>
+                <text x="305" y="162" font-weight="700">PDF-fil</text><text x="305" y="181" fill="#5f6b7a" font-size="13">arkene</text>
+                <path d="M370 165 H618" stroke="#5f6b7a" stroke-width="1.6" marker-end="url(#arr)"/>
+                <rect x="620" y="135" width="130" height="60" rx="6" fill="#ffffff" stroke="#b7c0cc" stroke-width="1.5"/>
+                <text x="685" y="162" font-weight="700">Skriver</text><text x="685" y="181" fill="#5f6b7a" font-size="13">ark på papir</text>
             </g>
         </svg>
     </figure>

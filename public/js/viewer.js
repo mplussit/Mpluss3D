@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 
-const PAPER = 0xfffdf9;
+const PAPER = 0xffffff;
 
 export class ModelViewer {
     /**
@@ -93,15 +93,15 @@ export class ModelViewer {
     }
 
     addGround() {
-        // Lyst ruteark: 10 mm-ruter (#d9d2c4) og 5 mm-ruter (#e9e3d7) som tones
+        // Lyst ruteark: 10 mm-ruter (#d5dbe3) og 5 mm-ruter (#e8ecf1) som tones
         // ut mot kantene. Linjene tegnes i shaderen, så de er skarpe ved alle zoomnivåer.
         // Fargene skrives direkte (sRGB) og blir derfor nøyaktig som angitt.
         this.gridMaterial = new THREE.ShaderMaterial({
             transparent: true,
             depthWrite: false,
             uniforms: {
-                uMajor: { value: new THREE.Color(0xd9d2c4) },
-                uMinor: { value: new THREE.Color(0xe9e3d7) },
+                uMajor: { value: new THREE.Color(0xd5dbe3) },
+                uMinor: { value: new THREE.Color(0xe8ecf1) },
                 uFade: { value: new THREE.Vector2(45, 110) },
                 uCenter: { value: new THREE.Vector2(0, 0) },
             },
@@ -324,15 +324,15 @@ export function makeTextSprite(text) {
     canvas.width = 256;
     canvas.height = 64;
     const ctx = canvas.getContext('2d');
-    ctx.font = '600 32px Figtree, system-ui, Segoe UI, Arial, sans-serif';
+    ctx.font = '600 32px Segoe UI, system-ui, Arial, sans-serif';
     const w = Math.min(248, ctx.measureText(text).width + 28);
     ctx.fillStyle = 'rgba(255,253,249,0.94)';
     roundRect(ctx, (256 - w) / 2, 8, w, 48, 4);
     ctx.fill();
-    ctx.strokeStyle = '#d9d2c4';
+    ctx.strokeStyle = '#b7c0cc';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.fillStyle = '#161616';
+    ctx.fillStyle = '#1f2933';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, 128, 33);

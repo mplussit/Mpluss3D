@@ -47,7 +47,7 @@ final class Base10PdfGenerator extends WorksheetPdf
 
     protected function kicker(): string
     {
-        return 'M+ 3D  ·  BASE 10';
+        return 'M+ 3D · Base 10';
     }
 
     protected function pageCount(): int
@@ -63,8 +63,7 @@ final class Base10PdfGenerator extends WorksheetPdf
             $set[] = $this->model->countName($t, $p['counts'][$t]);
         }
         return sprintf(
-            'M+ 3D · %s v%d · enhet %s mm · avrunding %s mm · rutenett %s%s · sett: %s',
-            $this->model->definition()['id'], $this->model->definition()['version'],
+            'enhet %s mm · avrunding %s mm · rutenett %s%s · sett: %s',
             Base10Model::fmt($p['unit']), Base10Model::fmt($p['edge_radius']),
             $p['grid'] ? Base10Model::fmt($p['groove_depth']) . ' × ' . Base10Model::fmt($p['groove_width']) . ' mm' : 'av',
             in_array('tusener', $p['types'], true) ? ' · tusener ' . ($p['hollow'] ? 'hul ' . Base10Model::fmt($p['wall']) . ' mm' : 'massiv') : '',
@@ -80,8 +79,7 @@ final class Base10PdfGenerator extends WorksheetPdf
         $p = $this->p;
         $parts = $this->model->parts($p);
         $y = $this->header(1, 'Base 10 – plassverdimateriell', tab: 'Oversikt', lead: sprintf(
-            'Klosser til 3D-printing som viser titallsystemet. Alle klossene er bygd av samme enhet (%s mm), '
-            . 'så ti enere er like lange som en tier, ti tiere like store som en hundrer, og ti hundrere like store som en tusener.',
+            'Klossene viser titallsystemet. Alle er bygd av samme enhet (%s mm), så ti av en type er like store som én av neste type.',
             Base10Model::fmt($p['unit'])
         ));
         [[$xL, $W], [$xR, $wR]] = $this->twoColumns();
@@ -100,126 +98,93 @@ final class Base10PdfGenerator extends WorksheetPdf
         };
         $s = 3.0;
         [$items, $totalW] = $layout($s);
-        while ($s > 1.5 && ($totalW + 6 * (count($items) - 1) > $W || max(array_column($items, 2)) > 48)) {
+        while ($s > 1.5 && ($totalW + 6 * (count($items) - 1) > $W || max(array_column($items, 2)) > 50)) {
             $s -= 0.25;
             [$items, $totalW] = $layout($s);
         }
         $gap = count($items) > 1 ? max(0.0, min(14.0, ($W - $totalW) / (count($items) - 1))) : 0;
         $maxH = max(array_column($items, 2));
         $x = $xL + ($W - $totalW - $gap * (count($items) - 1)) / 2;
-        $base = $y + 2 + $maxH;
+        $base = $y + $maxH;
         foreach ($items as [$part, $w, $h]) {
             $i = $part['info'];
             $cell = max($w, 26);
             $this->drawBlock($x + ($cell - $w) / 2, $base, $i['type'], $s);
             $cx = $x + $cell / 2;
-            $pdf->SetFont('Helvetica', 'B', 9.5);
+            $pdf->SetFont('Helvetica', 'B', 11);
             $pdf->SetTextColor(...self::INK);
             $pdf->TextCentered($cx, $base + 6, ucfirst($i['name']) . '  ·  ' . $i['value']);
-            $pdf->SetFont('Helvetica', '', 7.5);
+            $pdf->SetFont('Helvetica', '', 9);
             $pdf->SetTextColor(...self::INK2);
-            $pdf->TextCentered($cx, $base + 10, implode(' × ', array_map([Base10Model::class, 'fmt'], $i['size_mm'])) . ' mm');
+            $pdf->TextCentered($cx, $base + 10.5, implode(' × ', array_map([Base10Model::class, 'fmt'], $i['size_mm'])) . ' mm');
             $x += $cell + $gap;
         }
-        $y = $base + 17;
+        $y = $base + 16;
 
         // --- Tabell: hva skal skrives ut (fargen som en rute foran navnet) ----
-        $y = $this->subheadingAt($xL, $y, 'Dette skal skrives ut') + 1.5;
-        $cols = [['Objekt', 31], ['Verdi', 11], ['Mål (mm)', 24], ['STL-fil', 31], ['Antall', 15], ['PLA', 12.5]];
-        $rowH = 6.5;
-        $pdf->SetFillColor(...self::SOFT);
-        $pdf->RectExact($xL, $y, $W, $rowH, 'F');
-        $pdf->SetFont('Helvetica', 'B', 8.5);
-        $pdf->SetTextColor(...self::INK);
-        $x = $xL;
-        foreach ($cols as [$label, $w]) {
-            $pdf->TextUtf8($x + 1.5, $y + 4.5, $label);
-            $x += $w;
-        }
-        $y += $rowH;
+        $y = $this->subheadingAt($xL, $y, 'Dette skal skrives ut');
+        $rows = [];
         $pieces = 0;
         $grams = 0.0;
-        $pdf->SetLineWidth(0.2);
         foreach ($parts as $part) {
             $i = $part['info'];
             $pieces += $part['count'];
             $g = $part['count'] * $i['material']['print_g'];
             $grams += $g;
-            $x = $xL;
-            $pdf->SetFillHex($i['color'], 0.35);
-            $pdf->SetDrawHex($i['color']);
-            $pdf->RectExact($x + 1.5, $y + 1.4, 5, 3.6, 'FD');
-            $pdf->SetFont('Helvetica', 'B', 8.5);
-            $pdf->SetTextColor(...self::INK);
-            $pdf->TextUtf8($x + 8, $y + 4.4, ucfirst($i['name']) . ($i['hollow'] ? ' (hul)' : ''));
-            $x += $cols[0][1];
-            $pdf->SetFont('Helvetica', '', 8.5);
-            $pdf->TextUtf8($x + 1.5, $y + 4.4, (string) $i['value']);
-            $x += $cols[1][1];
-            $pdf->TextUtf8($x + 1.5, $y + 4.4, implode(' × ', array_map([Base10Model::class, 'fmt'], $i['size_mm'])));
-            $x += $cols[2][1];
-            $pdf->SetFont('Courier', '', 7.5);
-            $pdf->TextUtf8($x + 1.5, $y + 4.4, $part['filename']);
-            $x += $cols[3][1];
-            $pdf->SetFont('Helvetica', 'B', 8.5);
-            $pdf->TextUtf8($x + 1.5, $y + 4.4, $part['count'] . ' stk');
-            $x += $cols[4][1];
-            $pdf->SetFont('Helvetica', '', 8.5);
-            $pdf->TextUtf8($x + 1.5, $y + 4.4, Base10Model::grams($g));
-            $y += $rowH;
-            $pdf->SetDrawColor(...self::RULE);
-            $pdf->LineExact($xL, $y, $xL + $W, $y);
+            $rows[] = [
+                function (float $x, float $y, float $w, float $h) use ($i, $pdf): void {
+                    $this->swatch($x, $y, $h, $i['color']);
+                    $pdf->SetFont('Helvetica', 'B', 9.5);
+                    $pdf->SetTextColor(...self::INK);
+                    $pdf->TextUtf8($x + 8, $y + ($h + $this->capH(9.5)) / 2, ucfirst($i['name']) . ($i['hollow'] ? ' (hul)' : ''));
+                },
+                (string) $i['value'], implode(' × ', array_map([Base10Model::class, 'fmt'], $i['size_mm'])),
+                $part['filename'], $part['count'] . ' stk', Base10Model::grams($g),
+            ];
         }
-        $pdf->SetFont('Helvetica', 'B', 9);
-        $pdf->SetTextColor(...self::INK);
-        $pdf->TextUtf8($xL + 1.5, $y + 4.6, 'Totalt');
-        $xCount = $xL + array_sum(array_column(array_slice($cols, 0, 4), 1));
-        $pdf->TextUtf8($xCount + 1.5, $y + 4.6, "$pieces stk");
-        $pdf->TextUtf8($xCount + $cols[4][1] + 1.5, $y + 4.6, Base10Model::grams($grams));
-        $y += 7.5;
-        $pdf->SetFont('Helvetica', '', 8);
-        $pdf->SetTextColor(...self::INK2);
-        $pdf->SetXY($xL - 1, $y);
-        $pdf->MultiCell($W + 2, 3.8, LabelPdf::enc(sprintf(
-            'Filament er et overslag for PLA med 2 vegger og 15 %% fyll. Med settet kan elevene bygge alle tall opp til %d.',
+        $y = $this->table($xL, $y, [['Objekt', 33], ['Verdi', 13], ['Mål (mm)', 26], ['STL-fil', 30], ['Antall', 15.25, 'L', true], ['PLA', 14]],
+            $rows, 7.4, 9.5, ['Totalt', '', '', '', "$pieces stk", Base10Model::grams($grams)]) + 1.5;
+        $y = $this->paragraph($y, sprintf(
+            'PLA-vekten er et overslag med 2 vegger og 15 %% fyll. Med settet kan elevene bygge alle tall opp til %d.',
             $this->tasks->largestCanonical()
-        )));
-        $y = $pdf->GetY() + 6;
+        ), 9, $xL, $W, self::INK2) + 3;
 
         // --- Teksten: høyre spalte (og under tabellen hvis det trengs) ------
-        $print = 'Klossene ligger slik de skal skrives ut og trenger ikke støtte. Kantene mot byggeplaten har en liten fas i stedet for avrunding, '
-            . 'så det ikke blir overheng. Anbefalt: PLA, 0,2 mm laghøyde, 2–3 vegger, 15 % fyll.';
+        $print = 'Klossene ligger slik de skal skrives ut, og trenger ikke støtte. Anbefalt: PLA, 0,2 mm laghøyde, 2–3 vegger og 15 % fyll.';
         if (in_array('tusener', $p['types'], true)) {
             $print .= $p['hollow']
-                ? ' Den hule tusenerkuben skrives ut med den åpne siden opp (som en kopp), så den ikke trenger støtte eller lange broer. Snu den etter utskrift.'
+                ? ' Den hule tusenerkuben skrives ut med den åpne siden opp. Snu den etter utskrift.'
                 : ' Den massive tusenerkuben bør skrives ut med lite fyll (10–15 %).';
         }
         $chain = function (float $x, float $y, float $w) use ($pdf): void {
-            $pdf->SetFont('Helvetica', 'B', 8.5);
-            $pdf->SetTextColor(...self::INK);
             $cw = $w / 3;
             foreach (['10 enere = 1 tier', '10 tiere = 1 hundrer', '10 hundrere = 1 tusener'] as $k => $txt) {
                 $pdf->SetFillColor(...self::SOFT);
-                $pdf->RectExact($x + $k * $cw + ($k ? 1.5 : 0), $y, $cw - 1.5, 7, 'F');
-                $pdf->TextCentered($x + $k * $cw + $cw / 2 + ($k ? 0.75 : -0.75), $y + 4.7, $txt);
+                $pdf->SetDrawColor(...self::LINE);
+                $pdf->SetLineWidth(0.25);
+                $pdf->RectExact($x + $k * $cw, $y + 0.5, $cw, 8, 'FD');
+                $size = 10;
+                do {
+                    $pdf->SetFont('Helvetica', 'B', $size);
+                } while ($pdf->GetStringWidth($txt) > $cw - 2 && ($size -= 0.5) >= 8);
+                $pdf->SetTextColor(...self::INK);
+                $pdf->TextCentered($x + ($k + 0.5) * $cw, $y + 4.5 + $this->capH($size) / 2, $txt);
             }
         };
         $this->flowText([
             ['h', 'Plassverdisystemet'],
-            ['p', 'Verdien til et siffer avhenger av plassen det står på. I tallet 243 betyr 2 to hundrere, '
-                . '4 fire tiere og 3 tre enere: 243 = 200 + 40 + 3. Når vi har ti av en type, kan vi bytte dem mot én av '
-                . 'neste type. Det er dette klossene gjør synlig:', 1.5],
-            ['box', 7.0, $chain],
+            ['p', 'Verdien til et siffer avhenger av plassen det står på: 243 = 200 + 40 + 3. Når vi har ti av en type, kan vi bytte dem mot én av '
+                . 'neste type. Det er dette klossene viser:'],
+            ['box', 9.5, $chain],
             ['h', 'Slik kan materiellet brukes'],
             ['li', 'Tell og grupper: Legg enere i grupper på ti og bytt hver gruppe mot en tier.'],
-            ['li', 'Bygg tall: Eleven bygger et tall med færrest mulig klosser og skriver hvor mange av hver type (side 2 og 3).'],
-            ['li', 'Veksle: Samme tall kan legges på flere måter, for eksempel 120 som 1 hundrer og 2 tiere eller som 12 tiere (side 4).'],
-            ['li', 'Regn: Legg begge tallene, slå sammen eller ta bort, og veksle når det trengs (side 5).'],
-            ['li', 'Plassverditabell: Legg klossene i riktig kolonne og skriv sifrene under (side 6).'],
-            ['gap', 4.2],
+            ['li', "Bygg tall: Eleven bygger et tall med færrest mulig klosser og skriver hvor mange av hver type (side\u{A0}2 og\u{A0}3)."],
+            ['li', "Veksle: Samme tall kan legges på flere måter. 120 kan være 1 hundrer og 2 tiere, eller 12 tiere (side\u{A0}4)."],
+            ['li', "Regn: Legg begge tallene, slå sammen eller ta bort, og veksle når det trengs (side\u{A0}5)."],
+            ['li', "Plassverditabell: Legg klossene i riktig kolonne og skriv sifrene under (side\u{A0}6)."],
             ['h', 'Utskrift'],
             ['p', $print],
-        ], [[$xR, $top, $wR], [$xL, $y, $W]]);
+        ], [[$xR, $top, $wR]]);
         $this->footer();
     }
 
@@ -253,48 +218,52 @@ final class Base10PdfGenerator extends WorksheetPdf
         $pdf = $this->pdf;
         $y = $this->header(3, 'Hvilket tall?', 'Se på klossene. Skriv tallet de viser. Bygg gjerne det samme med dine egne klosser.');
         $W = $this->contentW();
-        $answerW = 44.0;
-        $drawW = $W - 9 - $answerW - 4;
-        $no = 1;
-        foreach ($this->tasks->readTasks(7) as $task) {
-            $rep = $task['rep'];
-            $s = 1.8;
-            $natural = $this->groupWidth($rep, $s);
-            if ($natural > $drawW) {
-                $s *= $drawW / $natural;
-            }
-            $h = $this->groupHeight($rep, $s);
-            $rowH = max(16.0, $h + 6) + ($task['challenge'] ? 5 : 0);
-            if ($y + $rowH > $this->bottom()) {
+        $tasks = $this->tasks->readTasks(7);
+        // Oppgavene i ruter over hele bredden. Klossene er så store som høyden tillater.
+        $answerW = 62.0;
+        $drawW = $W - 13 - $answerW - 8;
+        $scaleOf = fn(array $rep, float $s): float => min($s, $s * $drawW / max(1, $this->groupWidth($rep, $s)));
+        $height = fn(array $t, float $s): float => max(14.0, $this->groupHeight($t['rep'], $scaleOf($t['rep'], $s)) + 5) + ($t['challenge'] ? 7 : 0);
+        $avail = $this->bottom() - $y;
+        $s = 2.6;
+        while ($s > 1.2 && array_sum(array_map(fn($t) => $height($t, $s), $tasks)) > $avail) {
+            $s -= 0.1;
+        }
+        $sum = array_sum(array_map(fn($t) => $height($t, $s), $tasks));
+        $extra = $tasks ? max(0.0, min(12.0, ($avail - $sum) / count($tasks))) : 0;
+        foreach ($tasks as $i => $task) {
+            $rowH = $height($task, $s) + $extra;
+            if ($y + $rowH > $this->bottom() + 0.01) {
                 break;
             }
+            $pdf->SetDrawColor(...self::INK);
+            $pdf->SetLineWidth(self::FRAME);
+            $pdf->RectExact(self::M, $y, $W, $rowH, 'D');
             $top = $y;
             if ($task['challenge']) {
-                $this->drawTokens([['tag', 'UTFORDRING']], self::M + 9, $y + 2.4, 11);
-                $pdf->SetFont('Helvetica', '', 8.5);
+                $this->drawTokens([['tag', 'UTFORDRING']], self::M + 13, $y + 4.6, 11);
+                $pdf->SetFont('Helvetica', '', 11);
                 $pdf->SetTextColor(...self::INK2);
-                $pdf->TextUtf8(self::M + 36, $y + 3.3, 'Her er det flere enn ni av én type. Veksle først, eller tell.');
-                $top += 5;
+                $pdf->TextUtf8(self::M + 40, $y + 4.6 + $this->capH(11) / 2, 'Her er det flere enn ni av én type. Veksle først, eller tell.');
+                $top += 7;
             }
-            $base = $top + 3 + $h;
-            $pdf->SetFont('Helvetica', 'B', 11);
-            $pdf->SetTextColor(...self::ACCENT);
-            $pdf->TextUtf8(self::M, $base - $h / 2 + 1.4, $no . '.');
-            $this->drawGroup(self::M + 9, $base, $rep, $s);
-            // svarlinje
-            $pdf->SetFont('Helvetica', '', 11);
+            $mid = ($top + $y + $rowH) / 2;
+            $ts = $scaleOf($task['rep'], $s);
+            $pdf->SetFont('Helvetica', 'B', 13);
             $pdf->SetTextColor(...self::INK);
+            $pdf->TextUtf8(self::M + 3.2, $y + 3.4 + $this->capH(13), ($i + 1) . '.');
+            $this->drawGroup(self::M + 13, $mid + $this->groupHeight($task['rep'], $ts) / 2, $task['rep'], $ts);
+            // svarlinje
             $ax = self::M + $W - $answerW;
-            $pdf->TextUtf8($ax, $base - $h / 2 + 1.4, 'Tallet:');
-            $pdf->SetDrawColor(...self::INK2);
-            $pdf->SetLineWidth(0.25);
-            $pdf->LineExact($ax + 14, $base - $h / 2 + 2.2, $ax + $answerW, $base - $h / 2 + 2.2);
-            $this->answerOnLine($ax + 15, $base - $h / 2 + 1.4, $answerW - 15, (string) $task['answer'], 11);
+            $pdf->SetFont('Helvetica', '', 13);
+            $pdf->SetTextColor(...self::INK);
+            $pdf->TextUtf8($ax, $mid + $this->capH(13) / 2, 'Tallet:');
+            $pdf->SetDrawColor(...self::INK);
+            $pdf->SetLineWidth(self::FRAME);
+            $base = $mid + $this->capH(13) / 2;
+            $pdf->LineExact($ax + 16, $base + 1.1, $ax + $answerW - self::PAD, $base + 1.1);
+            $this->answerOnLine($ax + 18, $base, $answerW - 24, (string) $task['answer'], 14);
             $y += $rowH;
-            $pdf->SetDrawColor(...self::RULE);
-            $pdf->SetLineWidth(0.2);
-            $pdf->LineExact(self::M, $y - 1.5, self::M + $W, $y - 1.5);
-            $no++;
         }
         $this->footer();
     }
@@ -334,46 +303,111 @@ final class Base10PdfGenerator extends WorksheetPdf
     {
         $t = $this->tasks->arithmeticTasks(5);
         $paper = in_array(true, array_column(array_merge($t['add'], $t['sub']), 'paper'), true);
-        $lead = 'Legg det første tallet med klossene. Legg til eller ta bort det andre tallet, og veksle når du må. Skriv svaret.';
+        $lead = 'Legg det første tallet med klossene. Legg til eller ta bort det andre tallet, og skriv svaret. '
+            . 'Har du ti eller flere av én type, bytter du ti av dem mot én av neste type. Har du for få, bytter du én kloss mot ti.';
         if ($paper) {
             $lead .= ' Oppgaver merket PAPIROPPGAVE krever flere klosser enn settet har – regn dem på papiret.';
         }
         $y = $this->header(5, 'Addisjon og subtraksjon', $lead);
-        $y = $this->drawSections([
-            ['title' => 'Addisjon', 'intro' => 'Har du ti eller flere av én type? Bytt ti av dem mot én av neste type.', 'tasks' => $t['add']],
-            ['title' => 'Subtraksjon', 'intro' => 'Har du for få av én type? Bytt én kloss av neste type mot ti.', 'tasks' => $t['sub']],
-        ], $y);
-
-        // Oppstillingsruter hvis det er plass.
-        $places = $this->places ?: [10, 1];
-        $cell = 11.0;
-        $gridH = 7 + 3 * $cell;
-        $y += 4;
-        if ($y + 8 + $gridH <= $this->bottom()) {
-            $y = $this->subheading($y + 3, 'Still opp og regn');
-            $W = $this->contentW();
-            $gw = count($places) * $cell + $cell;
-            $n = min(4, (int) floor(($W + 8) / ($gw + 8)));
-            for ($k = 0; $k < $n; $k++) {
-                $this->drawColumnGrid(self::M + $k * ($gw + 8), $y + 2, $places, $cell);
+        // Som regnearkene i M+: én rute per stykke, med rutepapir til oppstilling.
+        $tasks = [...$t['add'], ...$t['sub']];
+        if (!$tasks) {
+            $this->footer();
+            return;
+        }
+        $pdf = $this->pdf;
+        $n = count($tasks);
+        $cols = $n > 8 ? 5 : ($n > 4 ? 4 : max(2, $n));
+        $rows = (int) ceil($n / $cols);
+        $cellW = $this->contentW() / $cols;
+        $cellH = min(88.0, ($this->bottom() - $y) / $rows);
+        foreach ($tasks as $i => $task) {
+            $x0 = self::M + ($i % $cols) * $cellW;
+            $y0 = $y + intdiv($i, $cols) * $cellH;
+            $pdf->SetDrawColor(...self::INK);
+            $pdf->SetLineWidth(self::FRAME);
+            $pdf->RectExact($x0, $y0, $cellW, $cellH, 'D');
+            $pdf->SetFont('Helvetica', 'B', 13);
+            $pdf->SetTextColor(...self::INK);
+            $pdf->TextUtf8($x0 + 3.2, $y0 + 3.4 + $this->capH(13), ($i + 1) . '.');
+            if ($task['paper']) {
+                $tag = ['tag', 'PAPIROPPGAVE'];
+                $this->drawTokens([$tag], $x0 + $cellW - $this->tokenWidth($tag, 11) - 0.5, $y0 + 5, 11);
             }
+            $sign = $task['op'] === '+' ? '+' : '−';
+            $size = 17.0;
+            $expr = "{$task['a']} $sign {$task['b']} =";
+            while ($pdf->ScriptWidth($expr, $size) > $cellW - 10 && $size > 11) {
+                $size -= 0.5;
+            }
+            $pdf->Script($x0 + $cellW / 2, $y0 + 15.5, $expr, $size, 'C');
+            $this->columnGrid($x0, $y0 + 21, $cellW, $cellH - 21 - 15, $task, $sign);
+            $ly = $y0 + $cellH - 5;
+            $pdf->SetFont('Helvetica', '', 12);
+            $pdf->SetTextColor(...self::INK);
+            $pdf->TextUtf8($x0 + 4.2, $ly - 0.6, 'Svar:');
+            $pdf->SetDrawColor(...self::INK);
+            $pdf->SetLineWidth(self::FRAME);
+            $pdf->LineExact($x0 + 16, $ly, $x0 + $cellW - 4.2, $ly);
+            $this->answerOnLine($x0 + 18, $ly - 1.2, $cellW - 24, (string) $task['answer'], 14);
         }
         $this->footer();
     }
 
-    /* ================================================================ Side 6 */
+    /**
+     * Rutepapir til oppstilling (ruter på 6,7 × 10,6 mm, som i M+), midt i feltet. Øverst er
+     * raden for mente og lån. Eleven stiller opp selv, så tallene står bare i fasiten.
+     */
+    private function columnGrid(float $x, float $y, float $w, float $h, array $task, string $sign): void
+    {
+        $pdf = $this->pdf;
+        [$cw, $ch] = [6.7, 10.6];
+        $rows = max(3, min(4, (int) floor($h / $ch)));
+        $ch = min($ch, $h / $rows);
+        $digits = max(strlen((string) $task['a']), strlen((string) $task['b']), strlen((string) $task['answer']));
+        $cols = max($digits + 1, (int) floor(($w - 9) / $cw));
+        $x0 = $x + ($w - $cols * $cw) / 2;
+        $y0 = $y + ($h - $rows * $ch) / 2;
+        $pdf->SetDrawColor(...self::GRID);
+        $pdf->SetLineWidth(self::TABLE);
+        for ($r = 0; $r <= $rows; $r++) {
+            $pdf->LineExact($x0, $y0 + $r * $ch, $x0 + $cols * $cw, $y0 + $r * $ch);
+        }
+        for ($c = 0; $c <= $cols; $c++) {
+            $pdf->LineExact($x0 + $c * $cw, $y0, $x0 + $c * $cw, $y0 + $rows * $ch);
+        }
+        // Tallene står i kolonnene til høyre for midten, så det er plass til tegnet foran.
+        $right = $cols - intdiv($cols - $digits - 1, 2);
+        $line = function (string $s, int $row) use ($pdf, $x0, $y0, $cw, $ch, $right): void {
+            foreach (array_reverse(str_split($s)) as $k => $d) {
+                $pdf->Script($x0 + ($right - $k - 0.5) * $cw, $y0 + ($row + 0.5) * $ch, $d, 17, 'C', 'ss');
+            }
+        };
+        $this->markAnswer();
+        if (!$this->fasit) {
+            return;
+        }
+        $first = $rows - 3;
+        $line((string) $task['a'], $first);
+        $line((string) $task['b'], $first + 1);
+        $line((string) $task['answer'], $first + 2);
+        $pdf->Script($x0 + ($right - $digits - 0.5) * $cw, $y0 + ($first + 1.5) * $ch, $sign, 17, 'C');
+        $pdf->SetDrawColor(...self::INK);
+        $pdf->SetLineWidth(self::TABLE);
+        $pdf->LineExact($x0 + ($right - $digits - 1) * $cw, $y0 + ($first + 2) * $ch, $x0 + $right * $cw, $y0 + ($first + 2) * $ch);
+    }
 
     private function pageTable(): void
     {
         $pdf = $this->pdf;
         $y = $this->header(6, 'Plassverditabell', 'Legg klossene i riktig kolonne, eller tegn dem. Skriv sifrene i rutene under og tallet til høyre.', 'L');
         $W = $this->contentW();
-        $numW = 46.0;
+        $numW = 47.5;
         $colW = ($W - $numW) / 4;
-        $headH = 14.0;
+        $headH = 15.0;
         $rows = 4;
-        $rowH = 13.0;
-        $bigH = $this->bottom() - $y - $headH - $rows * $rowH - 8;
+        $rowH = 14.0;
+        $bigH = $this->bottom() - $y - $headH - $rows * $rowH - 7;
 
         foreach (Base10Tasks::PLACES as $k => $v) {
             $type = $this->model->typeForValue($v);
@@ -382,63 +416,56 @@ final class Base10PdfGenerator extends WorksheetPdf
             $pdf->SetFillHex($t['color']['hex'], 0.75);
             $pdf->RectExact($x, $y, $colW, $headH, 'F');
             // liten tegning av klossen
-            $s = $v === 1000 ? 0.75 : ($v === 100 ? 0.9 : 0.9);
+            $s = $v === 1000 ? 0.75 : 0.9;
             [$bw, $bh] = $this->blockSize($type, $s, $v === 10 || $v === 100);
             $this->drawBlock($x + 4, $y + ($headH + $bh) / 2, $type, $s, $v === 10 || $v === 100);
-            $pdf->SetFont('Helvetica', 'B', 13);
+            $pdf->SetFont('Helvetica', 'B', 15);
             $pdf->SetTextColor(...self::INK);
-            $pdf->TextUtf8($x + 6 + $bw + 3, $y + 6.5, ucfirst($t['names'][1]));
-            $pdf->SetFont('Helvetica', '', 8.5);
-            $pdf->SetTextColor(...self::INK2);
-            $pdf->TextUtf8($x + 6 + $bw + 3, $y + 11, $this->tasks->has($v) ? "verdi $v" : "verdi $v · ikke i settet");
+            $pdf->TextUtf8($x + 8 + $bw, $y + 7, ucfirst($t['names'][1]));
+            $pdf->SetFont('Helvetica', '', 9.5);
+            $pdf->TextUtf8($x + 8 + $bw, $y + 12, $this->tasks->has($v) ? "verdi $v" : "verdi $v, ikke i settet");
         }
         $pdf->SetFillColor(...self::SOFT);
         $pdf->RectExact(self::M + 4 * $colW, $y, $numW, $headH, 'F');
-        $pdf->SetFont('Helvetica', 'B', 13);
-        $pdf->SetTextColor(...self::INK);
-        $pdf->TextUtf8(self::M + 4 * $colW + 4, $y + 8.5, 'Tallet');
+        $pdf->SetFont('Helvetica', 'B', 15);
+        $pdf->TextUtf8(self::M + 4 * $colW + 4.2, $y + ($headH + $this->capH(15)) / 2, 'Tallet');
 
         $top = $y + $headH;
-        $pdf->SetFont('Helvetica', '', 8.5);
+        $pdf->SetFont('Helvetica', '', 11);
         $pdf->SetTextColor(...self::INK2);
-        $pdf->TextUtf8(self::M + 3, $top + 5, 'Legg klossene her');
+        $pdf->TextUtf8(self::M + 4.2, $top + 6.5, 'Legg klossene her');
         // rader for sifre
-        $pdf->SetFont('Helvetica', '', 8.5);
         $rowsTop = $top + $bigH;
         for ($r = 0; $r < $rows; $r++) {
             $ry = $rowsTop + $r * $rowH;
+            $pdf->SetDrawColor(...self::INK);
+            $pdf->SetLineWidth(self::FRAME);
             foreach (range(0, 3) as $k) {
-                $cx = self::M + $k * $colW + $colW / 2;
-                $pdf->SetDrawColor(...self::INK2);
-                $pdf->SetLineWidth(0.25);
-                $pdf->RectExact($cx - 4.5, $ry + 2, 9, 9, 'D');
+                $pdf->RectExact(self::M + ($k + 0.5) * $colW - 5, $ry + 2, 10, 10, 'D');
             }
-            $pdf->LineExact(self::M + 4 * $colW + 6, $ry + 10, self::M + $W - 6, $ry + 10);
+            $pdf->LineExact(self::M + 4 * $colW + 4.2, $ry + 11, self::M + $W - 4.2, $ry + 11);
         }
         // rammer
+        $pdf->SetDrawColor(...self::RULE);
+        for ($r = 1; $r < $rows; $r++) {
+            $pdf->LineExact(self::M, $rowsTop + $r * $rowH, self::M + $W, $rowsTop + $r * $rowH);
+        }
         $pdf->SetDrawColor(...self::INK);
-        $pdf->SetLineWidth(0.35);
         $pdf->RectExact(self::M, $y, $W, $headH + $bigH + $rows * $rowH, 'D');
-        $pdf->SetLineWidth(0.25);
         for ($k = 1; $k <= 4; $k++) {
             $pdf->LineExact(self::M + $k * $colW, $y, self::M + $k * $colW, $top + $bigH + $rows * $rowH);
         }
         $pdf->LineExact(self::M, $top, self::M + $W, $top);
         $pdf->LineExact(self::M, $rowsTop, self::M + $W, $rowsTop);
-        $pdf->SetDrawColor(...self::RULE);
-        $pdf->SetLineWidth(0.2);
-        for ($r = 1; $r < $rows; $r++) {
-            $pdf->LineExact(self::M, $rowsTop + $r * $rowH, self::M + $W, $rowsTop + $r * $rowH);
-        }
 
-        $note = sprintf('Rutene er %s mm brede. Enere og tiere får plass; hundrere og tusenere er større enn rutene, så legg dem over kolonnen eller tegn dem.',
+        $note = sprintf('Rutene er %s mm brede. Enere og tiere får plass. Hundrere og tusenere er større, så legg dem over kolonnen eller tegn dem.',
             Base10Model::fmt(round($colW)));
         if (10 * $this->p['unit'] <= $colW - 4) {
             $note = sprintf('Rutene er %s mm brede, så alle klossene får plass. Hundrere og tusenere kan legges oppå hverandre.', Base10Model::fmt(round($colW)));
         }
-        $pdf->SetFont('Helvetica', '', 8);
+        $pdf->SetFont('Helvetica', '', 10);
         $pdf->SetTextColor(...self::INK2);
-        $pdf->TextUtf8(self::M, $rowsTop + $rows * $rowH + 5, $note);
+        $pdf->TextUtf8(self::M, $this->bottom() - 1, $note);
         $this->footer();
     }
 
@@ -571,32 +598,6 @@ final class Base10PdfGenerator extends WorksheetPdf
         }
     }
 
-    /** Rutenett for oppstilling: én kolonne per plassverdi + en for tegn. */
-    private function drawColumnGrid(float $x, float $y, array $places, float $cell): void
-    {
-        $pdf = $this->pdf;
-        $pdf->SetFont('Helvetica', 'B', 8);
-        $pdf->SetTextColor(...self::INK2);
-        $short = [1000 => 'T', 100 => 'H', 10 => 'T', 1 => 'E'];
-        foreach ($places as $k => $v) {
-            $label = $v === 1000 ? 'Tu' : $short[$v];
-            $pdf->TextCentered($x + ($k + 1) * $cell + $cell / 2, $y + 4, $label);
-        }
-        $pdf->SetDrawColor(...self::RULE);
-        $pdf->SetLineWidth(0.2);
-        $top = $y + 6;
-        $cols = count($places) + 1;
-        for ($r = 0; $r <= 3; $r++) {
-            $pdf->LineExact($x, $top + $r * $cell, $x + $cols * $cell, $top + $r * $cell);
-        }
-        for ($c = 0; $c <= $cols; $c++) {
-            $pdf->LineExact($x + $c * $cell, $top, $x + $c * $cell, $top + 3 * $cell);
-        }
-        $pdf->SetDrawColor(...self::INK);
-        $pdf->SetLineWidth(0.35);
-        $pdf->LineExact($x, $top + 2 * $cell, $x + $cols * $cell, $top + 2 * $cell);
-    }
-
     /**
      * Fasit for «Vis tallet på to måter»: færrest mulig klosser, og så med én
      * kloss vekslet til ti av typen under (bare plassene som vises på arket).
@@ -631,7 +632,7 @@ final class Base10PdfGenerator extends WorksheetPdf
 
     protected function customLineHeight(array $types): ?float
     {
-        return in_array('pv', $types, true) ? 10.5 : null;
+        return in_array('pv', $types, true) ? 10.0 : null;
     }
 
     protected function customTokenWidth(array $t, float $size): ?float
@@ -642,16 +643,17 @@ final class Base10PdfGenerator extends WorksheetPdf
             return $pdf->GetStringWidth(LabelPdf::enc($t[1]));
         }
         if ($t[0] === 'pv') {
+            [$label, $name, $gap] = $this->pvSizes($t, $size);
             $w = 0.0;
             if ($t[1] !== '') {
-                $pdf->SetFont('Helvetica', 'B', 9);
+                $pdf->SetFont('Helvetica', 'B', $label);
                 $w += $pdf->GetStringWidth(LabelPdf::enc($t[1])) + 3;
             }
-            $pdf->SetFont('Helvetica', '', 9);
+            $pdf->SetFont('Helvetica', '', $name);
             foreach ($t[2] as $v) {
-                $w += $pdf->GetStringWidth(LabelPdf::enc($this->model->name($this->model->typeForValue($v), 1))) + 1.5 + 9 + 5;
+                $w += $pdf->GetStringWidth(LabelPdf::enc($this->model->name($this->model->typeForValue($v), 1))) + 1.2 + 9 * $this->k + $gap;
             }
-            return $w;
+            return $w - $gap;
         }
         return null;
     }
@@ -668,28 +670,37 @@ final class Base10PdfGenerator extends WorksheetPdf
         if ($t[0] !== 'pv') {
             return false;
         }
+        [$label, $nameSize, $gap] = $this->pvSizes($t, $size);
+        $k = $this->k;
         if ($t[1] !== '') {
-            $pdf->SetFont('Helvetica', 'B', 9);
+            $pdf->SetFont('Helvetica', 'B', $label);
             $pdf->SetTextColor(...self::INK);
-            $pdf->TextUtf8($x, $yMid + 1.1, $t[1]);
+            $pdf->TextUtf8($x, $yMid + $this->capH($label) / 2, $t[1]);
             $x += $pdf->GetStringWidth(LabelPdf::enc($t[1])) + 3;
         }
         foreach ($t[2] as $v) {
             $type = $this->model->typeForValue($v);
             $name = $this->model->name($type, 1);
-            $pdf->SetFont('Helvetica', '', 9);
-            $pdf->SetTextColor(...self::INK2);
-            $pdf->TextUtf8($x, $yMid + 1.1, $name);
-            $x += $pdf->GetStringWidth(LabelPdf::enc($name)) + 1.5;
-            $pdf->SetDrawHex($this->model->type($type)['color']['hex']);
+            $pdf->SetFont('Helvetica', '', $nameSize);
+            $pdf->SetTextColor(...self::INK);
+            $pdf->TextUtf8($x, $yMid + $this->capH($nameSize) / 2, $name);
+            $x += $pdf->GetStringWidth(LabelPdf::enc($name)) + 1.2;
+            $pdf->SetDrawColor(...self::INK);
             $pdf->SetFillHex($this->model->type($type)['color']['hex'], 0.85);
-            $pdf->SetLineWidth(0.3);
-            $pdf->RectExact($x, $yMid - 4, 9, 8, 'FD');
+            $pdf->SetLineWidth(self::FRAME);
+            $pdf->RectExact($x, $yMid - 4 * $k, 9 * $k, 8 * $k, 'FD');
             if (isset($t[3][$v])) {
-                $this->answerInBox($x, $yMid - 4, 9, 8, (string) $t[3][$v]);
+                $this->answerInBox($x, $yMid - 4 * $k, 9 * $k, 8 * $k, (string) $t[3][$v], $size);
             }
-            $x += 9 + 5;
+            $x += 9 * $k + $gap;
         }
         return true;
+    }
+
+    /** Skrift (etikett, navn) og avstand for 'pv': mindre når alle fire plassene er med. */
+    private function pvSizes(array $t, float $size): array
+    {
+        $many = count($t[2]) > 3;
+        return [min($size, $many ? 10 : 12), min($size, $many ? 9 : 11), $many ? 1.8 : 4];
     }
 }

@@ -72,8 +72,8 @@ return [
             ''  => 'Ingen',
             '+' => '+',
             '−' => '−',
-            '×' => '×',
-            '÷' => '÷',
+            '×' => '·',      // tegnene i M+; verdiene er de samme som før, så gamle lenker virker
+            '÷' => ':',
             '=' => '=',
         ]],
     ],

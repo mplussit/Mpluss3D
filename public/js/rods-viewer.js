@@ -55,7 +55,7 @@ function shade(geometry, info) {
  * får plass). userData.aspect = bredde / høyde.
  */
 function makeLabel(text) {
-    const font = '600 46px Figtree, system-ui, Segoe UI, Arial, sans-serif';
+    const font = '600 46px Segoe UI, system-ui, Arial, sans-serif';
     const ctx0 = document.createElement('canvas').getContext('2d');
     ctx0.font = font;
     const h = 80;
@@ -65,14 +65,14 @@ function makeLabel(text) {
     canvas.height = h;
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = 'rgba(255,253,249,0.94)';
-    ctx.strokeStyle = '#d9d2c4';
+    ctx.strokeStyle = '#b7c0cc';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.roundRect(2, 8, w - 4, h - 16, 6);
     ctx.fill();
     ctx.stroke();
     ctx.font = font;
-    ctx.fillStyle = '#161616';
+    ctx.fillStyle = '#1f2933';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, w / 2, h / 2 + 2);
@@ -93,7 +93,7 @@ export class RodsViewer extends ModelViewer {
         this.display = { mode: 'stairs', single: 5, target: 10, combos: [] };
         this.focusKey = '';
         this.focusRadius = 0;
-        this.ghost = new THREE.MeshStandardMaterial({ color: 0xb9b2a5, transparent: true, opacity: 0.45, roughness: 0.8 });
+        this.ghost = new THREE.MeshStandardMaterial({ color: 0xaab3bf, transparent: true, opacity: 0.45, roughness: 0.8 });
         this.lineMaterial = new THREE.MeshBasicMaterial({ color: ACCENT });
         this.setFocus(new THREE.Vector3(0, 0, 5), 60, false);
         this.setView('iso', false);

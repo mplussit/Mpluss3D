@@ -6,7 +6,7 @@ final class WrapKeyPdf extends WorksheetPdf
 {
     /** Det læreren må vite før arkene skrives ut. */
     public const NOTICE = 'Skriv ut oppgavene i M+ i 100 % (faktisk størrelse), ikke “tilpass til side”. Lag oppgavene på siden Regnenøkkel i M+.';
-    public const STRIP_Y = 138.0;
+    public const STRIP_Y = 145.0;
 
     private array $p = [];
 
@@ -16,7 +16,7 @@ final class WrapKeyPdf extends WorksheetPdf
 
     protected function kicker(): string
     {
-        return 'M+ 3D  ·  REGNENØKKEL';
+        return 'M+ 3D · Regnenøkkel';
     }
 
     protected function pageCount(): int
@@ -28,7 +28,7 @@ final class WrapKeyPdf extends WorksheetPdf
     {
         $d = $this->model->definition();
         $f = [ParameterValidator::class, 'fmt'];
-        return 'Regnenøkkel · hakk: ' . mb_strtolower($d['notches'][$this->p['notch']])
+        return 'hakk: ' . mb_strtolower($d['notches'][$this->p['notch']])
             . ' · håndtak: ' . mb_strtolower($d['handles'][$this->p['handle']]['label'])
             . ' · tykkelse ' . $f($this->p['thickness']) . ' mm · snor ' . $f($this->p['cord'])
             . ' mm · ' . $f($this->p['distance']) . ' mm fra første til siste uttrykk';
@@ -41,15 +41,7 @@ final class WrapKeyPdf extends WorksheetPdf
         $y = $this->header(1, 'Regnenøkkel', 'Print nøkkelen, og skriv ut oppgavene på papir fra M+.', 'L', 'Veiledning');
         $pdf = $this->pdf;
 
-        $y -= 4;
-        $pdf->SetFillColor(255, 243, 205);
-        $pdf->SetDrawColor(230, 180, 60);
-        $pdf->SetLineWidth(0.3);
-        $pdf->RectExact(self::M, $y, $this->contentW(), 8, 'FD');
-        $pdf->SetFont('Helvetica', 'B', 9.5);
-        $pdf->SetTextColor(...self::INK);
-        $pdf->TextUtf8(self::M + 3, $y + 5.3, self::NOTICE);
-        $y += 15;
+        $y = $this->notice($y - 1, self::NOTICE);
 
         $cord = ParameterValidator::fmt($p['cord']);
         $left = [
@@ -57,7 +49,6 @@ final class WrapKeyPdf extends WorksheetPdf
             ['li', 'regnenøkkelen'],
             ['li', "ca. 1,8 m snor, $cord mm tykk"],
             ['li', 'en strikk og en saks'],
-            ['gap', 5],
             ['h', 'Montering'],
             ['li', 'Klipp ut strimmelen. Brett den på midten, rundt den rette enden av nøkkelen.'],
             ['li', 'Legg forsiden av strimmelen på forsiden av nøkkelen. Fest den med strikken i sporet ved håndtaket.'],
@@ -71,17 +62,22 @@ final class WrapKeyPdf extends WorksheetPdf
             ['li', 'Før snoren rundt kanten og over baksiden til neste hakk på venstre side.'],
             ['li', 'Fortsett til alle ti er brukt. Snu nøkkelen: Ligger snoren på strekene, er svarene riktige.'],
         ];
-        $this->flowText($left, [[self::M, $y, 76.0]], 9, 4.3);
-        $this->flowText($middle, [[self::M + 82, $y, 76.0]], 9, 4.3);
-
-        $x = self::M + 164;
-        $this->subheadingAt($x, $y, 'Kontroller utskriften');
-        $this->paragraph($y + 2.5, 'Teststrimmelen nederst viser om nøkkelen passer til målene du har valgt. Den viser ikke om '
-            . 'oppgavearket fra M+ er skrevet ut riktig. Blir arket krympet til 97 %, står det siste uttrykket ca. 4 mm feil.', 9, 4.3, $x, 96);
-        $pdf->Ruler100($x - 2, $y + 47, 'Kontrollinje: 100 mm', 'Mål linjen. Er den ikke 100 mm, skriver du ut på nytt i 100 %.', true);
+        $check = [
+            ['h', 'Kontroller utskriften'],
+            ['p', 'Teststrimmelen nederst viser om nøkkelen passer til målene du har valgt. Den viser ikke om '
+                . 'oppgavearket fra M+ er skrevet ut riktig. Blir arket krympet til 97 %, står det siste uttrykket ca. 4 mm feil.'],
+            ['box', 27.0, fn(float $x, float $y) => $pdf->Ruler100($x, $y + 22, 'Kontrollinje: 100 mm',
+                'Mål linjen. Er den ikke 100 mm, skriver du ut på nytt i 100 %.', true)],
+        ];
+        $w = 74.0;
+        $x3 = self::M + 2 * ($w + self::COLUMN_GAP);
+        $this->flowText([...$left, ['next'], ...$middle, ['next'], ...$check], [
+            [self::M, $y, $w, self::STRIP_Y - 8], [self::M + $w + self::COLUMN_GAP, $y, $w, self::STRIP_Y - 8],
+            [$x3, $y, self::RIGHT - $x3, self::STRIP_Y - 8],
+        ], 11);
 
         $this->strip();
-        $this->footer();
+        $this->footer(210 - self::STRIP_Y - 11);      // strimmelen går helt ut i margen
         return $pdf->Output('S');
     }
 
@@ -94,9 +90,9 @@ final class WrapKeyPdf extends WorksheetPdf
         $y1 = self::STRIP_Y;
         $y2 = $y1 + $sheet['width'];
 
-        $pdf->SetFont('Helvetica', 'B', 9);
+        $pdf->SetFont('Helvetica', 'B', 12);
         $pdf->SetTextColor(...self::INK);
-        $pdf->TextUtf8(self::M, $y1 - 2.5, 'Teststrimmel i målestokk 1:1. Klipp langs kanten og brett på den stiplede linjen.');
+        $pdf->TextUtf8(self::M, $y1 - 2.4, 'Teststrimmel i målestokk 1:1. Klipp langs kanten og brett på den stiplede linjen.');
 
         $pdf->SetDrawColor(...self::INK);
         $pdf->SetLineWidth(0.2);
@@ -120,7 +116,7 @@ final class WrapKeyPdf extends WorksheetPdf
                 $pdf->TextRotated($x + $this->capH(11) / 2, $cy + $w / 2, $s, 90);
             }
         }
-        $pdf->SetFont('Helvetica', '', 8);
+        $pdf->SetFont('Helvetica', '', 9);
         $pdf->SetTextColor(...self::INK2);
         foreach ([[$fold + 8, 'FORSIDE'], [$fold - 6, 'BAKSIDE']] as [$x, $s]) {
             $pdf->TextRotated($x, $y1 + ($sheet['width'] + $pdf->GetStringWidth($s)) / 2, $s, 90);

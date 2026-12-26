@@ -277,11 +277,11 @@ abstract class Solid
 
     /* --------------------------------------------------- Felles nett-hjelpere */
 
-    /** Etikett i nettet: navn og mål. */
+    /** Etikett i nettet: navn og mål, med ett mål på hver linje så det får plass i trekanter. */
     protected function label(string $faceId): array
     {
         $f = $this->face($faceId);
-        return [$f['name'], $f['dims']];
+        return [$f['name'], ...explode(', ', $f['dims'])];
     }
 
     /** Rektangel med øvre venstre hjørne (x, y), bredde w og høyde h (y nedover). */
@@ -395,7 +395,8 @@ abstract class Solid
 
     public static function fmt(float $v, int $dec = 1): string
     {
-        $s = number_format($v, $dec, ',', ' ');
+        // Mellomrom som tusenskille fra 10 000, som i M+ matematikk.
+        $s = number_format($v, $dec, ',', abs($v) >= 9999.5 ? ' ' : '');
         if (str_contains($s, ',')) {
             $s = rtrim(rtrim($s, '0'), ',');
         }

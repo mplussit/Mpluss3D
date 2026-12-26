@@ -114,7 +114,8 @@ mplus-3d/
 │       ├── StlInspector.php        Kontroll av STL (lukket, manifold, mål)
 │       ├── GeneratedFiles.php      Midlertidige filer med tilfeldige navn
 │       ├── LabelPdf.php            FPDF med sirkel, sektor, polygon, linjal, norske tegn
-│       ├── WorksheetPdf.php        Felles for oppgave-PDF-ene: topptekst, bunntekst, oppgaver
+│       ├── SchoolScript.php        Skoleskriften fra M+ til svarene i fasiten (se «Utseende»)
+│       ├── WorksheetPdf.php        Felles for oppgave-PDF-ene: overskrift, margtekst, oppgaver i ruter
 │       ├── DiceModel.php           Terning: validering, utledede verdier, beskrivelse
 │       ├── PdfGenerator.php        Terning: etikettark
 │       ├── FractionModel.php       Brøksirkler: validering, geometri, merking
@@ -141,7 +142,7 @@ mplus-3d/
 │       ├── LegoModel.php           Regn med Lego: validering, geometri, STL-deler, beskrivelse
 │       ├── LegoPdf.php             Regn med Lego: oversikt og etiketter
 │       ├── MarbleModel.php         Kulespill: validering, beskrivelse (sidene), PDF
-│       ├── SheetPages.php          Felles for spillene: topptekst, bunntekst, svar og tekst som tegneelementer
+│       ├── SheetPages.php          Felles for spillene: overskrift, margtekst, oppgaver, svar og tekst som tegneelementer
 │       ├── MarbleSheets.php        Kulespill: innhold (frø), oppgaver, fasit og sideoppsett som tegneelementer
 │       ├── MarblePdf.php           Kulespill og Blinkspill: tegner sidene i PDF
 │       ├── TargetModel.php         Blinkspill: validering, geometri, beregning av skuddet, STL-deler
@@ -168,7 +169,8 @@ mplus-3d/
     ├── solids.php                  Tester for romfigurene (tas inn av run.php)
     ├── lego.php                    Tester for Regn med Lego (tas inn av run.php)
     ├── marble.php                  Tester for kulespillet (tas inn av run.php)
-    └── target.php                  Tester for blinkspillet (tas inn av run.php)
+    ├── target.php                  Tester for blinkspillet (tas inn av run.php)
+    └── style.php                   Tester for stilen på arkene (tas inn av run.php)
 ```
 
 Prinsipper:
@@ -190,6 +192,22 @@ Startsiden (`public/index.php` uten parameter) er en meny som fungerer som menye
 * På modellsidene har toppfeltet menyknappen, sidetittelen og Hjelp-knappen (se «Toppfelt, arkfaner og forhåndsvisning av PDF-en»).
 
 Sidene, gruppene og temaene står i `app/config/pages.php`. Forhåndsbildene (`public/assets/previews/`) er skjermbilder av 3D-visningen.
+
+### Utseende (samme stil som M+ matematikk)
+
+**Skjermen** bruker fargene, skriften og knappene fra M+. Alt står som variabler øverst i `public/css/app.css` (`--accent`, `--ink`, `--line`, `--font` …), og hjelpesiden har de samme i `public/hjelp/hjelp.css`. Blått er for knapper og valg. Oransje (`--model`) er bare fargen på delene i 3D-visningen.
+
+**Arkene** følger arkstilen i M+ (skillen `mpluss-ark`):
+
+* Liggende A4. Innholdet ligger mellom x 10,8 og 278,3 mm og ned til y 199,2 mm.
+* Overskrift i Helvetica (Arial) fet 20 pt og instruksjon i 12 pt grå. Ingen tekst er under 8 pt.
+* Oppgavene står i ruter med svart ramme, med nummeret til venstre og svarlinjen nederst.
+* Modell, innstillinger, dato og sidetall står i liten skrift i høyre marg, over logoen. Sidene har ingen egen topp- eller bunntekst.
+* Farger brukes bare der de betyr noe (klossene, stavene, brøkene og flatene i nettene), og arkene fungerer i svart-hvitt.
+* Tegnene er `·` for gange, `:` for dele og ekte minustegn. `×` brukes bare i mål (`30 × 30 mm`) og antall.
+* Svarene i fasiten er svarte. Tall skrives med skoleskriften, tekst med Helvetica fet.
+
+**Skoleskriften** er kjøpt og ligger ikke i git, fordi repositoriet er åpent. `SchoolScript` leser den fra `app/fonts/` (`fontRend.js` og `fontSchoolscript.js`, kopiert fra M+), eller fra mappen i `M3D_FONTS_DIR`. Mangler filene, skrives svarene med Helvetica, og resten av arket er likt. Filene må derfor kopieres til hver server for seg.
 
 ### Fast appflate (samme størrelse som M+)
 
@@ -226,7 +244,7 @@ M+ 3D er også et produkt i produktvelgeren i M+ (fag `3d`, fra `menu__24.js` i 
 
 ### Fasit
 
-Alle oppgavearkene har fasit: de samme sidene, med svarene fylt inn i rødt i rutene og på linjene, og «FASIT» i toppteksten.
+Alle oppgavearkene har fasit: de samme sidene, med svarene fylt inn i svart i rutene og på linjene, og «FASIT» øverst til høyre.
 
 * **Serveren:** `api.php?action=pdf&…&fasit=1` lager fasiten med de samme parameterne. Begge utgavene har svarhodet `X-Answer-Pages` med sidene som har svar (for eksempel `[2,3,4,5]`). Sider uten svar, som lærerveiledningen og arbeidsflaten, er like i begge.
 * **Svarene:** en oppgave har `answer`, eller `answers` når den har flere svarfelt (ett svar per felt, i rekkefølge). `WorksheetPdf::fillAnswers()` legger svarene inn i tokenene (`['box', svar]`, `['line', svar]` og egne felt som `fracbox` og `pv`). En oppgave uten svarfelt får svaret etter oppgaven. En forklaring i parentes («6 (1 krum)») står etter ruten når det er plass. Teksten krympes så den får plass.
@@ -239,7 +257,7 @@ Alle oppgavearkene har fasit: de samme sidene, med svarene fylt inn i rødt i ru
 Alle sidene i alle PDF-ene er liggende A4, som i M+ matematikk.
 
 * **Oppgavesidene:** `WorksheetPdf::header()` lager liggende sider, og `drawSections()` fordeler oppgavene i to spalter.
-* **Lærerveiledningene og oversiktene** (side 1) har to spalter: tabellen over det som skal skrives ut til venstre, og teksten til høyre. `WorksheetPdf::flowText()` fordeler overskrifter, avsnitt og kulepunkter i spaltene og fortsetter i neste spalte når det ikke er plass. Brøksirklene har illustrasjonen av settene over begge spaltene. I Regn med Lego står rammene i to spalter.
+* **Lærerveiledningene og oversiktene** (side 1) har to spalter: tabellen over det som skal skrives ut til venstre, og teksten til høyre. `WorksheetPdf::flowText()` fordeler overskrifter, avsnitt og kulepunkter i spaltene og fortsetter i neste spalte når det ikke er plass. Brøksirklene har illustrasjonen av settene over begge spaltene. I Regn med Lego står rammene i ruter i to spalter.
 * **Sider i målestokk 1:1** er også liggende:
   * Arbeidsflaten for brøksirkler har sirklene ved siden av hverandre, med skrivelinjer under (to sirkler med 100 mm diameter). Er sirklene større enn ca. 105 mm, står én sirkel til venstre og linjene og linjalen til høyre. Da får også 150 mm plass i 1:1.
   * Lego-etikettene og terningdekoren bruker hele bredden. Terningdekoren har etikettene til venstre og monteringen til høyre (`templates/dice-labels/a4-landscape.php`).
@@ -515,7 +533,7 @@ Tid med Manifold: under 1 s for alle fire klossene. Med OpenSCAD 2021.01 tar tus
 
 ### PDF (`Base10PdfGenerator`)
 
-Seks A4-sider i samme stil som brøksirklene. Topptekst, bunntekst og oppgaveoppsett er felles (`WorksheetPdf`).
+Seks A4-sider i samme stil som brøksirklene. Overskrift, margtekst og oppgaveoppsett er felles (`WorksheetPdf`).
 
 1. **Oversikt til læreren:** tegninger av klossene i riktig innbyrdes størrelse, en tabell med farge, objekt, verdi, mål, STL-fil, antall og filament, en kort forklaring av plassverdisystemet (10 enere = 1 tier …), forslag til bruk og utskriftsråd.
 2. **Bygg tall:** «Bygg tallet 136», med ruter for hvor mange av hver type, og tall skrevet med ord.
@@ -740,7 +758,7 @@ For sylinder og kjegle følger tellingen vanlig skolegeometri. Den krumme sidefl
   1. Første nettvariant som får plass på ett liggende A4-ark i 1:1 (en variant kan være dreid 90°).
   2. Andre varianter og rotasjoner: tre kors og tre rekker for prismet, stjerne og vifte for pyramiden, sektoren rotert i trinn på 15° for kjeglen, og ulik plassering av sirklene for sylinderen.
   3. Får nettet fortsatt ikke plass, deles det på flere ark i 1:1 (færrest mulig). Først kommer en tydelig merket, forminsket oversikt med arkene (A1, A2 …). Hvert ark har 12 mm overlapp, en heltrukken skjøtekant («Klipp her og legg over A1»), en stiplet linje der neste ark skal ligge, passmerker og et lite kart over arkene.
-  4. Alternativt (`net_print=scaled`): ett ark, forminsket til en pen målestokk (1 : 1,25, 1 : 1,5, 1 : 2 …), merket i rødt med «SKALERT – målestokk 1 : x. Ikke 1:1: papirfiguren blir mindre enn 3D-modellen.»
+  4. Alternativt (`net_print=scaled`): ett ark, forminsket til en pen målestokk (1 : 1,25, 1 : 1,5, 1 : 2 …), merket med fet skrift: «SKALERT – målestokk 1 : x. Papirfiguren blir mindre enn 3D-modellen.»
 
   Nettet skaleres aldri ned uten beskjed. Grensesnittet sier om nettet får plass på ett ark, og viser valget mellom flere ark og skalert bare når det trengs.
 
@@ -881,13 +899,13 @@ Tre kulespill, A, B og C, tegnet i SolidCraft (`kulespill_v6.sc`, `kulespill_v6_
 
 Læreren velger:
 
-* **I hullene:** tall (fra–til, eventuelt ulike), regnestykker (regnearter + − × :, svar opptil 10, 20, 50 eller 100, bare hele og positive svar, gangetabellen opptil 10), bokstaver (A–I, så mange som det er hull) eller symboler i farger. Bokstaver og symboler får verdier (fra–til) på et eget **verdiark**.
+* **I hullene:** tall (fra–til, eventuelt ulike), regnestykker (regnearter + − · :, svar opptil 10, 20, 50 eller 100, bare hele og positive svar, gangetabellen opptil 10), bokstaver (A–I, så mange som det er hull) eller symboler i farger. Bokstaver og symboler får verdier (fra–til) på et eget **verdiark**.
 * **Oppgaver:**
   * *Kulerunde:* to tabeller (Runde 1 og 2) med 2–8 kuler, der eleven skriver det som står i hullet, verdien og summen.
   * *Regn med verdiene* (bokstaver og symboler): stykker som A + B – C med 2–5 ledd, en rute under hvert ledd til verdien og en svarrute. Kan begrenses til at summen aldri er under null underveis.
   * *Finn hullene:* «[ ] + [ ] = 13» med to eller tre hull. Summene er ulike. Fasiten har én løsning i rutene og de andre under.
   * Fasiten er oppgavearket med svarene fylt inn (se «Fasit»).
-* **Kulespill:** A, B eller C (radioknapper). Hullarket, verdiarket, oppgavene og fasiten lages for hullene på det valgte brettet, og alle sidene merkes med bokstaven (oransje rute ved tittelen, «Kulespill A» i toppteksten og bunnteksten, og en stor bokstav nederst til høyre på hullarket, under utskytingsbanen). 3D-visningen og STL-nedlastingen følger valget.
+* **Kulespill:** A, B eller C (radioknapper). Hullarket, verdiarket, oppgavene og fasiten lages for hullene på det valgte brettet, og alle sidene merkes med bokstaven («Kulespill A» i overskriften eller margteksten, og en stor bokstav nederst til høyre på hullarket, under utskytingsbanen). 3D-visningen og STL-nedlastingen følger valget.
 * **Sett:** 1–10 sett med ulike verdier. Med tall og regnestykker får hvert sett sitt eget hullark. Med bokstaver og symboler er hullarket det samme for alle, og settene har hvert sitt verdiark og oppgaveark.
 * **Lag stykker** gir et nytt tilfeldig frø (`seed`). Alt innhold lages deterministisk av frøet (`MarbleRandom`, xorshift32), så samme valg gir alltid de samme arkene.
 
@@ -1076,7 +1094,7 @@ Eksempel: en modell `blocks` (tierstaver) på siden `?side=tierstaver`.
 3. **Modellklasse:** lag `app/services/BlocksModel.php` som implementerer `ParametricModel`, med en statisk `load(string $configDir)`. Viktigst er:
    * `validate()`: bruk `ParameterValidator::numbers()` for tallene og legg til egne regler.
    * `parts()`: én oppføring per STL-fil, med `variables`, `bounds` (forventede ytre mål), `filename`, `count` og `cache_key`.
-   * `renderPdf()`: arv fra `WorksheetPdf` for oppgavesider i samme stil (topptekst, bunntekst, nummererte oppgaver med svarruter og -linjer, merket papiroppgave), og bruk `LabelPdf` til tegning (sirkel, sektor, polygon, eksakte rektangler, 100 mm-linjal, norske tegn).
+   * `renderPdf()`: arv fra `WorksheetPdf` for oppgavesider i samme stil (overskrift, margtekst, nummererte oppgaver med svarruter og -linjer, merket papiroppgave), og bruk `LabelPdf` til tegning (sirkel, sektor, polygon, eksakte rektangler, 100 mm-linjal, norske tegn).
 4. **Registrer modellen** i `app/config/models.php`: `'blocks' => BlocksModel::class`. Kjør `composer dump-autoload`.
 5. **Siden:** legg den inn i `app/config/pages.php` (tittel, gruppe, tema, beskrivelse, forhåndsbilde), og lag `templates/pages/blocks.php` og `public/js/pages/blocks.js`. Gjenbruk `ui.js` (kontroller, meldinger, nedlasting) og `ModelViewer` fra `viewer.js` (scene, lys, rutenett, kamera, visninger). Underklassen trenger bare å laste STL-ene og plassere dem.
 6. **Tester** i `tests/run.php`: validering, at STL-ene er gyldige og har riktige mål, og PDF.
@@ -1088,9 +1106,15 @@ Alt annet er felles og trenger ingen endring: API-endepunktene (`schema`, `gener
 ```bash
 php tests/run.php          # alle tester (ca. 40 s)
 php tests/run.php brøk     # bare tester med «brøk» i navnet
+php tests/run.php --del=2/4   # hver fjerde test; kjør 1/4–4/4 samtidig med hver sin MPLUS3D_STORAGE
 ```
 
-Testene dekker 209 tilfeller.
+Testene dekker 223 tilfeller. De kjører uten skoleskriften (`tests/fixtures/uten-skrift`), så resultatet er likt med og uten skriftfilene.
+
+**Stilen på arkene (12, i `tests/style.php`):**
+
+* alle PDF-ene, også fasiten: ingen skrift under 8 pt, overskrift på 20 pt, logoen i margen og ingen røde svar
+* ekte minustegn, og skoleskriften i fasiten når skriftfilene finnes
 
 **Blinkspill (12, i `tests/target.php`):**
 
@@ -1109,7 +1133,7 @@ Testene dekker 209 tilfeller.
 * samme frø gir samme ark, mens nytt frø og andre varianter gir nye verdier
 * tall i området, regnestykker med riktige, hele og positive svar (alle regnearter og områder), «Regn med verdiene» med riktige svar og aldri under null, og «Finn hullene» med ulike summer og alle løsningene
 * sidene for alle innholdstyper og varianter, også oppgaver som går over flere sider
-* all tekst og alle ruter ligger innenfor A4 og over bunnteksten, og teksten og symbolene i hullene får plass innenfor Ø17 mm
+* all tekst og alle ruter ligger innenfor A4 og over nedre marg, og teksten og symbolene i hullene får plass innenfor Ø17 mm
 * PDF-en har like mange sider og de samme tekstene som forhåndsvisningen
 * STL-filene er hele binære STL-er
 

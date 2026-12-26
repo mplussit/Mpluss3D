@@ -538,7 +538,7 @@ export function initPlate(parts) {
         canvas.height = Math.round(ch * dpr);
         const ctx = canvas.getContext('2d');
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.fillStyle = '#ece8e1';
+        ctx.fillStyle = '#e9edf2';
         ctx.fillRect(0, 0, cw, ch);
 
         // Rutenett: tynn linje hver 10. mm, tydeligere hver 50. mm.
@@ -567,7 +567,7 @@ export function initPlate(parts) {
             ctx.drawImage(s.canvas, -s.canvas.width * k / 2, -s.canvas.height * k / 2, s.canvas.width * k, s.canvas.height * k);
             ctx.restore();
             if (hover === it.id) {
-                ctx.strokeStyle = '#161616';
+                ctx.strokeStyle = '#1f2933';
                 ctx.lineWidth = 1.5;
                 ctx.strokeRect((pl.cx - pl.w / 2) * scale, ch - (pl.cy + pl.d / 2) * scale, pl.w * scale, pl.d * scale);
             }

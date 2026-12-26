@@ -66,7 +66,7 @@
 
             <h2 class="panel-heading">2 · Ark til elevene</h2>
             <div class="task-block">
-                <label class="check"><input type="checkbox" id="f-task_score"> <span><strong>Poengskjema</strong> – treff × poeng, og sum</span></label>
+                <label class="check"><input type="checkbox" id="f-task_score"> <span><strong>Poengskjema</strong> – treff · poeng, og sum</span></label>
             </div>
             <div class="task-block">
                 <label class="check"><input type="checkbox" id="f-task_calc"> <span><strong>Regn ut poengene</strong> – hvor mye ga runden?</span></label>

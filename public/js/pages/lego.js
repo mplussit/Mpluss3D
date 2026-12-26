@@ -231,11 +231,11 @@ function renderStrip() {
             ${miniShape(f.rows)}<span class="frame-name">Ramme ${i + 1}</span><span class="frame-count num">${n}</span></button>`;
         if (i === state.frames.length - 1) return card;
         const sel = `<select class="op-select" data-op="${i}" aria-label="Regnetegn mellom ramme ${i + 1} og ${i + 2}">${
-            Object.entries(ops).map(([k, label]) => `<option value="${escapeHtml(k)}"${k === f.operator ? ' selected' : ''}>${escapeHtml(k === '' ? '·' : label)}</option>`).join('')}</select>`;
+            Object.entries(ops).map(([k, label]) => `<option value="${escapeHtml(k)}"${k === f.operator ? ' selected' : ''}>${escapeHtml(k === '' ? ' ' : label)}</option>`).join('')}</select>`;
         return card + sel;
     }).join('');
     $('#equation').textContent = 'Regnestykket: ' + state.frames.map((f, i) =>
-        countCells(f.rows) + (i < state.frames.length - 1 && f.operator ? ` ${f.operator} ` : i < state.frames.length - 1 ? '   ' : '')).join('');
+        countCells(f.rows) + (i < state.frames.length - 1 && f.operator ? ` ${ops[f.operator]} ` : i < state.frames.length - 1 ? '   ' : '')).join('');
     const max = state.schema.max_frames;
     $('#frame-add').disabled = state.frames.length >= max;
     $('#frame-dup').disabled = state.frames.length >= max;

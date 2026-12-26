@@ -21,7 +21,7 @@
 declare(strict_types=1);
 
 header('X-Content-Type-Options: nosniff');
-$v = '26';   // øk for å tvinge ny CSS/JS i nettleseren
+$v = '27';   // øk for å tvinge ny CSS/JS i nettleseren
 
 $site = require __DIR__ . '/../app/config/pages.php';
 $site = published_pages($site);
@@ -64,9 +64,6 @@ if ($page && $helpHref !== '') {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>M+ 3D – <?= $e($title) ?></title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400..700&display=swap">
     <link rel="stylesheet" href="css/app.css?v=<?= $v ?>">
 <?php if ($page): ?>
     <script type="importmap">

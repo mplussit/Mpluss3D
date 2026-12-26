@@ -415,7 +415,7 @@ final class RodTasks
                         $d = $c - $a - $b;
                         if ($a >= $b && $d >= 1 && $this->canLay([$a, $b, $d, $c])) {
                             $out[] = self::task([['rod', $a], ['text', ' + '], ['rod', $b], ['text', ' + '], ['box'], ['text', ' = '], ['rod', $c],
-                                ['text', '   og   ' . $c . ' – ' . $a . ' – ' . $b . ' = '], ['box']], (string) $d, [$a, $b, $d, $c],
+                                ['text', "   og   $c\u{A0}−\u{A0}$a\u{A0}−\u{A0}$b\u{A0}= "], ['box']], (string) $d, [$a, $b, $d, $c],
                                 ['answers' => [(string) $d, (string) $d]]);
                         }
                     }
@@ -444,8 +444,8 @@ final class RodTasks
                     $w = array_slice(array_reverse($ways), 0, 2);   // de største stavene først
                     $out[] = self::task([['text', 'Bygg lengden '], ['strong', (string) $p], ['text', ' med like staver på to måter.'],
                         ['br'], ['text', 'Gangestykker: '], ['line'], ['text', '  og  '], ['line']],
-                        implode(' og ', array_map(fn($x) => "{$x[0]} × {$x[1]}", $ways)), array_fill(0, $w[0][0], $w[0][1]),
-                        ['answers' => array_map(fn($x) => "{$x[0]} × {$x[1]}", array_slice($ways, 0, 2))]);
+                        implode(' og ', array_map(fn($x) => "{$x[0]} · {$x[1]}", $ways)), array_fill(0, $w[0][0], $w[0][1]),
+                        ['answers' => array_map(fn($x) => "{$x[0]} · {$x[1]}", array_slice($ways, 0, 2))]);
                 }
             }
             return $out;
@@ -460,7 +460,7 @@ final class RodTasks
                         ...($check ? [['text', '  Kontroller med én stav.']] : [])],
                         (string) $p . ($check ? ", stav $p" : ''), $check ? [...$rods, $p] : $rods, ['answers' => [(string) $p]]);
                 } elseif ($level === 'middels' && $p > 6 && $p <= 20) {
-                    $out[] = self::task([['text', 'Vis '], ['strong', "$k × $a"], ['text', ' med staver. Hvor langt blir det? '], ['box']],
+                    $out[] = self::task([['text', 'Vis '], ['strong', "$k · $a"], ['text', ' med staver. Hvor langt blir det? '], ['box']],
                         (string) $p, array_fill(0, $k, $a));
                 }
             }

@@ -4,6 +4,8 @@
  *
  *   php tests/run.php             alle tester
  *   php tests/run.php pdf         bare tester der navnet inneholder «pdf»
+ *   php tests/run.php --del=2/4   hver fjerde test, fra nummer to. Alle fire delene kan
+ *                                 kjøres samtidig (hver med sin egen MPLUS3D_STORAGE)
  *
  * Tester som krever OpenSCAD hoppes over hvis OpenSCAD ikke finnes.
  */
@@ -11,7 +13,17 @@ declare(strict_types=1);
 
 require __DIR__ . '/../app/bootstrap.php';
 
+// Skoleskriften ligger ikke i repositoriet. Uten den tegnes svarene som vanlig tekst, og da kan
+// testene lese dem i PDF-en. Testen «skoleskrift» bruker skriften når den finnes.
+putenv('M3D_FONTS_DIR=' . __DIR__ . '/fixtures/uten-skrift');
+
 $filter = $argv[1] ?? null;
+$part = [1, 1];
+if ($filter !== null && preg_match('/^--del=(\d+)\/(\d+)$/', $filter, $m)) {
+    $part = [(int) $m[1], (int) $m[2]];
+    $filter = null;
+}
+$testNo = 0;
 $results = ['pass' => 0, 'fail' => 0, 'skip' => 0];
 $tmp = sys_get_temp_dir() . '/mplus3d-tests-' . bin2hex(random_bytes(4));
 mkdir($tmp);
@@ -20,8 +32,8 @@ final class SkipTest extends Exception {}
 
 function test(string $name, callable $fn): void
 {
-    global $filter, $results;
-    if ($filter && stripos($name, $filter) === false) {
+    global $filter, $results, $part, $testNo;
+    if (($testNo++ % $part[1]) !== $part[0] - 1 || ($filter && stripos($name, $filter) === false)) {
         return;
     }
     try {
@@ -1283,7 +1295,7 @@ test('PDF: seks liggende A4-sider for små og store sett, tekst innenfor arket',
 
 test('PDF: oppgavesidene og papiroppgaver', function () use ($b10) {
     $c = pdfContent($b10->renderPdf($b10->validate([])));
-    foreach (['(Bygg tall)', '(Hvilket tall?)', '(Veksling)', '(Addisjon og subtraksjon)', '(Plassverditabell)', '(24) Tj', '(136) Tj', '(405) Tj', '(23 ) Tj', '(14 ) Tj'] as $s) {
+    foreach (['(Bygg tall)', '(Hvilket tall?)', '(Veksling)', '(Addisjon og subtraksjon)', '(Plassverditabell)', '(24) Tj', '(136) Tj', '(405) Tj', '(23 + 14 =) Tj'] as $s) {
         ok(str_contains($c, $s), "mangler «{$s}»");
     }
     ok(substr_count($c, '(PAPIROPPGAVE) Tj') === 1 && str_contains($c, '(Tegn ) Tj'), 'standardsettet (uten tusener): bare vekslingen til tusener er papiroppgave');
@@ -1657,12 +1669,12 @@ function checkAnswer(array $t): void
                 ok((bool) preg_match('/^Legg (\d+) /u', $text, $m), $label);
                 ok(str_starts_with($a, (string) ((int) $m[1] * $r[0])), $label);
             } elseif ($t['level'] === 'middels') {
-                ok((bool) preg_match('/(\d+) × (\d+)/u', $text, $m), $label);
+                ok((bool) preg_match('/(\d+) · (\d+)/u', $text, $m), $label);
                 eq((string) ($m[1] * $m[2]), $a, $label);
             } else {
                 ok((bool) preg_match('/lengden (\d+)/u', $text, $m), $label);
                 foreach (explode(' og ', $a) as $prod) {
-                    [$k, $d] = array_map('intval', explode(' × ', $prod));
+                    [$k, $d] = array_map('intval', explode(' · ', $prod));
                     eq((int) $m[1], $k * $d, $label);
                 }
             }
@@ -1828,11 +1840,11 @@ test('fasit: samme sider og titler, svar bare i fasiten, «FASIT» på sidene me
             $has = in_array($i + 1, $answerPages, true);
             eq($has, str_contains($pg['c'], '(FASIT) Tj'), "$name side " . ($i + 1) . ': FASIT');
             ok(!str_contains($pc[$i]['c'], '(FASIT) Tj'), "$name side " . ($i + 1) . ': ingen FASIT uten fasit');
-            // Svarfargen (rød) finnes bare i fasiten, og bare på sidene med svar.
-            ok(!str_contains($pc[$i]['c'], '0.784 0.118 0.118 rg'), "$name side " . ($i + 1) . ': rødt uten fasit');
-            eq($has, str_contains($pg['c'], '0.784 0.118 0.118 rg'), "$name side " . ($i + 1) . ': svar i rødt');
-            if (!$has) {
-                eq($pc[$i]['c'], $pg['c'], "$name side " . ($i + 1) . ': lik oppgavesiden');
+            // Svarene er svarte, som i M+ matematikk, og de står bare i fasiten.
+            ok(!str_contains($pg['c'], '0.784 0.118 0.118 rg'), "$name side " . ($i + 1) . ': rødt i fasiten');
+            eq($has, $pc[$i]['c'] !== $pg['c'], "$name side " . ($i + 1) . ': svar bare på sidene som skal ha det');
+            if ($has) {
+                ok(substr_count($pg['c'], ' Tj') > substr_count($pc[$i]['c'], ' Tj') + 1, "$name side " . ($i + 1) . ': svarene mangler');
             }
         }
     }
@@ -1875,6 +1887,7 @@ require __DIR__ . '/wrapkey.php';
 require __DIR__ . '/spinner.php';
 require __DIR__ . '/target.php';
 require __DIR__ . '/plate.php';
+require __DIR__ . '/style.php';
 
 // Rydd opp
 $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($tmp, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);

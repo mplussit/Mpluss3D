@@ -139,7 +139,7 @@ final class FractionTasks
             );
             if ($q >= 2 && count($tasks) < 3) {
                 $tasks[] = $this->task(
-                    [['frac', 1, $a], ['text', ' – '], ['frac', 1, $b], ['text', ' = '], ['fracbox', $b]],
+                    [['frac', 1, $a], ['text', ' − '], ['frac', 1, $b], ['text', ' = '], ['fracbox', $b]],
                     [$a => 1, $b => $q], ($q - 1) . "/$b"
                 );
             }
@@ -156,7 +156,7 @@ final class FractionTasks
             }
             if (count($tasks) < 4) {
                 $tasks[] = $this->task(
-                    [['text', '1 – '], ['frac', 1, $n], ['text', ' = '], ['fracbox', $n]],
+                    [['text', '1 − '], ['frac', 1, $n], ['text', ' = '], ['fracbox', $n]],
                     [$n => $n], ($n - 1) . "/$n"
                 );
             }

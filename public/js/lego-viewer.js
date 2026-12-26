@@ -100,7 +100,7 @@ export class LegoViewer extends ModelViewer {
             g.position.x = x - bb.min.x;
             this.group.add(g);
             x += w;
-            const op = p.info.operator;
+            const op = p.info.sign;
             if (mode === 'all' && k < shown.length - 1) {
                 if (op) {
                     const s = makeTextSprite(op);

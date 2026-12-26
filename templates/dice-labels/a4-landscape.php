@@ -10,7 +10,8 @@ declare(strict_types=1);
 
 return [
     'page'   => ['format' => 'A4', 'orientation' => 'L', 'width' => 297, 'height' => 210],
-    'margin' => 15,
+    'margin' => 10.8,            // venstre kant, som på arkene i M+ matematikk
+    'content_width' => 267.5,    // resten av høyre marg er til logoen
 
     'face_names' => [
         'top'    => 'TOPP',
@@ -55,6 +56,6 @@ return [
         'iso_caption'    => 'Slik holder du terningen',
         'ruler_caption'  => 'Kontrollmål: 100 mm',
         'ruler_help'     => 'Er linjen kortere eller lengre, ble arket skalert ved utskrift. Skriv ut på nytt med 100 %.',
-        'footer'         => 'M+ 3D · {model} v{version} · terning {dims} · hjørneradius {radius} mm · etikett {label} mm · {date}',
+        'footer'         => 'M+ 3D · Terning {dims} · hjørneradius {radius} mm · etikett {label} mm · {date}',
     ],
 ];

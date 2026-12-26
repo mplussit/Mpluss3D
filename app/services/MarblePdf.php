@@ -55,6 +55,10 @@ final class MarblePdf
                 $pdf->EndTransform();
                 break;
             case 'rect':
+                if (isset($it['r'])) {
+                    $pdf->RoundedRect($it['x'], $it['y'], $it['w'], $it['h'], $it['r'], $style);
+                    break;
+                }
                 $pdf->RectExact($it['x'], $it['y'], $it['w'], $it['h'], $style);
                 break;
             case 'line':
@@ -73,7 +77,19 @@ final class MarblePdf
                     $pdf->Polygon($it['p'], $style);
                 }
                 break;
+            case 'margin':
+                $pdf->MarginMark($it['t']);
+                break;
             case 'text':
+                if (!empty($it['ss']) && SchoolScript::has($it['t'])) {
+                    // Svarene i fasiten. $it['y'] er grunnlinja; Script() vil ha midten av sifrene.
+                    $pt = $it['sz'] / self::PT * 1.1;
+                    $pt = min($pt, $pt * $it['mw'] / $pdf->ScriptWidth($it['t'], $pt));
+                    if ($pt >= 8) {
+                        $pdf->Script($it['x'], $it['y'] - 0.359 * $it['sz'], $it['t'], $pt, $it['a']);
+                        break;
+                    }
+                }
                 $pdf->SetFont('Helvetica', $it['b'] ? 'B' : '', $it['sz'] / self::PT);
                 [$r, $g, $b] = LabelPdf::hexRgb($it['c']);
                 $pdf->SetTextColor($r, $g, $b);

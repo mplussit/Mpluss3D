@@ -218,11 +218,11 @@ function renderSheetPreview() {
         const v = faces[face];
         let inner = '';
         if (state.decor === 'pips' && PIPS[v]) {
-            inner = PIPS[v].map(([u, w]) => `<circle cx="${50 + u * 25}" cy="${50 - w * 25}" r="8" fill="#161616"/>`).join('');
+            inner = PIPS[v].map(([u, w]) => `<circle cx="${50 + u * 25}" cy="${50 - w * 25}" r="8" fill="#000"/>`).join('');
         } else if (state.decor === 'numbers' || state.decor === 'pips') {
-            inner = `<text x="50" y="50" dy=".35em" text-anchor="middle" font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="56" fill="#161616">${escapeHtml(v)}</text>`;
+            inner = `<text x="50" y="50" dy=".35em" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="56" fill="#000">${escapeHtml(v)}</text>`;
         }
-        return `<svg viewBox="-4 -4 108 108"><rect x="0" y="0" width="100" height="100" fill="#fffdf9" stroke="#161616" stroke-width="2" stroke-dasharray="6 5"/>${inner}</svg>`;
+        return `<svg viewBox="-4 -4 108 108"><rect x="0" y="0" width="100" height="100" fill="#fff" stroke="#000" stroke-width="2" stroke-dasharray="6 5"/>${inner}</svg>`;
     }).join('');
 }
 
