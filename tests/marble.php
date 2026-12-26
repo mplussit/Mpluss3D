@@ -77,8 +77,8 @@ test('kulespill: hullene fra SolidCraft-modellene ligger på arket, med plass ti
     // Arket ligger midt på A4.
     near((210 - 154) / 2, MarbleSheets::SHEET_X, 1e-9);
     near((297 - 232.5) / 2, MarbleSheets::SHEET_Y, 1e-9);
-    // Arkets hjørner i spillets koordinater: X = ±77, Y fra 75,8 ned til −156,7.
-    foreach ([[-77, 75.8, 28.0, 32.25], [77, -156.7, 182.0, 264.75]] as [$x, $y, $px, $py]) {
+    // Arkets hjørner i spillets koordinater: X = ±77, Y fra 76,3 ned til −156,2.
+    foreach ([[-77, 76.3, 28.0, 32.25], [77, -156.2, 182.0, 264.75]] as [$x, $y, $px, $py]) {
         [$sx, $sy] = $sh->toSheet($x, $y);
         near($px, $sx, 1e-9);
         near($py, $sy, 1e-9);
@@ -409,14 +409,20 @@ test('kulespill: STL-filene og forhåndsbildet finnes, og ingen OpenSCAD-deler',
     foreach (['right' => 1, 'left' => -1] as $side => $sign) {
         $stop = array_column(array_filter($tray, fn($p) => $sign * $p[0] > 80.5), 1);
         ok($stop !== [], "papirbrettet mangler stopperen: $side");
-        // Veggenden er skrå: y = 0 på z = 15 og ca. −3,1 på oversiden av papirbrettet (z = −1).
+        // Veggenden er skrå, så klaringen er minst på oversiden av papirbrettet.
         $wall = array_filter($placed($side), fn($p) => $sign * $p[0] > 80.5);
         $top = array_reduce($wall, fn($c, $p) => $c === null || $p[1] > $c[1] ? $p : $c);
         $low = array_reduce($wall, fn($c, $p) => $c === null || $p[2] < $c[2] ? $p : $c);
-        $end = $top[1] + ($low[1] - $top[1]) * ($top[2] + 1) / ($top[2] - $low[2]);
+        $end = $top[1] + ($low[1] - $top[1]) * ($top[2] - max(array_column($tray, 2))) / ($top[2] - $low[2]);
         $gap = min($stop) - $end;
         ok($gap > 0 && $gap < 0.3, "papirbrett, $side: stopperen er $gap mm fra veggen");
         ok(max(array_map(fn($p) => $sign * $p[0], $tray)) >= 83.9, "papirbrett, $side: stopperen dekker ikke veggen");
+        // Papirbrettet ligger på hylla, tett under hoveddelen (z = 0), og ingenting stikker opp fra hylla.
+        $shelf = array_column(array_filter($placed($side), fn($p) => $sign * $p[0] < 79), 2);
+        near(min(array_column($tray, 2)), max($shelf), 0.001, "sidedel, $side: oversiden av hylla");
+        near(2.0, max($shelf) - min($shelf), 0.001, "sidedel, $side: tykkelsen på hylla");
+        $air = -max(array_column($tray, 2));
+        ok($air > 1 && $air < 2.5, "papirbrett, $side: $air mm opp til hoveddelen");
     }
     foreach ($mdef['layouts'] as $key => $layout) {
         ok($covered($layout['file'], 0.13, 55.07), "hoveddel $key har hull i gulvet øverst");

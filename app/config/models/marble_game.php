@@ -12,8 +12,8 @@
  * den runde toppen).
  *
  * Arket er 154 × 232,5 mm med rund topp, og ligger i lomma i papirbrettet
- * (155 × 233,5 mm). Papirbrettet hviler på stopperne nederst på sidedelene, og på to
- * stoppere ut til siden som ligger mot den øvre enden av sideveggene.
+ * (155 × 233,5 mm). Papirbrettet ligger på en hylle på hver sidedel, og holdes på plass
+ * av to stoppere ut til siden som ligger mot den øvre enden av sideveggene.
  */
 
 declare(strict_types=1);
@@ -34,9 +34,9 @@ return [
     'sheet' => [
         'width'  => 154.0,
         'length' => 232.5,
-        'top_y'  => 75.8,
+        'top_y'  => 76.3,
         'arc_r'  => 77.0,           // rund topp, sentrum i (0, top_y − arc_r)
-        'z'      => -2.0,           // bunnen av lomma, under spillets underside
+        'z'      => -2.7,           // bunnen av lomma, under spillets underside
     ],
     'hole_diameter' => 20.0,
 
@@ -85,24 +85,25 @@ return [
     'files' => [
         'board' => ['label' => 'Hoveddel', 'size' => '170 × 255 × 15 mm'],
         // Delene som er like for A, B og C. 'place' setter delen fra utskriftsretningen
-        // på plass i spillet (3 × 4-matrise, rad for rad).
+        // på plass i spillet (3 × 4-matrise, rad for rad). Festene kiler seg fast i hakkene
+        // 3,2 mm høyere enn tegnet, så sidedelene og papirbrettet står 3,2 mm lavere her.
         'parts' => [
             'right' => ['path' => 'assets/kulespill/sidedel-hoyre.stl', 'filename' => 'kulespill-sidedel-hoyre.stl',
                 'label' => 'Høyre sidedel', 'size' => '56 × 164 × 12,5 mm',
-                'place' => [0, 0, -1, 82.5, 0, 1, 0, 0, 1, 0, 0, 0]],
+                'place' => [0, 0, -1, 82.5, 0, 1, 0, 0, 1, 0, 0, -3.2]],
             'left'  => ['path' => 'assets/kulespill/sidedel-venstre.stl', 'filename' => 'kulespill-sidedel-venstre.stl',
                 'label' => 'Venstre sidedel', 'size' => '56 × 164 × 12,5 mm',
-                'place' => [0, 0, 1, -82.5, 0, 1, 0, 0, -1, 0, 0, 0]],
+                'place' => [0, 0, 1, -82.5, 0, 1, 0, 0, -1, 0, 0, -3.2]],
             'tray'  => ['path' => 'assets/kulespill/papirbrett.stl', 'filename' => 'kulespill-papirbrett.stl',
                 'label' => 'Papirbrett', 'size' => '168 × 238,5 × 2 mm',
-                'place' => [1, 0, 0, 0, 0, 1, 0, -0.7, 0, 0, 1, -3]],
+                'place' => [1, 0, 0, 0, 0, 1, 0, -0.2, 0, 0, 1, -3.7]],
             'pin'   => ['path' => 'assets/kulespill/pinne.stl', 'filename' => 'kulespill-pinne.stl',
                 'label' => 'Pinne', 'size' => '12,5 × 101 × 16 mm',
                 'place' => [0, 1, 0, 0, 0, 0, 1, -176, 1, 0, 0, 2.6]],
         ],
     ],
     // Slik står spillet på bordet: sidedelene er skrå under (grader), og laveste punkt er løftet til 0 (mm).
-    'stand' => ['angle' => 10.92, 'lift' => 42.27],
+    'stand' => ['angle' => 10.92, 'lift' => 45.41],
 
     'contents' => [
         'numbers'     => 'Tall',
