@@ -1296,7 +1296,7 @@ p { margin: 0; }
 
 /* ------------------------------------------------------------ Blinkspill */
 .target-controls { align-items: center; }
-.target-result { font: 700 18px var(--font); }
+.target-result { font: 700 18px var(--font); white-space: pre-line; }
 #content-help { margin-top: 10px; }
 .target-values { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .target-values .small-number { width: 100%; padding: 0 4px; text-align: center; }

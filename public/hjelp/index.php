@@ -416,9 +416,14 @@ $shown = static fn(string $slug): bool => isset($site['pages'][$slug]);
         <p>En rund blink med ringer og fire katapulter. Et ark ligger under ringene og viser poengene. Elevene teller treff,
             ganger med poengene og legger sammen. Velg tall, gangestykker, regnestykker eller egne tall.
             PDF-en har veiledning, blinkark, poengskjema, oppgaver og fasit.</p>
-        <ul><li>Skriv ut én bunn, ett sett ringer, fire katapulter og brikker til alle. Største blink trenger en byggeplate på minst 200 × 200 mm.
+        <ul><li>Ringene finnes i tre typer: A har 9 rom, B har 13 og C har 17. Alle passer til samme bunn, brikker og katapulter,
+                men hver type har sitt eget blinkark. Bokstaven står på håndtaket på ringene og på arket.</li>
+            <li>Kryss av for «Tall på brikkene» når elevene skal gange tallet på brikken med tallet i feltet. Velg hvilke tall, og hvor mange
+                brikker av hvert tall hver elev begynner med. Havner en brikke i det ytterste feltet foran katapulten til en annen elev,
+                skifter den eier, og den eleven får poengene. Reglene står i veiledningen.</li>
+            <li>Skriv ut én bunn, ett sett ringer, fire katapulter og brikker til alle. Største blink trenger en byggeplate på minst 200 × 200 mm.
                 Alt får ikke plass på én plate, så legg for eksempel bunnen, ringene og katapultene på hver sin.
-                Skriv gjerne ut brikkene i fire farger, en farge om gangen.</li>
+                Brikker uten tall kan gjerne skrives ut i fire farger, en farge om gangen.</li>
             <li>Katapultene skal ligge på siden når de skrives ut, slik de kommer på byggeplaten. Reises de opp, knekker fjæra lett.</li>
             <li>Legg arket i bunnen med strekene mot sporene, legg ringene oppå, og sett katapultene ned i festene.</li>
             <li>Katapultene kan dreies 30° til hver side i festet. Elevene må både sikte og trykke passe hardt.</li>

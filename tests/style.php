@@ -20,7 +20,8 @@ $stCases = [
                     ['content' => 'expressions', 'ops' => ['+', '-', '*', '/'], 'expr_max' => 100]],
     'wrapkey'   => [[]],
     'spinner'   => [[], ['sides' => 3], ['sides' => 12, 'size' => 80]],
-    'target'    => [[], ['content' => 'factors'], ['content' => 'expressions', 'expr_max' => 100, 'variants' => 2]],
+    'target'    => [[], ['numbered' => true, 'ring_type' => 'C'], ['numbered' => true, 'content' => 'factors', 'factor_max' => 10],
+        ['content' => 'factors'], ['content' => 'expressions', 'expr_max' => 100, 'variants' => 2]],
 ];
 
 foreach ($stCases as $key => $cases) {

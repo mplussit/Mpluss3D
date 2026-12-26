@@ -66,7 +66,7 @@
 
             <h2 class="panel-heading">2 · Ark til elevene</h2>
             <div class="task-block">
-                <label class="check"><input type="checkbox" id="f-task_score"> <span><strong>Poengskjema</strong> – treff · poeng, og sum</span></label>
+                <label class="check"><input type="checkbox" id="f-task_score"> <span><strong>Poengskjema</strong> – regnestykkene og summen</span></label>
             </div>
             <div class="task-block">
                 <label class="check"><input type="checkbox" id="f-task_calc"> <span><strong>Regn ut poengene</strong> – hvor mye ga runden?</span></label>
@@ -96,11 +96,26 @@
             <hr class="rule">
 
             <h2 class="panel-heading">3 · Blinken</h2>
+            <span class="control-label" id="ring-label">Ringer</span>
+            <div id="ring-options" class="segmented segmented-compact" role="radiogroup" aria-labelledby="ring-label"></div>
+            <p class="field-help">Alle ringene passer til samme bunn. Bokstaven står på ringene og på blinkarket.</p>
+            <p class="field-error" data-error-for="ring_type"></p>
             <div id="board-fields"><p class="muted">Laster …</p></div>
 
             <hr class="rule">
 
             <h2 class="panel-heading">4 · Brikker og katapulter</h2>
+            <div class="task-block">
+                <label class="check"><input type="checkbox" id="f-numbered"> <span><strong>Tall på brikkene</strong> – poeng = brikken · feltet</span></label>
+                <div class="sub-fields" id="sub-numbered">
+                    <span class="control-label">Hvilke tall?</span>
+                    <div id="piece-values" class="segmented segmented-compact op-options" role="group" aria-label="Tall på brikkene"></div>
+                    <p class="field-error" data-error-for="piece_values"></p>
+                    <div id="each-fields"></div>
+                    <p class="field-help" id="stock-help"></p>
+                </div>
+            </div>
+            <div id="count-fields"></div>
             <div id="piece-fields"></div>
             <p class="field-help" id="draw-help"></p>
         </form>

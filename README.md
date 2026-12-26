@@ -984,12 +984,13 @@ Alle målene står i `app/config/models/target_game.php`.
 | Del | Fil i `models/target/` | Antall | |
 |---|---|---|---|
 | Bunn | `tray.scad` | 1 | Flat skål til arket, med kant, hull til å dytte arket ut, og fire dype, runde fester på diagonalene i utskriftsretning |
-| Ringer | `grid.scad` | 1 | Ringer og fire eker, 8 mm høye. Ligger oppå arket. Ekene går ned i spor i kanten på bunnen |
+| Ringer | `grid.scad` | 1 | Type A, B eller C: ringer og eker, 8 mm høye. Ligger oppå arket. De ytterste ekene går ned i spor i kanten på bunnen. Én fortsetter ut i et håndtak med bokstaven |
 | Katapult | `catapult.scad` | 4 | Fot, fjær, brikkeholder og stopper i ett, ca. 70 mm lang. Tappen settes ned i festet og kan dreies |
-| Brikke | `piece.scad` | 3–8 per spiller | Rund, 4 mm tykk |
+| Brikke | `piece.scad` | 3–12 per spiller | Rund, 4 mm tykk. Uten tall, eller med tallet innfelt på begge sider (én STL per tall) |
 
-* **Koordinater:** Midten er i origo. Ring 0 er midten. De andre ringene har fire felt, og felt 0 er det fremste (mot −y).
-* **Bredden på feltene** er radien på arket delt på antall felt. Brikken må være minst 1 mm smalere enn det smaleste feltet (`freeWidth()`), ellers avvises valget.
+* **Koordinater:** Midten er i origo. Ring 0 er midten. Felt 0 i de andre ringene er det fremste (mot −y), og feltene går mot klokka.
+* **Ringtypene** (`ring_type`) har ulikt antall rom: A har 1 + 4 + 4 = 9, B har 1 + 4 + 4 + 4 = 13 og C har 1 + 4 + 8 + 4 = 17. Den ytterste ringen har alltid fire felt, ett foran hver katapult. Alle typene passer til samme bunn, brikker og katapulter, så bare ringene og arket byttes.
+* **Bredden på feltene** er radien på arket delt på antall ringer (med midten). Brikken må være minst 1 mm smalere enn det smaleste feltet (`freeWidth()`), ellers avvises valget.
 * **Katapulten skrives ut liggende på siden,** så lagene følger fjæra. Står den, bøyes fjæra på tvers av lagene og knekker lett.
 * **Festet** er et rundt hull som er 10 mm dypt. Tappen er en sylinder på Ø17 mm, kuttet flatt i bredden på katapulten (12 mm). Den er buet foran og bak, så katapulten kan dreies og elevene må sikte. Buen dekker 45° til hver side, så tappen kan skrives ut liggende uten støtte.
 * **Dreiningen** stoppes av ørene på festet etter 30° til hver side (`turn`). Da kan hver katapult rettes mot alle feltene, men ikke mot spilleren ved siden av. Foten ligger over festet og går ned til bordet utenfor det.
@@ -1003,11 +1004,15 @@ Alle målene står i `app/config/models/target_game.php`.
   * `factors`: et gangestykke i hvert felt. Feltene i en ring har samme siste tall.
   * `expressions`: et eget stykke i hvert felt, med pluss, gange eller begge. De største svarene står nærmest midten.
   * `custom`: egne tall fra midten og ut (`values`).
+* **Tall på brikkene** (`numbered`): Poengene er tallet på brikken ganger tallet i feltet. Læreren velger tallene (`piece_values`, 1–10) og hvor mange brikker av hvert tall hver spiller begynner med (`piece_each`), til sammen 3–12.
+  * Havner brikken i det ytterste feltet foran katapulten til en annen spiller, skifter den eier. Den nye eieren skriver stykket på skjemaet sitt, får poengene og har brikken i neste runde. Skjemaet har derfor fire rader ekstra.
+  * Regelen gjelder bare når brikkene har tall. Da betyr ikke fargene på brikkene noe.
+* **Merket A, B eller C** står på blinkarket ved siden av håndtaket på ringene, og i overskriften, fanene og filnavnet.
 * **Blinkarket** er i 1:1 med kontrollinje på 100 mm. Teksten står med foten mot spilleren på den siden. Tall som kan leses opp ned (6, 9, 66, 6 × 6), har strek under.
-* **Poengskjemaet** har treff × poeng for hver ring og summen av runden.
-* **Oppgaver:** *Regn ut poengene* viser hvor brikkene ligger. *Finn treffene* gir summen, og elevene finner feltene. Fasiten viser én løsning og de andre under.
+* **Poengskjemaet** har treff × poeng for hver ring og summen av runden. Med tall på brikkene har det én rad per brikke: brikke × felt.
+* **Oppgaver:** *Regn ut poengene* viser hvor brikkene ligger. *Finn treffene* gir summen, og elevene finner feltene (med tall på brikkene: 2 · __ + 3 · __ = 34). Fasiten viser én løsning og de andre under.
 * Sidene er de samme tegneelementene som i Kulespill. `SheetPages` er felles for `MarbleSheets` og `TargetSheets`.
-* **«Skyt en runde»** i 3D-visningen er en illustrasjon. Hvor brikkene lander, er tilfeldig og ikke regnet ut fra katapulten, men katapulten dreies mot stedet før hvert skudd.
+* **«Skyt en runde»** i 3D-visningen er en illustrasjon. Hvor brikkene lander, er tilfeldig og ikke regnet ut fra katapulten, men katapulten dreies mot stedet før hvert skudd. Med tall på brikkene får brikken fargen til den nye eieren når den skifter eier.
 
 Prøves for hånd før siden publiseres:
 
@@ -1017,6 +1022,8 @@ Prøves for hånd før siden publiseres:
 - [ ] Mål hvor langt fjæra må trekkes for å treffe midten og kantene, og sammenlign med tallene på siden.
 - [ ] Tell hvor mange brikker som blir liggende i et felt. Spretter mange ut, må ringene bli høyere eller brikkene tyngre.
 - [ ] Skriv ut arket i 100 %, mål kontrollinjen, og se at ringene passer over strekene.
+- [ ] Skriv ut en brikke med tall og ringene A, B og C. Er tallene lette å lese på begge sider, og passer alle ringene i samme bunn?
+- [ ] Hvor ofte skifter brikkene eier? Skjer det for ofte, blir det mange rader på skjemaet til én elev.
 - [ ] La fire elever spille en runde og fylle ut poengskjemaet.
 
 ## Modellbeskrivelse (JSON) for M+
@@ -1128,7 +1135,7 @@ php tests/run.php brøk     # bare tester med «brøk» i navnet
 php tests/run.php --del=2/4   # hver fjerde test; kjør 1/4–4/4 samtidig med hver sin MPLUS3D_STORAGE
 ```
 
-Testene dekker 229 tilfeller. De fleste kjører uten skoleskriften (`tests/fixtures/uten-skrift`), så resultatet er likt med og uten skriftfilene.
+Testene dekker 232 tilfeller. De fleste kjører uten skoleskriften (`tests/fixtures/uten-skrift`), så resultatet er likt med og uten skriftfilene.
 
 **Skoleskrift (4, i `tests/school.php`, og 1 i `tests/spinner.php`)**, hoppes over når skriftfilene mangler:
 
@@ -1142,14 +1149,16 @@ Testene dekker 229 tilfeller. De fleste kjører uten skoleskriften (`tests/fixtu
 * alle PDF-ene, også fasiten: ingen skrift under 8 pt, overskrift på 20 pt, logoen i margen og ingen røde svar
 * ekte minustegn, og skoleskriften i fasiten når skriftfilene finnes
 
-**Blinkspill (13, i `tests/target.php`):**
+**Blinkspill (16, i `tests/target.php`):**
 
 * validering, og at brikkene får plass i alle feltene som godtas
 * poengene stemmer med teksten i feltene, midten gir mest, og samme frø gir samme ark
 * riktige svar i «Regn ut poengene» og alle løsningene i «Finn treffene»
 * teksten holder seg i feltet sitt, og alt på sidene ligger innenfor A4
 * katapulten når alle feltene før stopperen, uten å tøye fjæra for mye (regnet), og kan dreies mot alle feltene
-* STL-ene er lukkede og målriktige for fire sett mål
+* ringene A, B og C: antall rom, merket på arket, og at bunnen, brikkene og katapultene er de samme
+* tall på brikkene: antall deler, riktige svar, alle løsningene, poengskjemaet og regelen om eierskifte
+* STL-ene er lukkede og målriktige for fem sett mål
 * PDF: faner, sett og fasit
 
 **Kulespill (12, i `tests/marble.php`):**

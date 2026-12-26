@@ -168,7 +168,8 @@ return [
             'group'       => 'konkreter',
             'themes'      => ['tall', 'plassverdi', 'sannsynlighet'],
             'description' => 'En rund blink med fire små katapulter. Elevene skyter brikker inn i ringene og regner ut poengene med gange og pluss. '
-                . 'Under ringene ligger et ark som kan byttes. Velg tall, gangestykker eller regnestykker i feltene. '
+                . 'Velg mellom tre typer ringer (A, B og C) med ulikt antall rom, og om brikkene skal ha tall. '
+                . 'Under ringene ligger et ark som kan byttes, med tall, gangestykker eller regnestykker i feltene. '
                 . 'PDF-en har blinkark i nøyaktig størrelse, poengskjema, oppgaver og fasit.',
             'preview'     => 'assets/previews/blinkspill.jpg',
             'template'    => 'target.php',

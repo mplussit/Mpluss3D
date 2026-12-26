@@ -12,7 +12,7 @@ import { initSheets } from '../sheets.js';
 const MODEL = 'target';
 const DEBOUNCE_MS = 350;
 const NUMBERS = ['num_min', 'num_max', 'factor_max', 'calc_count', 'find_count', 'variants'];
-const CHECKS = ['task_score', 'task_calc', 'task_find'];
+const CHECKS = ['numbered', 'task_score', 'task_calc', 'task_find'];
 const OP_LABELS = { '+': '+', '*': '·' };
 const CUSTOM_START = [50, 25, 10, 5, 1];        // egne tall når læreren begynner
 const HELP = {
@@ -20,6 +20,12 @@ const HELP = {
     factors: 'Hvert felt har et gangestykke. Alle feltene i samme ring har samme siste tall.',
     expressions: 'Hvert felt har sitt eget regnestykke. De største svarene står nærmest midten.',
     custom: 'Skriv poengene selv, for eksempel tallene i en gangetabell.',
+};
+const HELP_NUMBERED = {
+    numbers: 'Alle feltene i en ring gir like mange poeng. Elevene ganger tallet på brikken med tallet i feltet.',
+    factors: 'Hvert felt har et gangestykke. Elevene regner det ut og ganger med tallet på brikken.',
+    expressions: 'Hvert felt har sitt eget regnestykke. Elevene regner det ut og ganger med tallet på brikken.',
+    custom: 'Skriv poengene selv, for eksempel tallene i en gangetabell. Elevene ganger dem med tallet på brikken.',
 };
 
 const state = { schema: null, values: {}, current: null, stlUrls: '', player: 0, answer: '', seq: 0, abort: null };
@@ -43,7 +49,7 @@ async function init() {
     const res = await fetch(`${API}?action=schema&model=${MODEL}`);
     if (!res.ok) throw new Error('mangler kontakt med serveren');
     state.schema = await res.json();
-    state.values = { ...state.schema.defaults, values: customValues(state.schema.defaults.rings, []), seed: newSeed() };
+    state.values = { ...state.schema.defaults, values: customValues(state.schema.ring_types[state.schema.defaults.ring_type].length, []), seed: newSeed() };
     buildForm();
     bindEvents();
     sync();
@@ -54,7 +60,7 @@ function newSeed() {
     return 1 + Math.floor(Math.random() * 2147483646);
 }
 
-/** Egne tall, fra midten og ut. De som er skrevet, beholdes når antall felt endres. */
+/** Egne tall, fra midten og ut. De som er skrevet, beholdes når ringene byttes. */
 function customValues(rings, old) {
     return Array.from({ length: rings }, (_, i) => old[i] ?? CUSTOM_START[i]);
 }
@@ -63,8 +69,14 @@ function customValues(rings, old) {
 
 function buildForm() {
     const s = state.schema;
-    fields('#board-fields', ['size', 'rings', 'clearance']);
-    fields('#piece-fields', ['piece', 'pieces', 'spring']);
+    fields('#board-fields', ['size', 'clearance']);
+    fields('#count-fields', ['pieces']);
+    fields('#each-fields', ['piece_each']);
+    fields('#piece-fields', ['piece', 'spring']);
+    $('#ring-options').innerHTML = Object.entries(s.ring_types).map(([type, sectors]) =>
+        `<label><input type="radio" name="ring_type" value="${type}"> <strong>${type}</strong> ${sectors.reduce((a, b) => a + b)} rom</label>`).join('');
+    $('#piece-values').innerHTML = Array.from({ length: s.piece_max }, (_, i) =>
+        `<label><input type="checkbox" name="piece_values" value="${i + 1}"> ${i + 1}</label>`).join('');
     $('#content-options').innerHTML = Object.entries(s.contents).map(([k, label]) =>
         `<label><input type="radio" name="content" value="${k}"> ${escapeHtml(label)}</label>`).join('');
     $('#ops-options').innerHTML = Object.entries(s.operations).map(([op, name]) =>
@@ -78,10 +90,7 @@ function fields(box, keys) {
     for (const key of keys) {
         $(box).appendChild(fieldControl(key, state.schema.parameters[key], state.values[key], (v) => {
             state.values[key] = v;
-            if (key === 'rings') {
-                state.values.values = customValues(v, state.values.values);
-                renderValues();
-            }
+            if (key === 'piece_each') renderStock();
             schedule();
         }));
     }
@@ -93,18 +102,30 @@ function renderValues() {
         + ` inputmode="numeric" aria-label="${i ? `Poeng i ring ${i} utenfor midten` : 'Poeng i midten'}">`).join('');
 }
 
+/** «Hver spiller får 6 brikker. Skriv ut 24.» */
+function renderStock() {
+    const n = state.values.piece_values.length * state.values.piece_each;
+    $('#stock-help').textContent = `Hver spiller begynner med ${n} brikker, til sammen ${4 * n}. `
+        + 'Havner en brikke i feltet foran katapulten til en annen, skifter den eier.';
+}
+
 /** Setter kontrollene fra state.values og viser bare det som gjelder. */
 function sync() {
     const v = state.values;
     const pick = (name, value) => document.querySelectorAll(`input[name="${name}"]`).forEach((el) => { el.checked = el.value === String(value); });
     pick('content', v.content);
+    pick('ring_type', v.ring_type);
     pick('expr_max', v.expr_max);
     pick('find_size', v.find_size);
     document.querySelectorAll('input[name="ops"]').forEach((el) => { el.checked = v.ops.includes(el.value); });
     for (const k of NUMBERS) $(`#f-${k}`).value = v[k];
     for (const k of CHECKS) $(`#f-${k}`).checked = v[k];
+    document.querySelectorAll('input[name="piece_values"]').forEach((el) => { el.checked = v.piece_values.includes(Number(el.value)); });
     renderValues();
-    $('#content-help').textContent = HELP[v.content];
+    renderStock();
+    $('#content-help').textContent = (v.numbered ? HELP_NUMBERED : HELP)[v.content];
+    $('#sub-numbered').hidden = !v.numbered;
+    $('#count-fields').hidden = v.numbered;
     $('#opt-range').hidden = !['numbers', 'factors'].includes(v.content);
     $('#opt-factor').hidden = v.content !== 'factors';
     $('#opt-custom').hidden = v.content !== 'custom';
@@ -126,7 +147,11 @@ function bindEvents() {
         const v = state.values;
         if (t.name === 'content') v.content = t.value;
         else if (t.name === 'ops') v.ops = [...document.querySelectorAll('input[name="ops"]:checked')].map((el) => el.value);
-        else if (t.name === 'expr_max' || t.name === 'find_size') v[t.name] = Number(t.value);
+        else if (t.name === 'piece_values') v.piece_values = [...document.querySelectorAll('input[name="piece_values"]:checked')].map((el) => Number(el.value));
+        else if (t.name === 'ring_type') {
+            v.ring_type = t.value;
+            v.values = customValues(state.schema.ring_types[t.value].length, v.values);
+        } else if (t.name === 'expr_max' || t.name === 'find_size') v[t.name] = Number(t.value);
         else if (CHECKS.includes(t.id.slice(2))) v[t.id.slice(2)] = t.checked;
         else return;
         sync();
@@ -159,9 +184,13 @@ async function shoot() {
     clearResult();
     const hits = await viewer.shoot(player);
     if (!hits) return;                          // avbrutt av en ny runde eller nye valg
-    const { text, sum } = calculation(hits, state.current.model);
-    $('#shot-result').textContent = `${PLAYERS[player].name}: ${text} = ?`;
-    state.answer = `${PLAYERS[player].name}: ${text} = ${sum}`;
+    // Brikker som havnet foran en annen katapult, gir poeng til den spilleren. Skytteren står først.
+    const owners = [player, ...PLAYERS.keys()].filter((q, i, all) => all.indexOf(q) === i);
+    const results = owners.map((q) => [PLAYERS[q].name, hits.filter((h) => h.owner === q)]).filter(([, list]) => list.length)
+        .map(([name, list]) => ({ name, ...calculation(list, state.current.model) }));
+    $('#shot-result').textContent = results.map((r) => `${r.name}: ${r.text} = ?`).join('\n');
+    state.answer = results.map((r) => `${r.name}: ${r.text} = ${r.sum}`).join('\n');
+    $('#show-answer').textContent = results.length > 1 ? 'Vis svarene' : 'Vis svaret';
     $('#show-answer').hidden = false;
 }
 
@@ -170,9 +199,15 @@ function clearResult() {
     $('#show-answer').hidden = true;
 }
 
-/** Regnestykket for en runde: «2 × 9 + 3 × 7», eller stykkene i feltene lagt sammen. */
+/** Regnestykket for en runde: «2 · 9 + 3 · 7», stykkene i feltene lagt sammen, eller brikken ganger feltet. */
 function calculation(hits, { cells, content }) {
     const found = hits.map((h) => cells.find((c) => c.ring === h.ring && c.q === h.q));
+    if (hits[0].value) {
+        return {
+            text: found.map((c, i) => `${hits[i].value} · ${c.op === '+' ? `(${c.label})` : c.label}`).join(' + '),
+            sum: found.reduce((s, c, i) => s + hits[i].value * c.value, 0),
+        };
+    }
     const sum = found.reduce((s, c) => s + c.value, 0);
     if (content === 'numbers' || content === 'custom') {
         const count = new Map();
@@ -260,8 +295,10 @@ async function generate() {
 
 function partLabel(part) {
     const v = state.values;
+    const value = part.key.startsWith('piece-') ? part.key.slice(6) : null;
+    if (value) return `Brikke med ${value}, ${fmt(v.piece)} mm`;
     return {
-        grid: `Ringer, ${v.rings} felt, ${fmt(v.size)} mm`,
+        grid: `Ringer ${v.ring_type}, ${fmt(v.size)} mm`,
         tray: `Bunn, ${fmt(v.size)} mm`,
         catapult: `Katapult, fjær ${fmt(v.spring)} mm`,
         piece: `Brikke, ${fmt(v.piece)} mm`,

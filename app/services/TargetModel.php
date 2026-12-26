@@ -4,9 +4,10 @@ declare(strict_types=1);
 /**
  * Blinkspill: validering, geometri, STL-deler og modellbeskrivelse.
  *
- * Spillet har midten i origo. Ring 0 er midten, og de andre ringene er delt i fire felt av
- * ekene på diagonalene. Felt 0 er det fremste (mot −y), og feltene går mot klokka. Foran
- * hvert felt står en katapult. Arkene lages i TargetSheets.
+ * Spillet har midten i origo. Ring 0 er midten, og de andre ringene er delt i felt av eker.
+ * Antallet følger av ringtypen (A, B eller C), se sectors(). Felt 0 er det fremste (mot −y), og
+ * feltene går mot klokka. Den ytterste ringen har fire felt, ett foran hver katapult.
+ * Arkene lages i TargetSheets.
  */
 final class TargetModel implements ParametricModel
 {
@@ -43,6 +44,8 @@ final class TargetModel implements ParametricModel
             'operations'     => $d['operations'],
             'expression_max' => $d['expression_max'],
             'custom_max'     => $d['custom_max'],
+            'ring_types'     => $d['ring_types'],
+            'piece_max'      => $d['piece_max'],
             'defaults'       => $this->validate([]),
         ];
     }
@@ -72,7 +75,15 @@ final class TargetModel implements ParametricModel
                 ? $p['content'] = $input['content']
                 : $err('content', 'Ukjent innhold på arket.');
         }
-        foreach (['task_score', 'task_calc', 'task_find'] as $key) {
+        if (array_key_exists('ring_type', $input)) {
+            is_string($input['ring_type']) && isset($d['ring_types'][$input['ring_type']])
+                ? $p['ring_type'] = $input['ring_type']
+                : $err('ring_type', 'Ukjent type ringer.');
+        }
+        if (array_key_exists('piece_values', $input)) {
+            $p['piece_values'] = $this->pieceValues($input['piece_values'], $err);
+        }
+        foreach (['numbered', 'task_score', 'task_calc', 'task_find'] as $key) {
             if (array_key_exists($key, $input)) {
                 $b = ParameterValidator::toBool($input[$key]);
                 $b === null ? $err($key, 'Ugyldig valg.') : $p[$key] = $b;
@@ -104,25 +115,30 @@ final class TargetModel implements ParametricModel
         }
 
         // Regler som avhenger av flere valg.
+        $rings = count($this->sectors($p));
         $free = floor($this->freeWidth($p)) - 1;
         if ($p['piece'] > $free) {
             $err('piece', $free >= $d['parameters']['piece']['min']
-                ? "Med {$p['rings']} felt på " . ParameterValidator::fmt($p['size']) . " mm kan brikkene være høyst $free mm."
-                : 'Feltene blir for smale til brikkene. Velg færre felt eller et større ark.');
+                ? "Med ringene {$p['ring_type']} på " . ParameterValidator::fmt($p['size']) . " mm kan brikkene være høyst $free mm."
+                : 'Feltene blir for smale til brikkene. Velg ringene A eller et større ark.');
+        }
+        [$least, $most] = $d['piece_total'];
+        if ($p['numbered'] && ($this->perPlayer($p) < $least || $this->perPlayer($p) > $most)) {
+            $err('piece_each', "Hver spiller får {$this->perPlayer($p)} brikker. Velg tall og antall som gir fra $least til $most.");
         }
         if (in_array($p['content'], ['numbers', 'factors'], true)) {
             if ($p['num_min'] > $p['num_max']) {
                 $err('num_max', '«Til» må være minst like stor som «Fra».');
-            } elseif ($p['num_max'] - $p['num_min'] + 1 < $p['rings']) {
-                $err('num_max', "Feltene får ulike tall, så området må ha minst {$p['rings']} tall (for eksempel {$p['num_min']} til "
-                    . ($p['num_min'] + $p['rings'] - 1) . ').');
+            } elseif ($p['num_max'] - $p['num_min'] + 1 < $rings) {
+                $err('num_max', "Feltene får ulike tall, så området må ha minst $rings tall (for eksempel {$p['num_min']} til "
+                    . ($p['num_min'] + $rings - 1) . ').');
             }
         }
         if ($p['content'] === 'expressions' && !$p['ops']) {
             $err('ops', 'Velg minst én regneart.');
         }
         if ($p['content'] === 'custom') {
-            $p['values'] = $this->customValues($input['values'] ?? null, $p['rings'], $err);
+            $p['values'] = $this->customValues($input['values'] ?? null, $rings, $err);
         } else {
             $p['values'] = [];
         }
@@ -130,6 +146,27 @@ final class TargetModel implements ParametricModel
             throw new ValidationException($errors);
         }
         return $p;
+    }
+
+    /** Tallene på brikkene, sortert. @return list<int> */
+    private function pieceValues(mixed $raw, callable $err): array
+    {
+        $d = $this->definition;
+        $raw = is_string($raw) ? array_filter(explode(',', $raw), 'strlen') : $raw;
+        $out = [];
+        foreach (is_array($raw) ? $raw : [null] as $v) {
+            $v = ParameterValidator::toNumber($v);
+            if ($v === null || floor($v) !== $v || $v < 1 || $v > $d['piece_max']) {
+                $err('piece_values', "Tallene på brikkene må være fra 1 til {$d['piece_max']}.");
+                return [];
+            }
+            $out[(int) $v] = (int) $v;
+        }
+        if (!$out || count($out) > $d['piece_values']) {
+            $err('piece_values', "Velg fra 1 til {$d['piece_values']} ulike tall.");
+        }
+        sort($out);
+        return $out;
     }
 
     /** Egne tall, fra midten og ut. @return list<int> */
@@ -153,12 +190,31 @@ final class TargetModel implements ParametricModel
         return $out;
     }
 
+    /* ------------------------------------------------------- Rom og brikker */
+
+    /** Antall felt i hver ring, fra midten og ut. @return list<int> */
+    public function sectors(array $p): array
+    {
+        return $this->definition['ring_types'][$p['ring_type']];
+    }
+
+    /** Brikkene til én spiller når de har tall: [2, 2, 3, 3, …]. Tom liste når de er uten tall. @return list<int> */
+    public function stock(array $p): array
+    {
+        return $p['numbered'] ? array_merge(...array_map(fn($v) => array_fill(0, $p['piece_each'], $v), $p['piece_values'])) : [];
+    }
+
+    public function perPlayer(array $p): int
+    {
+        return $p['numbered'] ? count($p['piece_values']) * $p['piece_each'] : $p['pieces'];
+    }
+
     /* ------------------------------------------------------------ Geometri */
 
     /** Bredden på et felt, fra midten av en vegg til midten av den neste. */
     public function ringWidth(array $p): float
     {
-        return $p['size'] / 2 / $p['rings'];
+        return $p['size'] / 2 / count($this->sectors($p));
     }
 
     /** Midten av veggene, fra den innerste og ut. Den ytterste ligger langs kanten på bunnen. @return list<float> */
@@ -166,7 +222,7 @@ final class TargetModel implements ParametricModel
     {
         $w = $this->ringWidth($p);
         $radii = [];
-        for ($i = 1; $i < $p['rings']; $i++) {
+        for ($i = 1; $i < count($this->sectors($p)); $i++) {
             $radii[] = $i * $w;
         }
         $g = $this->definition['grid'];
@@ -335,6 +391,30 @@ final class TargetModel implements ParametricModel
 
     /* ------------------------------------------------------------ STL */
 
+    /**
+     * Teksten som variabler til OpenSCAD, med midten av blekket i (0, $y) og store tegn $size mm høye:
+     * skoleskriften når skriftfilene finnes, ellers Liberation Sans.
+     */
+    private function textVariables(string $text, float $size, float $y = 0.0): array
+    {
+        return SchoolScript::covers($text)
+            ? ['text_codes' => []] + SchoolScript::scad([[$text, 0.0, $y, 0.0]], $size)
+            : ['text_codes' => LegoText::codes($text), 'text_size' => $size, 'text_y' => $y];
+    }
+
+    /** Tallet på en brikke, så stort som det er plass til. 6 og 9 får strek under. */
+    private function pieceText(array $p, int $value): array
+    {
+        $d = $this->definition['piece'];
+        $text = (string) $value;
+        $w = SchoolScript::covers($text) ? SchoolScript::place($text)['w'] : 0.8 * strlen($text);
+        $under = TargetSheets::flips($text) ? 0.32 : 0.0;       // plass til streken, som andel av høyden
+        $r = $p['piece'] / 2 - $d['chamfer'] - $d['margin'];
+        $size = round(min(0.52 * $p['piece'], $r / hypot($w / 2, (1 + $under) / 2)), 2);
+        return $this->textVariables($text, $size, $under / 2 * $size)
+            + ['bar' => $under ? [round(0.85 * $w * $size, 2), round(-(1 + $under) / 2 * $size, 2), round(0.14 * $size, 2)] : []];
+    }
+
     public function parts(array $p): array
     {
         $d = $this->definition;
@@ -343,8 +423,10 @@ final class TargetModel implements ParametricModel
         $r = $this->trayInner($p);
         $out = $this->trayOuter($p);
         $grid = [
-            'radii' => $this->walls($p), 'wall' => $g['wall'], 'height' => $g['height'], 'bevel' => $g['bevel'], 'spoke_to' => $out - $g['gap'],
-        ];
+            'radii' => $this->walls($p), 'sectors' => $this->sectors($p), 'wall' => $g['wall'], 'height' => $g['height'], 'bevel' => $g['bevel'],
+            'spoke_to' => $out - $g['gap'], 'tag_from' => $out + $g['tag']['gap'], 'tag_l' => $g['tag']['length'], 'tag_w' => $g['tag']['width'],
+            'text_depth' => $g['tag']['depth'],
+        ] + $this->textVariables($p['ring_type'], $g['tag']['letter']);
         $tray = [
             'r_in' => $r, 'rim' => $t['rim'], 'floor_t' => $t['floor'], 'rim_h' => $t['rim_h'], 'push_hole' => $t['push_hole'],
             'pivot' => $t['pivot'], 'dock_h' => $t['dock_h'], 'dock_r' => $t['dock_r'], 'stop_r' => $t['stop_r'],
@@ -352,15 +434,15 @@ final class TargetModel implements ParametricModel
             'foot_w' => $d['catapult']['width'] + 0.6, 'slot_w' => $g['wall'] + 2 * $g['key'],
         ];
         $catapult = $this->catapult($p);
-        $piece = ['d' => $p['piece'], 'h' => $d['piece']['height'], 'chamfer' => $d['piece']['chamfer']];
+        $piece = ['d' => $p['piece'], 'h' => $d['piece']['height'], 'chamfer' => $d['piece']['chamfer'], 'text_depth' => $d['piece']['depth']];
 
         $n = fn(float $v): string => str_replace(',', '_', ParameterValidator::fmt($v));
         $size = $n($p['size']);
-        $part = function (string $key, array $vars, array $min, array $max, int $euler, string $name, int $count, string $label) use ($d): array {
+        $part = function (string $key, array $vars, array $min, array $max, int $euler, string $name, int $count, string $label, ?string $scad = null) use ($d): array {
             $filename = "{$d['filename']}-$name.stl";
             return [
                 'key'       => $key,
-                'scad'      => "target/$key.scad",
+                'scad'      => 'target/' . ($scad ?? $key) . '.scad',
                 'variables' => $vars,
                 'bounds'    => ['min' => $min, 'max' => $max],
                 'euler'     => $euler,
@@ -374,14 +456,19 @@ final class TargetModel implements ParametricModel
         $ear = $tray['turn'] + rad2deg(asin($tray['foot_w'] / 2 / $t['stop_r']));
         $reach = max($out, ($out + $t['pivot']) * M_SQRT1_2 + $t['stop_r'] * cos(deg2rad(max(0, $ear - 45))));
         $s = $grid['spoke_to'];
-        $holes = 1 + 4 * ($p['rings'] - 1);         // ett gjennomgående hull per felt
+        $holes = array_sum($grid['sectors']);       // ett gjennomgående hull per felt
         $b = $p['piece'] / 2;
+        $box = [[-$b, -$b, 0], [$b, $b, $piece['h']]];
+        $pieces = $p['numbered']
+            ? array_map(fn($v) => $part("piece-$v", $piece + $this->pieceText($p, $v), ...[...$box, 2,
+                "brikke-{$n($p['piece'])}mm-tall-$v", 4 * $p['piece_each'], "Brikke med $v", 'piece']), $p['piece_values'])
+            : [$part('piece', $piece, ...[...$box, 2, "brikke-{$n($p['piece'])}mm", 4 * $p['pieces'], 'Brikke'])];
         return [
-            $part('grid', $grid, [-$s, -$s, 0], [$s, $s, $g['height']], 2 - 2 * $holes, "ringer-{$size}mm-{$p['rings']}-felt", 1, 'Ringer'),
+            $part('grid', $grid, [-$s, -$grid['tag_from'] - $grid['tag_l'], 0], [$s, $s, $g['height']], 2 - 2 * $holes, "ringer-{$p['ring_type']}-{$size}mm", 1, "Ringer {$p['ring_type']}"),
             $part('tray', $tray, [-$reach, -$reach, 0], [$reach, $reach, $t['dock_h']], 2 - 2 * 5, "bunn-{$size}mm", 1, 'Bunn'),
             $part('catapult', $catapult, [$catapult['foot'][0], 0, 0], [$catapult['foot'][8], $catapult['tip'][1] + $catapult['tip'][2], $catapult['width']], 2,
                 "katapult-{$n($p['piece'])}mm-fjaer-{$n($p['spring'])}mm", 4, 'Katapult'),
-            $part('piece', $piece, [-$b, -$b, 0], [$b, $b, $piece['h']], 2, "brikke-{$n($p['piece'])}mm", 4 * $p['pieces'], 'Brikke'),
+            ...$pieces,
         ];
     }
 
@@ -407,14 +494,17 @@ final class TargetModel implements ParametricModel
             'version'  => $d['version'],
             'units'    => 'mm',
             'size'     => $p['size'],
-            'rings'    => $p['rings'],
+            'ring_type' => $p['ring_type'],
+            'sectors'  => $this->sectors($p),
             'walls'    => array_map(fn($r) => round($r, 3), $this->walls($p)),
             'wall'     => $d['grid']['wall'],
             'floor'    => $d['tray']['floor'],
             'height'   => $d['grid']['height'],
             'edge'     => $this->trayOuter($p),
             'span'     => round(2 * ($this->trayOuter($p) + $this->catapult($p)['foot'][8])),
-            'piece'    => ['diameter' => $p['piece'], 'height' => $d['piece']['height'], 'per_player' => $p['pieces']],
+            'piece'    => ['diameter' => $p['piece'], 'height' => $d['piece']['height'], 'per_player' => $this->perPlayer($p), 'values' => $this->stock($p)],
+            // Dybden på bokstaven og tallene, så visningen kan gjøre dem mørkere
+            'depth'    => ['tag' => $d['grid']['tag']['depth'], 'piece' => $d['piece']['depth']],
             'catapult' => [
                 'width' => $c['width'], 'angle' => $c['angle'], 'seat' => [round($seat[0], 3), round($seat[1], 3)],
                 'pivot' => $d['tray']['pivot'], 'turn' => $c['turn'],
@@ -435,7 +525,7 @@ final class TargetModel implements ParametricModel
 
     public function pdfFilename(array $p): string
     {
-        return 'blinkspill-ark-' . self::CONTENT_SLUG[$p['content']] . '.pdf';
+        return "blinkspill-ark-{$p['ring_type']}-" . self::CONTENT_SLUG[$p['content']] . '.pdf';
     }
 
     public function archiveName(array $p): string
@@ -447,7 +537,8 @@ final class TargetModel implements ParametricModel
     {
         return "M+ 3D – blinkspill\r\n\r\nSkriv ut:\r\n"
             . implode('', array_map(fn($part) => "  {$part['count']} × {$part['filename']}\r\n", $parts))
-            . "\r\nSkriv gjerne ut brikkene i fire farger, {$p['pieces']} i hver.\r\n";
+            . ($p['numbered'] ? "\r\nHver spiller begynner med {$p['piece_each']} brikker av hvert tall.\r\n"
+                : "\r\nSkriv gjerne ut brikkene i fire farger, {$p['pieces']} i hver.\r\n");
     }
 
     public function queryKeys(): array

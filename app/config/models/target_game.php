@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 return [
     'id'       => 'target_game',
-    'version'  => 1,
+    'version'  => 2,
     'title'    => 'Blinkspill',
     'filename' => 'mplus-blinkspill',
 
@@ -16,9 +16,9 @@ return [
         // Delene
         'size'       => ['label' => 'Diameter på arket', 'unit' => 'mm', 'min' => 140, 'max' => 180, 'default' => 180, 'step' => 10,
                          'help' => 'Bunnen blir 5 mm bredere enn arket.'],
-        'rings'      => ['label' => 'Felt fra midten og ut', 'unit' => '', 'min' => 3, 'max' => 5, 'default' => 4, 'step' => 1],
         'piece'      => ['label' => 'Diameter på brikkene', 'unit' => 'mm', 'min' => 12, 'max' => 18, 'default' => 16, 'step' => 1],
         'pieces'     => ['label' => 'Brikker per spiller', 'unit' => '', 'min' => 3, 'max' => 8, 'default' => 5, 'step' => 1],
+        'piece_each' => ['label' => 'Brikker av hvert tall til hver spiller', 'unit' => '', 'min' => 1, 'max' => 4, 'default' => 2, 'step' => 1],
         'spring'     => ['label' => 'Tykkelse på fjæra', 'unit' => 'mm', 'min' => 0.8, 'max' => 1.2, 'default' => 0.8, 'step' => 0.2,
                          'help' => 'Tynn fjær gir best kontroll. Tykk fjær skyter hardere.'],
         'clearance'  => ['label' => 'Klaring i festene', 'unit' => 'mm', 'min' => 0.1, 'max' => 0.4, 'default' => 0.2, 'step' => 0.05,
@@ -43,7 +43,22 @@ return [
     'expression_max' => [10, 20, 50, 100],
     'custom_max'     => 999,
 
+    // Ringene: antall rom i hver ring, fra midten og ut. Den ytterste har alltid fire, ett foran hver
+    // katapult. Alle typene passer til samme bunn, og til de samme brikkene og katapultene.
+    'ring_types' => [
+        'A' => [1, 4, 4],
+        'B' => [1, 4, 4, 4],
+        'C' => [1, 4, 8, 4],
+    ],
+    // Tall på brikkene
+    'piece_max'    => 10,           // største tall
+    'piece_values' => 6,            // så mange ulike tall kan velges
+    'piece_total'  => [3, 12],      // brikker til hver spiller
+
     'defaults' => [
+        'ring_type'    => 'B',
+        'numbered'     => false,            // tall på brikkene: poengene er brikken ganger feltet
+        'piece_values' => [2, 3, 4],
         'content'    => 'numbers',
         'values'     => [],                 // egne tall fra midten og ut (når content er custom)
         'ops'        => ['+', '*'],
@@ -74,8 +89,11 @@ return [
         'bevel'  => 0.4,        // skrå topp, så brikkene glir av
         'gap'    => 0.4,        // mot kanten på bunnen
         'key'    => 0.3,        // klaring på hver side av ekene i sporene
+        // Håndtaket med bokstaven (A, B eller C), i enden av den ene eka utenfor bunnen
+        'tag'    => ['gap' => 0.6, 'length' => 12.0, 'width' => 14.0, 'letter' => 7.5, 'depth' => 0.8],
     ],
-    'piece' => ['height' => 4.0, 'chamfer' => 0.5],
+    // Tallet står på begge sider av brikken, for den kan lande opp ned.
+    'piece' => ['height' => 4.0, 'chamfer' => 0.5, 'depth' => 0.6, 'margin' => 1.0],
 
     // Katapulten: skrives ut liggende på siden, så lagene følger fjæra. Målene er i
     // tegningen sett fra siden: x ut fra kanten på bunnen, y opp fra bordet.

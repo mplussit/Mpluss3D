@@ -6,17 +6,23 @@ declare(strict_types=1);
  *
  *   Veiledning     utskrift, montering og spilleregler (én gang)
  *   Blinkark       det runde arket i 1:1, som ligger under ringene
- *   Poengskjema    antall treff ganger poeng, og summen av runden
+ *   Poengskjema    antall treff ganger poeng, og summen av runden. Med tall på brikkene:
+ *                  tallet på hver brikke ganger tallet i feltet
  *   Oppgaver       regn ut poengene, og finn feltene som gir summen
  *
- * De tre siste lages for hvert sett. Alt er deterministisk: samme valg og samme frø gir
+ * De tre siste lages for hvert sett, og er merket med ringtypen (A, B eller C). Alt er deterministisk: samme valg og samme frø gir
  * samme ark. Arket har egne koordinater med øvre venstre hjørne i (0, 0), så 3D-visningen
  * bruker de samme elementene som teksturen.
  */
 final class TargetSheets extends SheetPages
 {
     /** Fargene i feltene, fra midten og ut. */
+    private const EXTRA_ROWS = 4;           // på poengskjemaet, til brikker fra de andre
     private const TINTS = ['#ffd98a', '#ffe3d3', '#e3f1e6', '#e0ecf7', '#f2f2f2'];
+
+    /** Radien på merket med bokstaven (A, B eller C) på blinkarket. */
+    public const MARK_R = 3.6;
+    private const PIECE_W = 11.5;           // brikken og gangetegnet i oppgavene
 
     private array $def;
 
@@ -33,8 +39,20 @@ final class TargetSheets extends SheetPages
 
     protected function footerText(): string
     {
-        return "{$this->def['contents'][$this->p['content']]} · ark " . ParameterValidator::fmt($this->p['size'])
-            . " mm · {$this->p['rings']} felt · frø {$this->p['seed']}";
+        return "Ringer {$this->p['ring_type']} · {$this->def['contents'][$this->p['content']]} · ark " . ParameterValidator::fmt($this->p['size'])
+            . " mm · frø {$this->p['seed']}";
+    }
+
+    /** Navnet på siden i fanene: «Blinkark B», eller «Blinkark B 2» når det er flere sett. */
+    private function pageName(string $name, ?int $num): string
+    {
+        return "$name {$this->p['ring_type']}" . ($num ? " $num" : '');
+    }
+
+    /** Antall ringer, med midten. */
+    private function rings(): int
+    {
+        return count($this->model->sectors($this->p));
     }
 
     /** Alle feltene i en ring gir like mange poeng. */
@@ -43,11 +61,17 @@ final class TargetSheets extends SheetPages
         return in_array($this->p['content'], ['numbers', 'custom'], true);
     }
 
+    /** Elevene teller treffene i hver ring og ganger. Med tall på brikkene regnes hver brikke for seg. */
+    private function countsHits(): bool
+    {
+        return $this->sameInRing() && !$this->p['numbered'];
+    }
+
     /* ================================================================ Innhold */
 
     /**
-     * Innholdet for alle settene. Et felt («cell») har ring (0 = midten), q (0–3, eller null i
-     * midten), label (det som står på arket), value (poengene) og op ('', '+' eller '*').
+     * Innholdet for alle settene. Et felt («cell») har ring (0 = midten), q (nummeret i
+     * ringen, eller null i midten), label (det som står på arket), value (poengene) og op ('', '+' eller '*').
      * @return list<array{number:int, cells:list<array>, calc:list<array>, find:list<array>}>
      */
     public function variants(): array
@@ -70,11 +94,11 @@ final class TargetSheets extends SheetPages
     private function cells(MarbleRandom $rng): array
     {
         $p = $this->p;
-        $n = $p['rings'];
-        $slots = [[0, null]];
-        for ($ring = 1; $ring < $n; $ring++) {
-            for ($q = 0; $q < 4; $q++) {
-                $slots[] = [$ring, $q];
+        $n = $this->rings();
+        $slots = [];
+        foreach ($this->model->sectors($p) as $ring => $count) {
+            for ($q = 0; $q < $count; $q++) {
+                $slots[] = [$ring, $ring ? $q : null];
             }
         }
         if ($p['content'] === 'expressions') {
@@ -95,7 +119,7 @@ final class TargetSheets extends SheetPages
             $v = $values[$ring];
             $cell = ['ring' => $ring, 'q' => $q, 'label' => (string) $v, 'value' => $v, 'op' => ''];
             if ($factors) {
-                $factor = $q === null ? max($factors) : $factors[$q];       // midten gir alltid mest
+                $factor = $q === null ? max($factors) : $factors[$q % 4];       // midten gir alltid mest
                 $cell = ['label' => "$factor " . self::opSign('*') . " $v", 'value' => $factor * $v, 'op' => '*'] + $cell;
             }
             return $cell;
@@ -143,10 +167,11 @@ final class TargetSheets extends SheetPages
      */
     private function calcTasks(MarbleRandom $rng, array $cells): array
     {
-        $rings = $this->p['rings'];
+        $rings = $this->rings();
+        $stock = $this->model->stock($this->p);
         $out = $seen = [];
         for ($tries = 0; count($out) < $this->p['calc_count'] && $tries < 500; $tries++) {
-            if ($this->sameInRing()) {
+            if ($this->countsHits()) {
                 $hits = array_fill(0, $rings, 0);
                 for ($i = 0; $i < $this->p['pieces']; $i++) {
                     $ring = $rng->int(0, $rings - 1);
@@ -161,6 +186,14 @@ final class TargetSheets extends SheetPages
                 }
                 $values = $this->ringValues($cells);
                 $task = ['hits' => $hits, 'answer' => array_sum(array_map(fn($h, $v) => $h * $v, $hits, $values))];
+            } elseif ($stock) {
+                $idx = range(0, count($cells) - 1);
+                $rng->shuffle($idx);
+                $rng->shuffle($stock);
+                $idx = array_slice($idx, 0, 3);
+                $pieces = array_slice($stock, 0, 3);
+                $task = ['pieces' => $pieces, 'cells' => $idx,
+                         'answer' => array_sum(array_map(fn($n, $i) => $n * $cells[$i]['value'], $pieces, $idx))];
             } else {
                 $idx = range(0, count($cells) - 1);
                 $rng->shuffle($idx);
@@ -192,6 +225,9 @@ final class TargetSheets extends SheetPages
     {
         $values = array_values(array_unique(array_column($cells, 'value')));
         sort($values);
+        if ($this->p['numbered']) {
+            return $this->factorTasks($rng, $values);
+        }
         $k = $this->p['find_size'];
         // Valg med gjentak: trekk k av n + k − 1 og flytt nummer i tilbake med i.
         $combos = array_map(fn($c) => array_map(fn($i, $x) => $values[$x - $i], array_keys($c), $c),
@@ -205,10 +241,68 @@ final class TargetSheets extends SheetPages
         // Oppgaver med få løsninger først, så fasiten blir oversiktlig
         usort($sums, fn($a, $b) => intdiv(count($bySum[$a]) - 1, 3) <=> intdiv(count($bySum[$b]) - 1, 3));
         $sums = array_slice($sums, 0, $this->p['find_count']);
-        if (count($sums) < $this->p['find_count']) {
+        $this->checkFind(count($sums));
+        return array_map(fn($t) => ['target' => $t, 'solutions' => $bySum[$t]], $sums);
+    }
+
+    private function checkFind(int $n): void
+    {
+        if ($n < $this->p['find_count']) {
             $this->warnings['find'] = 'Tallene gir for få ulike summer til alle «Finn treffene»-oppgavene. Arket har færre oppgaver.';
         }
-        return array_map(fn($t) => ['target' => $t, 'solutions' => $bySum[$t]], $sums);
+    }
+
+    /**
+     * «Finn treffene» med tall på brikkene: 2 · [ ] + 3 · [ ] = 34. En løsning er poengene i feltet til
+     * hver brikke. Like brikker kan bytte felt uten at det blir en ny løsning.
+     * @param list<int> $values de ulike poengene på arket, sortert
+     */
+    private function factorTasks(MarbleRandom $rng, array $values): array
+    {
+        $k = $this->p['find_size'];
+        // Helst ulike tall på brikkene
+        $stock = count($this->p['piece_values']) >= $k ? $this->p['piece_values'] : $this->model->stock($this->p);
+        $sums = $out = $used = [];
+        for ($tries = 0; count($out) < $this->p['find_count'] && $tries < 200; $tries++) {
+            $rng->shuffle($stock);
+            $pieces = array_slice($stock, 0, $k);
+            sort($pieces);
+            $id = implode(',', $pieces);
+            $sums[$id] ??= $this->solutions($pieces, $values);
+            $list = array_values(array_diff(array_keys($sums[$id]), $used));
+            $rng->shuffle($list);
+            // Oppgaver med få løsninger først, så fasiten blir oversiktlig
+            usort($list, fn($a, $b) => intdiv(count($sums[$id][$a]) - 1, 2) <=> intdiv(count($sums[$id][$b]) - 1, 2));
+            if ($list) {
+                $used[] = $list[0];
+                $out[] = ['pieces' => $pieces, 'target' => $list[0], 'solutions' => $sums[$id][$list[0]]];
+            }
+        }
+        $this->checkFind(count($out));
+        return $out;
+    }
+
+    /** Alle måtene å gi hver brikke et felt på, etter summen. @return array<int,list<list<int>>> */
+    private function solutions(array $pieces, array $values): array
+    {
+        $all = [[]];
+        foreach ($pieces as $i => $n) {
+            $next = [];
+            foreach ($all as $list) {
+                foreach ($values as $v) {
+                    if ($i && $pieces[$i - 1] === $n && $v > $list[$i - 1]) {
+                        break;                      // like brikker: største felt først
+                    }
+                    $next[] = [...$list, $v];
+                }
+            }
+            $all = $next;
+        }
+        $bySum = [];
+        foreach ($all as $list) {
+            $bySum[array_sum(array_map(fn($n, $v) => $n * $v, $pieces, $list))][] = $list;
+        }
+        return $bySum;
     }
 
     /* ================================================================== Sider */
@@ -238,13 +332,14 @@ final class TargetSheets extends SheetPages
 
     private function targetPage(array $v, ?int $num): void
     {
-        [$items] = $this->header('Blinkark', $num, '');
+        [$items] = $this->header($this->pageName('Blinkark', null), $num, '');
         $D = $this->p['size'];
         $R = $D / 2;
         $f = ParameterValidator::fmt($D);
         $y = 24.0;
         foreach (['Skriv ut i 100 % (faktisk størrelse).', "Klipp langs den ytterste sirkelen ($f mm).",
-                  'Legg arket i bunnen med strekene mot sporene, og ringene oppå.'] as $text) {
+                  'Legg arket i bunnen med strekene mot sporene.',
+                  "Legg ringene {$this->p['ring_type']} oppå, med håndtaket ved bokstaven på arket."] as $text) {
             foreach ($this->wrap($text, self::PT10, 46) as $line) {
                 $items[] = $this->text(self::M, $y, $line, self::PT10, false, self::INK2);
                 $y += 4.7;
@@ -263,13 +358,14 @@ final class TargetSheets extends SheetPages
         foreach (['Kontrollinje: skal', 'være nøyaktig', '100 mm'] as $i => $line) {
             $items[] = $this->plain(fn() => $this->text(self::RIGHT, $y0 + 106 + 4.7 * $i, $line, self::PT10, false, self::INK2, 'R'));
         }
-        $this->addPage('target', 'Blinkark' . ($num ? " $num" : ''), $num, $items);
+        $this->addPage('target', $this->pageName('Blinkark', $num), $num, $items);
     }
 
     /** Selve arket: øvre venstre hjørne i (0, 0), diameter som i innstillingene. */
     public function sheetItems(array $v): array
     {
-        $n = $this->p['rings'];
+        $sectors = $this->model->sectors($this->p);
+        $n = count($sectors);
         $R = $this->p['size'] / 2;
         $w = $this->model->ringWidth($this->p);
         $items = [];
@@ -277,9 +373,13 @@ final class TargetSheets extends SheetPages
             $items[] = ['k' => 'circle', 'x' => $R, 'y' => $R, 'r' => ($ring + 1) * $w, 'f' => self::TINTS[$ring],
                         's' => $ring === $n - 1 ? self::INK : self::LINE, 'lw' => 0.2];
         }
-        for ($q = 0; $q < 4; $q++) {
-            [$c, $s] = [cos(M_PI / 4 + $q * M_PI / 2), sin(M_PI / 4 + $q * M_PI / 2)];
-            $items[] = ['k' => 'line', 'x1' => $R + $w * $c, 'y1' => $R + $w * $s, 'x2' => $R + $R * $c, 'y2' => $R + $R * $s, 's' => self::LINE, 'lw' => 0.2];
+        for ($ring = 1; $ring < $n; $ring++) {
+            for ($q = 0; $q < $sectors[$ring]; $q++) {
+                $a = ($q + 0.5) * 2 * M_PI / $sectors[$ring];
+                [$s, $c] = [$w * sin($a), $w * cos($a)];
+                $items[] = ['k' => 'line', 'x1' => $R + $ring * $s, 'y1' => $R + $ring * $c, 'x2' => $R + ($ring + 1) * $s, 'y2' => $R + ($ring + 1) * $c,
+                            's' => self::LINE, 'lw' => 0.2];
+            }
         }
         $size = $this->labelSize($v['cells']);
         foreach ($v['cells'] as $cell) {
@@ -288,12 +388,27 @@ final class TargetSheets extends SheetPages
                 continue;
             }
             // Teksten står med foten ut mot spilleren på den siden.
-            $a = $cell['q'] * M_PI / 2;
+            $a = $cell['q'] * 2 * M_PI / $sectors[$cell['ring']];
             $r = ($cell['ring'] + 0.5) * $w;
             $items[] = ['k' => 'group', 'm' => [cos($a), -sin($a), sin($a), cos($a), $R + $r * sin($a), $R + $r * cos($a)],
                         'items' => $this->label($cell['label'], 0, 0, $size)];
         }
+        // Bokstaven til ringene, ved eka med håndtaket (mellom spilleren foran og den til høyre)
+        [$x, $y] = $this->markSpot();
+        $h = M_SQRT1_2;
+        $items[] = ['k' => 'group', 'm' => [$h, -$h, $h, $h, $R + $x, $R + $y], 'items' => [
+            ['k' => 'circle', 'x' => 0, 'y' => 0, 'r' => self::MARK_R, 'f' => '#ffffff', 's' => self::INK, 'lw' => 0.3],
+            $this->text(0, 0.359 * 4.6, $this->p['ring_type'], 4.6, true, self::INK, 'C'),
+        ]];
         return $items;
+    }
+
+    /** Midten av merket med bokstaven, fra midten av arket (y nedover). @return array{float,float} */
+    public function markSpot(): array
+    {
+        $r = $this->p['size'] / 2 - self::MARK_R - 2.5;     // langs eka
+        $side = self::MARK_R + 2.0;                         // fra midten av eka
+        return [($r - $side) * M_SQRT1_2, ($r + $side) * M_SQRT1_2];
     }
 
     /** Blir teksten til noe annet når den leses opp ned (6, 66, 6 · 6 …)? */
@@ -320,6 +435,7 @@ final class TargetSheets extends SheetPages
     {
         $w = $this->model->ringWidth($this->p);
         $margin = 2.0;                          // halve veggen (0,8) og litt luft
+        $sectors = $this->model->sectors($this->p);
         for ($size = 11.0; $size > 1.5; $size -= 0.1) {
             $fits = true;
             foreach ($cells as $c) {
@@ -330,7 +446,7 @@ final class TargetSheets extends SheetPages
                 $half = $this->tw($c['label'], $size, true) / 2;
                 [$in, $out] = [$r - 0.36 * $size, $r + 0.5 * $size];        // over og under teksten (med strek)
                 $fits = $fits && $in >= $c['ring'] * $w + $margin && hypot($half, $out) <= ($c['ring'] + 1) * $w - $margin
-                    && ($in - $half) / M_SQRT2 >= $margin;                  // ekene
+                    && $in * sin(M_PI / $sectors[$c['ring']]) - $half * cos(M_PI / $sectors[$c['ring']]) >= $margin;      // ekene
             }
             if ($fits) {
                 return round($size, 1);
@@ -350,23 +466,29 @@ final class TargetSheets extends SheetPages
 
     private function scorePage(array $v, ?int $num): void
     {
-        [$items, $y] = $this->header('Poengskjema', $num, $this->sameInRing()
-            ? "Skyt {$this->p['pieces']} brikker i hver runde. Skriv hvor mange brikker som ligger i hvert felt, gang med poengene, og legg sammen."
-            : "Skyt {$this->p['pieces']} brikker i hver runde. Skriv regnestykket i feltet hver brikke ligger i, regn ut poengene, og legg sammen.");
+        [$items, $y] = $this->header($this->pageName('Poengskjema', null), $num, match (true) {
+            $this->p['numbered'] => 'Skriv ett stykke for hver brikke du får poeng for: tallet på brikken ganger poengene i feltet. Legg sammen til slutt.',
+            $this->countsHits() => "Skyt {$this->p['pieces']} brikker i hver runde. Skriv hvor mange brikker som ligger i hvert felt, gang med poengene, og legg sammen.",
+            default => "Skyt {$this->p['pieces']} brikker i hver runde. Skriv regnestykket i feltet hver brikke ligger i, regn ut poengene, og legg sammen.",
+        });
         $W = self::RIGHT - self::M;
         $end = self::BOTTOM - 14;            // plass til «Til sammen»
-        [$cols, $rows] = $this->sameInRing() ? [2, 2] : [3, 1];
+        [$cols, $rows] = $this->countsHits() ? [2, 2] : [3, 1];
         [$w, $h] = [$W / $cols, ($end - $y) / $rows];
         for ($i = 0; $i < $cols * $rows; $i++) {
             [$x, $yy] = [self::M + ($i % $cols) * $w, $y + intdiv($i, $cols) * $h];
             $items[] = $this->box($x, $yy, $w, $h);
             $at = [$x + self::PAD, $yy + self::PAD, $w - 2 * self::PAD, $h - 2 * self::PAD, 'Runde ' . ($i + 1)];
-            array_push($items, ...($this->sameInRing() ? $this->hitTable(...[...$at, $this->ringValues($v['cells']), null]) : $this->pieceTable(...$at)));
+            array_push($items, ...match (true) {
+                $this->p['numbered'] => $this->productTable(...$at),
+                $this->countsHits() => $this->hitTable(...[...$at, $this->ringValues($v['cells']), null]),
+                default => $this->pieceTable(...$at),
+            });
         }
         $mid = self::BOTTOM - 5;
         $items[] = $this->text(self::M, $mid + 0.359 * 4.59, 'Alle rundene til sammen:', 4.59, true, self::INK);
         $items[] = $this->box(self::M + max(60, $this->tw('Alle rundene til sammen:', 4.59, true) + 4), $mid - 5, 40, 10);
-        $this->addPage('score', 'Poengskjema' . ($num ? " $num" : ''), $num, $items, true);
+        $this->addPage('score', $this->pageName('Poengskjema', $num), $num, $items, true);
     }
 
     /**
@@ -445,11 +567,43 @@ final class TargetSheets extends SheetPages
         return $items;
     }
 
+    /**
+     * Én rad per brikke med tall: [ ] · [ ] = [ ], og summen nederst. Noen rader ekstra, for en spiller
+     * kan få brikker av de andre.
+     */
+    private function productTable(float $x, float $y, float $w, float $h, string $title): array
+    {
+        $n = $this->model->perPlayer($this->p) + self::EXTRA_ROWS;
+        $items = [$this->text($x, $y + 3.3, $title, 4.59, true, self::INK)];
+        $y += 5.5;
+        $rh = min(14.0, ($h - 5.5) / ($n + 2));
+        // Ruter til tallene, med tegnene mellom
+        [$a, $sign] = [0.25 * $w, 0.09 * $w];
+        $c = $w - 2 * $a - 2 * $sign;
+        $cols = [['Brikke', $x, $a], ['Felt', $x + $a + $sign, $a], ['Poeng', $x + 2 * ($a + $sign), $c]];
+        foreach ($cols as [$name, $cx, $cw]) {
+            $items[] = $this->text($cx + $cw / 2, $y + $rh / 2 + 0.359 * self::PT10, $name, self::PT10, true, self::INK, 'C');
+        }
+        for ($r = 1; $r <= $n; $r++) {
+            $mid = $y + ($r + 0.5) * $rh;
+            foreach ($cols as [, $cx, $cw]) {
+                $items[] = ['k' => 'rect', 'x' => $cx, 'y' => $mid - $rh / 2, 'w' => $cw, 'h' => $rh, 's' => self::LINE, 'lw' => 0.25];
+            }
+            $items[] = $this->text($x + $a + $sign / 2, $mid + 0.359 * 4.6, self::opSign('*'), 4.6, true, self::INK, 'C');
+            $items[] = $this->text($x + 2 * $a + 1.5 * $sign, $mid + 0.359 * 4.6, '=', 4.6, true, self::INK, 'C');
+        }
+        $mid = $y + ($n + 1.5) * $rh;
+        $items[] = $this->text($cols[2][1] - 3, $mid + 0.359 * self::PT12, 'Sum', self::PT12, true, self::INK, 'R');
+        $items[] = ['k' => 'rect', 'x' => $cols[2][1], 'y' => $mid - $rh / 2 + 0.6, 'w' => $c, 'h' => $rh - 0.6, 's' => self::INK, 'lw' => 0.5];
+        return $items;
+    }
+
     /* ------------------------------------------------------------- Oppgaver */
 
     private function taskPages(array $v, ?int $num): void
     {
-        $rings = $this->sameInRing();
+        $rings = $this->countsHits();
+        $numbered = $this->p['numbered'];
         $sections = [];
         if ($v['calc']) {
             $rows = [];
@@ -458,9 +612,11 @@ final class TargetSheets extends SheetPages
                     ? [50.0, fn(float $x, float $y, float $w): array => $this->hitTask($x + self::PAD, $y + 3.5, $w - 2 * self::PAD, 43.0, $i, $task, $this->ringValues($v['cells']))]
                     : [26.0, fn(float $x, float $y): array => $this->sumTask($x + self::PAD, $y + 8.3, $i, $task, $v['cells'])];
             }
-            $sections[] = ['title' => 'Regn ut poengene', 'rows' => $rows, 'text' => $rings
-                ? 'Prikkene viser hvor brikkene ligger. Hvor mange poeng blir det?'
-                : 'Brikkene ligger i disse feltene. Regn ut hvert felt, og legg sammen.'];
+            $sections[] = ['title' => 'Regn ut poengene', 'rows' => $rows, 'text' => match (true) {
+                $numbered => 'Sirkelen er brikken, og ruta er feltet den ligger i. Gang tallene, og legg sammen.',
+                $rings => 'Prikkene viser hvor brikkene ligger. Hvor mange poeng blir det?',
+                default => 'Brikkene ligger i disse feltene. Regn ut hvert felt, og legg sammen.',
+            }];
         }
         if ($v['find']) {
             $k = $this->p['find_size'] === 2 ? 'To' : 'Tre';
@@ -468,18 +624,19 @@ final class TargetSheets extends SheetPages
             foreach ($v['find'] as $i => $task) {
                 $rows[] = [18.0, fn(float $x, float $y, float $w): array => $this->findTask($x + self::PAD, $y + 7.5, $i, $task, $w - 2 * self::PAD)];
             }
-            $sections[] = ['title' => 'Finn treffene', 'rows' => $rows, 'text' => $rings
-                ? "$k brikker ga til sammen denne summen. Hvor landet de? Flere brikker kan ligge i samme felt."
-                : "$k brikker ga til sammen denne summen. Skriv poengene hver brikke ga. Flere kan ligge i samme felt."];
+            $sections[] = ['title' => 'Finn treffene', 'rows' => $rows, 'text' => $numbered
+                ? "$k brikker ga til sammen denne summen. Hvor mange poeng er det i feltet til hver brikke? Flere kan ligge i samme felt."
+                : ($rings ? "$k brikker ga til sammen denne summen. Hvor landet de? Flere brikker kan ligge i samme felt."
+                : "$k brikker ga til sammen denne summen. Skriv poengene hver brikke ga. Flere kan ligge i samme felt.")];
         }
-        $this->flowTasks($sections, $num, $rings ? 'Tallene er de samme som på blinkarket.' : 'Regnestykkene er de samme som på blinkarket.',
-            'Oppgaver' . ($num ? " $num" : ''));
+        $this->flowTasks($sections, $num, ($this->sameInRing() ? 'Tallene' : 'Regnestykkene') . " er de samme som på blinkark {$this->p['ring_type']}.",
+            $this->pageName('Oppgaver', $num));
     }
 
     /** En liten blink med prikker, og regnestykkene ved siden av. */
     private function hitTask(float $x, float $y, float $w, float $h, int $no, array $task, array $values): array
     {
-        $n = $this->p['rings'];
+        $n = $this->rings();
         $R = $h / 2;
         $rw = $R / $n;
         [$cx, $cy] = [$x + 7 + $R, $y + $R];
@@ -513,15 +670,22 @@ final class TargetSheets extends SheetPages
     {
         $items = [$this->tag($x, $y, $no)];
         $cx = $x + 7;
-        $tw = 19.0;
+        // Med tall på brikkene står brikken og gangetegnet foran feltet
+        $pieces = $task['pieces'] ?? null;
+        $before = $pieces ? self::PIECE_W : 0.0;
+        $fw = $pieces ? 15.0 : 19.0;
+        $tw = $before + $fw;
         foreach ($task['cells'] as $i => $c) {
             $cell = $cells[$c];
-            $mid = $cx + $tw / 2;
-            $s = min(4.6, 4.6 * ($tw - 3) / $this->tw($cell['label'], 4.6, true));
-            $items[] = ['k' => 'rect', 'x' => $cx, 'y' => $y - 4.5, 'w' => $tw, 'h' => 9, 'f' => self::TINTS[$cell['ring']], 's' => self::LINE, 'lw' => 0.2];
+            $mid = $cx + $before + $fw / 2;
+            $s = min(4.6, 4.6 * ($fw - 2) / $this->tw($cell['label'], 4.6, true));
+            if ($pieces) {
+                array_push($items, ...$this->pieceSign($cx, $y, $pieces[$i]));
+            }
+            $items[] = ['k' => 'rect', 'x' => $cx + $before, 'y' => $y - 4.5, 'w' => $fw, 'h' => 9, 'f' => self::TINTS[$cell['ring']], 's' => self::LINE, 'lw' => 0.2];
             $items[] = $this->text($mid, $y + 0.359 * $s, $cell['label'], $s, true, self::INK, 'C');
             $items[] = $this->box($cx, $y + 5.5, $tw, 8.5);
-            array_push($items, ...$this->answer($mid, $y + 9.75, (string) $cell['value'], 4.6, $tw - 2));
+            array_push($items, ...$this->answer($cx + $tw / 2, $y + 9.75, (string) ($cell['value'] * ($pieces[$i] ?? 1)), 4.6, $tw - 2));
             $cx += $tw;
             $last = $i === count($task['cells']) - 1;
             $items[] = $this->text($cx + 2.75, $y + 9.75 + 0.359 * 4.6, $last ? '=' : '+', 4.6, true, self::INK, 'C');
@@ -531,20 +695,38 @@ final class TargetSheets extends SheetPages
         return [...$items, ...$this->answer($cx + 9, $y + 9.75, (string) $task['answer'], 4.6, 16)];
     }
 
-    /** a)  [ ] + [ ] + [ ] = 17. I fasiten står én løsning i rutene og de andre under. */
+    /** Brikken med tallet sitt og et gangetegn, midt på $y. */
+    private function pieceSign(float $x, float $y, int $value): array
+    {
+        return [
+            ['k' => 'circle', 'x' => $x + 4, 'y' => $y, 'r' => 4, 'f' => '#ffffff', 's' => self::INK, 'lw' => self::FRAME],
+            $this->text($x + 4, $y + 0.359 * 4.2, (string) $value, 4.2, true, self::INK, 'C'),
+            $this->text($x + 9.75, $y + 0.359 * 4.6, self::opSign('*'), 4.6, true, self::INK, 'C'),
+        ];
+    }
+
+    /** a)  [ ] + [ ] + [ ] = 17, eller 2 · [ ] + 3 · [ ] = 34 med tall på brikkene. I fasiten står én løsning i rutene og de andre under. */
     private function findTask(float $x, float $y, int $no, array $task, float $w): array
     {
         $items = [$this->tag($x, $y, $no)];
         $cx = $x + 7;
         $k = $this->p['find_size'];
+        $pieces = $task['pieces'] ?? null;
+        $bw = $pieces ? 14.0 : 16.0;
+        $gap = $pieces ? 6.0 : 7.0;
         for ($i = 0; $i < $k; $i++) {
-            $items[] = $this->box($cx, $y - 4.5, 16, 9);
-            array_push($items, ...$this->answer($cx + 8, $y, (string) $task['solutions'][0][$i], 5, 14));
-            $items[] = $this->text($cx + 19.5, $y + 0.359 * 5, $i < $k - 1 ? '+' : '=', 5, true, self::INK, 'C');
-            $cx += 23;
+            if ($pieces) {
+                array_push($items, ...$this->pieceSign($cx, $y, $pieces[$i]));
+                $cx += self::PIECE_W;
+            }
+            $items[] = $this->box($cx, $y - 4.5, $bw, 9);
+            array_push($items, ...$this->answer($cx + $bw / 2, $y, (string) $task['solutions'][0][$i], 5, $bw - 2));
+            $items[] = $this->text($cx + $bw + $gap / 2, $y + 0.359 * 5, $i < $k - 1 ? '+' : '=', 5, true, self::INK, 'C');
+            $cx += $bw + $gap;
         }
         $items[] = $this->text($cx + 1, $y + 0.359 * 5.5, (string) $task['target'], 5.5, true, self::INK);
-        $more = array_map(fn($sol) => implode(' + ', $sol), array_slice($task['solutions'], 1));
+        $term = fn(int $v, int $i): string => ($pieces ? "{$pieces[$i]} " . self::opSign('*') . ' ' : '') . $v;
+        $more = array_map(fn($sol) => implode(' + ', array_map($term, $sol, array_keys($sol))), array_slice($task['solutions'], 1));
         array_push($items, ...$this->alsoLine($x + 7, $y + 8.4, $w - 7, $more));
         return $items;
     }
@@ -558,19 +740,47 @@ final class TargetSheets extends SheetPages
         $shot = $this->model->describeShots($p);
         $reading = match ($p['content']) {
             'factors', 'expressions' => 'Regn ut stykket i feltet. Svaret er poengene.',
-            default                  => 'Tallet i feltet er poengene. Ligger det tre brikker i femmeren, regner dere 3 · 5.',
+            default                  => 'Tallet i feltet er poengene.' . ($p['numbered'] ? '' : ' Ligger det tre brikker i femmeren, regner dere 3 · 5.'),
         };
+        $type = $p['ring_type'];
+        $total = 4 * $this->model->perPlayer($p);
+        $values = preg_replace('/, (\d+)$/', ' og $1', implode(', ', $p['piece_values']));
+        $pieces = $p['numbered']
+            ? "$total brikker: " . 4 * $p['piece_each'] . " med hvert tall ($values). Fargene betyr ikke noe, for brikkene kan skifte eier."
+            : "$total brikker ({$p['pieces']} til hver spiller). Bruk gjerne fire farger på brikkene.";
+        $play = $p['numbered'] ? [
+            ['h', 'Spill'],
+            ['li', "Alle begynner med {$this->model->perPlayer($p)} brikker: {$p['piece_each']} med hvert tall ($values)."],
+            ['li', 'Skyt én brikke hver etter tur, til alle er brukt.'],
+            ['li', 'Skriv stykket på poengskjemaet etter hvert skudd. Det gjelder selv om brikken flytter seg senere. Sidemannen kontrollerer.'],
+            ['li', 'Brikken skifter eier når den havner i det ytterste feltet foran katapulten til en annen. Den spilleren skriver stykket hos seg og får poengene.'],
+            ['li', 'Etter runden tar du brikkene som står på skjemaet ditt, og dine egne som havnet utenfor. De bruker du i neste runde.'],
+            ['li', 'Flest poeng etter alle rundene vinner.'],
+            ['h', 'Varianter'],
+            ['li', 'Er dere to eller tre, skifter brikken eier bare foran katapulter som er i bruk.'],
+            ['li', 'Nærmest målet: Bli enige om et tall, for eksempel 100. Den som kommer nærmest, vinner.'],
+        ] : [
+            ['h', 'Spill'],
+            ['li', "Alle skyter {$p['pieces']} brikker, én om gangen etter tur."],
+            ['li', 'Regn ut egne poeng på poengskjemaet. Sidemannen kontrollerer.'],
+            ['li', 'Flest poeng etter alle rundene vinner.'],
+            ['h', 'Varianter'],
+            ['li', 'Nærmest målet: Bli enige om et tall, for eksempel 50. Den som kommer nærmest, vinner.'],
+            ['li', 'Samarbeid: Hvor mange runder trenger dere for å nå 500 poeng til sammen?'],
+            ['li', 'Dobbelt opp: Alle poengene i den siste runden ganges med 2.'],
+            ['li', 'Forklar: Finn to ulike måter å få samme sum på.'],
+        ];
         $columns = [
             [
                 ['h', 'Skriv ut'],
-                ['li', '1 bunn, 1 sett ringer, 4 katapulter og ' . 4 * $p['pieces'] . " brikker ({$p['pieces']} til hver spiller). Bruk gjerne fire farger på brikkene."],
+                ['li', "1 bunn, ringene $type, 4 katapulter og $pieces"],
                 ['li', 'Alle delene ligger riktig vei og trenger ikke støtte. Katapultene skal ligge på siden. Da følger lagene fjæra, og den blir sterk.'],
                 ['li', 'Bruk PLA eller PETG. Fjæra er ' . ParameterValidator::fmt($p['spring']) . ' mm tykk og skal skrives ut helt tett.'],
                 ['h', 'Sett sammen'],
-                ['li', 'Klipp ut blinkarket og legg det i bunnen, med strekene mot sporene i kanten.'],
-                ['li', 'Legg ringene oppå, så ekene går ned i sporene.'],
+                ['li', "Klipp ut blinkark $type og legg det i bunnen, med strekene mot sporene i kanten."],
+                ['li', "Legg ringene $type oppå, med håndtaket ved bokstaven på arket. Ekene går ned i sporene."],
                 ['li', 'Sett en katapult helt ned i hvert av de fire festene. Den skal kunne dreies til begge sider.'],
-                ['li', 'Bytt ark: Løft av ringene, og dytt arket ut gjennom hullet i bunnen.'],
+                ['li', 'Bytt ark: Løft ringene av med håndtaket, og dytt arket ut gjennom hullet i bunnen. Ringene A, B og C passer til hver sine ark.'],
             ],
             [
                 ['h', 'Skyt'],
@@ -581,19 +791,10 @@ final class TargetSheets extends SheetPages
                 ['li', 'Skyt bare mot blinken, aldri mot ansiktet.'],
                 ['h', 'Tell poeng'],
                 ['li', $reading],
+                ...($p['numbered'] ? [['li', 'Gang poengene med tallet på brikken. Brikke 3 i feltet 8 gir 3 · 8 = 24 poeng.']] : []),
                 ['li', 'Ligger brikken på en vegg, gjelder feltet der den berører arket. Brikker utenfor blinken gir 0 poeng.'],
             ],
-            [
-                ['h', 'Spill'],
-                ['li', "Alle skyter {$p['pieces']} brikker, én om gangen etter tur."],
-                ['li', 'Regn ut egne poeng på poengskjemaet. Sidemannen kontrollerer.'],
-                ['li', 'Flest poeng etter alle rundene vinner.'],
-                ['h', 'Varianter'],
-                ['li', 'Nærmest målet: Bli enige om et tall, for eksempel 50. Den som kommer nærmest, vinner.'],
-                ['li', 'Samarbeid: Hvor mange runder trenger dere for å nå 500 poeng til sammen?'],
-                ['li', 'Dobbelt opp: Alle poengene i den siste runden ganges med 2.'],
-                ['li', 'Forklar: Finn to ulike måter å få samme sum på.'],
-            ],
+            $play,
         ];
         // Tre tekstruter med den største skriften (høyst 12 pt) som får plass
         $w = (self::RIGHT - self::M - 2 * self::COLUMN_GAP) / 3;

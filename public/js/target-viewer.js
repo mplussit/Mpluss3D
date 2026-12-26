@@ -38,6 +38,8 @@ export class TargetViewer extends ModelViewer {
         this.trayMat = material(TRAY, 0.7);
         this.gridMat = material(GRID, 0.6);
         this.playerMats = PLAYERS.map((p) => material(p.color));
+        this.pieceMats = PLAYERS.map((p) => material(p.color));
+        for (const m of [this.gridMat, ...this.pieceMats]) m.vertexColors = true;    // mørkere bokstav og tall, se shadeText()
         this.sheetMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
         this.game = new THREE.Group();
         this.loose = new THREE.Group();     // brikkene
@@ -49,14 +51,14 @@ export class TargetViewer extends ModelViewer {
         this.setView('iso', false);
     }
 
-    /** @param {Record<string, ArrayBuffer>} stl  grid, tray, catapult og piece  @param {object} model  describe() */
+    /** @param {Record<string, ArrayBuffer>} stl  grid, tray, catapult og piece (eller piece-2, piece-3 …)  @param {object} model  describe() */
     setModel(stl, model) {
         this.clearShots();
         for (const m of [...this.game.children]) {
             this.game.remove(m);
             m.geometry.dispose();
         }
-        this.pieceGeometry?.dispose();
+        Object.values(this.pieceGeometry ?? {}).forEach((g) => g.dispose());
         this.model = model;
         const add = (geometry, mat) => {
             const mesh = new THREE.Mesh(geometry, mat);
@@ -69,7 +71,7 @@ export class TargetViewer extends ModelViewer {
 
         // Bunnen og ringene skrives ut dreid 45°, med festene på diagonalene.
         add(load('tray'), this.trayMat).rotation.z = Math.PI / 4;
-        const grid = add(load('grid'), this.gridMat);
+        const grid = add(shadeText(load('grid'), [model.height - model.depth.tag]), this.gridMat);
         grid.rotation.z = Math.PI / 4;
         grid.position.z = model.floor + PAPER;
 
@@ -89,7 +91,9 @@ export class TargetViewer extends ModelViewer {
         this.turns = PLAYERS.map(() => 0);
         PLAYERS.forEach((_, q) => this.turnCatapult(q, 0));
 
-        this.pieceGeometry = load('piece');
+        const { depth } = model;
+        this.pieceGeometry = Object.fromEntries(Object.keys(stl).filter((k) => k.startsWith('piece')).map((k) =>
+            [k.slice(6), shadeText(load(k), [depth.piece, model.piece.height - depth.piece])]));
         this.placeReady();
         const r = model.span / 2;
         const changed = Math.abs((this.radius ?? 0) - r) > 1;
@@ -126,8 +130,9 @@ export class TargetViewer extends ModelViewer {
 
     /* ------------------------------------------------------------ Brikkene */
 
-    addPiece(q) {
-        const mesh = new THREE.Mesh(this.pieceGeometry, this.playerMats[q]);
+    /** @param {number} [value] tallet på brikken */
+    addPiece(q, value) {
+        const mesh = new THREE.Mesh(this.pieceGeometry[value ?? ''], this.pieceMats[q]);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         this.loose.add(mesh);
@@ -165,7 +170,7 @@ export class TargetViewer extends ModelViewer {
     /** En brikke klar på hver katapult. */
     placeReady() {
         this.ready = PLAYERS.map((_, q) => {
-            const mesh = this.addPiece(q);
+            const mesh = this.addPiece(q, this.model.piece.values[0]);
             this.setReady(mesh, q);
             return mesh;
         });
@@ -191,17 +196,23 @@ export class TargetViewer extends ModelViewer {
 
     /**
      * Skyter en runde fra katapulten til spiller q.
-     * @returns {Promise<{ring: number, q: number|null}[]|null>} feltene, eller null hvis avbrutt
+     * @returns {Promise<{ring: number, q: number|null, value?: number, owner: number}[]|null>} feltet, tallet på
+     *     brikken og eieren for hver brikke, eller null hvis avbrutt
      */
     shoot(q) {
         this.clearShots();
         this.placeReady();
         const count = this.model.piece.per_player;
+        const values = shuffled(this.model.piece.values);
         for (let i = 0; i < count; i++) this.landed.push(randomSpot(this.model, this.landed, q));
-        const cells = this.landed.map((s) => s.cell);
+        // Brikker med tall skifter eier når de havner i det ytterste feltet foran en annen katapult.
+        const last = this.model.sectors.length - 1;
+        const cells = this.landed.map(({ cell }, i) => ({
+            ...cell, value: values[i], owner: values.length && cell.ring === last ? cell.q : q,
+        }));
         const z = this.model.floor + PAPER;
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            for (const s of this.landed) this.addPiece(q).position.set(s.x, s.y, z);
+            this.landed.forEach((s, i) => this.addPiece(cells[i].owner, values[i]).position.set(s.x, s.y, z));
             this.turnCatapult(q, this.landed.at(-1).turn);
             this.setReady(this.ready[q], q);
             return Promise.resolve(cells);
@@ -209,7 +220,7 @@ export class TargetViewer extends ModelViewer {
         const start = performance.now() + 100 + AIM_MS;
         this.flights = this.landed.map((s, i) => ({
             q, start: start + i * GAP_MS, turn: s.turn, before: i ? this.landed[i - 1].turn : this.turns[q],
-            from: this.seat(q, s.turn), to: new THREE.Vector3(s.x, s.y, z), mesh: null,
+            from: this.seat(q, s.turn), to: new THREE.Vector3(s.x, s.y, z), mesh: null, value: values[i], owner: cells[i].owner,
         }));
         return new Promise((resolve) => { this.done = (finished) => resolve(finished ? cells : null); });
     }
@@ -229,11 +240,13 @@ export class TargetViewer extends ModelViewer {
         const { q } = this.flights[0];
         // Brikken på katapulten kommer på plass igjen mellom skuddene.
         const last = this.flights.findLast((f) => now >= f.start);
+        this.ready[q].geometry = this.pieceGeometry[next.value ?? ''];
         this.ready[q].visible = !last || (last !== this.flights.at(-1) && now - last.start > GAP_MS - AIM_MS);
         for (const f of this.flights) {
             if (now < f.start) continue;
-            f.mesh ??= this.addPiece(q);
+            f.mesh ??= this.addPiece(q, f.value);
             const t = Math.min(1, (now - f.start) / FLIGHT_MS);
+            if (t === 1) f.mesh.material = this.pieceMats[f.owner];     // får fargen til den som eier den nå
             const d = Math.hypot(f.to.x - f.from.x, f.to.y - f.from.y);
             f.mesh.position.lerpVectors(f.from, f.to, t);
             f.mesh.position.z = f.from.z + d * slope * t - (f.from.z + d * slope - f.to.z) * t * t;
@@ -246,6 +259,28 @@ export class TargetViewer extends ModelViewer {
             done?.(true);
         }
     }
+}
+
+/** Gjør bunnen av innfelt tekst mørkere. Den ligger flatt i en av høydene $levels. */
+function shadeText(geometry, levels) {
+    const { position } = geometry.attributes;
+    const colors = new Float32Array(position.count * 3).fill(1);
+    for (let i = 0; i < position.count; i += 3) {
+        const z = position.getZ(i);
+        const flat = Math.abs(position.getZ(i + 1) - z) < 1e-3 && Math.abs(position.getZ(i + 2) - z) < 1e-3;
+        if (flat && levels.some((l) => Math.abs(l - z) < 0.01)) colors.fill(0.12, 3 * i, 3 * i + 9);
+    }
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    return geometry;
+}
+
+function shuffled(list) {
+    const out = [...list];
+    for (let i = out.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
 }
 
 /** Retningen ut fra blinken og til siden for katapult q (0 er foran, så mot klokka), dreid $turn radianer i festet. */
@@ -276,12 +311,15 @@ export function randomSpot(model, taken, player = 0, random = Math.random) {
         const [x, y] = [radius * Math.cos(angle), radius * Math.sin(angle)];
         const ring = model.walls.findIndex((w) => radius < w);
         if (ring < 0 || radius > model.walls[ring] - r) continue;
-        // Avstanden til ekene på diagonalene
-        if (ring > 0 && (radius < model.walls[ring - 1] + r || Math.min(Math.abs(x - y), Math.abs(x + y)) / Math.SQRT2 < r)) continue;
+        // Feltet i ringen, og avstanden til den nærmeste eka
+        const step = 2 * Math.PI / model.sectors[ring];
+        const index = Math.round((angle + Math.PI / 2) / step);
+        const off = Math.abs(angle + Math.PI / 2 - index * step);
+        if (ring > 0 && (radius < model.walls[ring - 1] + r || radius * Math.sin(step / 2 - off) < r)) continue;
         // Fra festet mot stedet, regnet fra retningen mot midten
         const turn = Math.atan2(x * side.x + y * side.y, distance - x * out.x - y * out.y);
         if (Math.abs(turn) > max) continue;
-        const q = ring === 0 ? null : Math.round((angle + Math.PI / 2) / (Math.PI / 2)) % 4;
+        const q = ring === 0 ? null : index % model.sectors[ring];
         spot = { x, y, turn, cell: { ring, q } };
         if (taken.every((t) => Math.hypot(t.x - x, t.y - y) > model.piece.diameter)) return spot;
     }
