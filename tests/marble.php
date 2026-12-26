@@ -393,6 +393,31 @@ test('kulespill: STL-filene og forhåndsbildet finnes, og ingen OpenSCAD-deler',
         return false;
     };
     ok(!$covered($mdef['files']['parts']['tray'], 0.13, 55.07), 'papirbrettet mangler hullet');
+    // Stopperne på papirbrettet ligger rett ovenfor den øvre enden av sideveggene (x = 80–82,5), så det ikke sklir nedover.
+    $placed = function (string $part) use ($mdef): array {
+        ['path' => $path, 'place' => $m] = $mdef['files']['parts'][$part];
+        $bin = file_get_contents(__DIR__ . '/../public/' . $path);
+        $out = [];
+        for ($i = 0, $n = unpack('V', substr($bin, 80, 4))[1]; $i < $n; $i++) {
+            foreach (array_chunk(array_values(unpack('g9', substr($bin, 84 + 50 * $i + 12, 36))), 3) as [$x, $y, $z]) {
+                $out[] = [$m[0] * $x + $m[1] * $y + $m[2] * $z + $m[3], $m[4] * $x + $m[5] * $y + $m[6] * $z + $m[7], $m[8] * $x + $m[9] * $y + $m[10] * $z + $m[11]];
+            }
+        }
+        return $out;
+    };
+    $tray = $placed('tray');
+    foreach (['right' => 1, 'left' => -1] as $side => $sign) {
+        $stop = array_column(array_filter($tray, fn($p) => $sign * $p[0] > 80.5), 1);
+        ok($stop !== [], "papirbrettet mangler stopperen: $side");
+        // Veggenden er skrå: y = 0 på z = 15 og ca. −3,1 på oversiden av papirbrettet (z = −1).
+        $wall = array_filter($placed($side), fn($p) => $sign * $p[0] > 80.5);
+        $top = array_reduce($wall, fn($c, $p) => $c === null || $p[1] > $c[1] ? $p : $c);
+        $low = array_reduce($wall, fn($c, $p) => $c === null || $p[2] < $c[2] ? $p : $c);
+        $end = $top[1] + ($low[1] - $top[1]) * ($top[2] + 1) / ($top[2] - $low[2]);
+        $gap = min($stop) - $end;
+        ok($gap > 0 && $gap < 0.3, "papirbrett, $side: stopperen er $gap mm fra veggen");
+        ok(max(array_map(fn($p) => $sign * $p[0], $tray)) >= 83.9, "papirbrett, $side: stopperen dekker ikke veggen");
+    }
     foreach ($mdef['layouts'] as $key => $layout) {
         ok($covered($layout['file'], 0.13, 55.07), "hoveddel $key har hull i gulvet øverst");
         foreach ($layout['holes'] as [$x, $y]) {

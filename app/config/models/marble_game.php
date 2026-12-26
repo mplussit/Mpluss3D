@@ -12,7 +12,8 @@
  * den runde toppen).
  *
  * Arket er 154 × 232,5 mm med rund topp, og ligger i lomma i papirbrettet
- * (155 × 233,5 mm). Papirbrettet hviler på stopperne nederst på sidedelene.
+ * (155 × 233,5 mm). Papirbrettet hviler på stopperne nederst på sidedelene, og på to
+ * stoppere ut til siden som ligger mot den øvre enden av sideveggene.
  */
 
 declare(strict_types=1);
@@ -93,7 +94,7 @@ return [
                 'label' => 'Venstre sidedel', 'size' => '56 × 164 × 12,5 mm',
                 'place' => [0, 0, 1, -82.5, 0, 1, 0, 0, -1, 0, 0, 0]],
             'tray'  => ['path' => 'assets/kulespill/papirbrett.stl', 'filename' => 'kulespill-papirbrett.stl',
-                'label' => 'Papirbrett', 'size' => '160 × 238,5 × 2 mm',
+                'label' => 'Papirbrett', 'size' => '168 × 238,5 × 2 mm',
                 'place' => [1, 0, 0, 0, 0, 1, 0, -0.7, 0, 0, 1, -3]],
             'pin'   => ['path' => 'assets/kulespill/pinne.stl', 'filename' => 'kulespill-pinne.stl',
                 'label' => 'Pinne', 'size' => '12,5 × 101 × 16 mm',

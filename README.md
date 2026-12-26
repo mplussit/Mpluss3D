@@ -855,7 +855,7 @@ Tre kulespill, A, B og C, tegnet i SolidCraft (`kulespill_v6.sc`, `kulespill_v6_
 | Hoveddel B | `hoveddel-b.stl` | Samme mål. 6 hull, 12 pinner |
 | Hoveddel C | `hoveddel-c.stl` | Samme mål. 8 hull, 10 pinner |
 | Høyre og venstre sidedel | `sidedel-hoyre.stl`, `sidedel-venstre.stl` | 56 × 164 × 12,5 mm. Holder spillet i 10,9° helling, med hylle og stopper til papirbrettet |
-| Papirbrett | `papirbrett.stl` | 160 × 238,5 × 2 mm, lomme på 155 × 233,5 × 1 mm til arket. Avlangt hull øverst for å dytte arket ut nedenfra (bare her, ikke i hoveddelen) |
+| Papirbrett | `papirbrett.stl` | 168 × 238,5 × 2 mm med stopperne (160 mm mellom sideveggene), lomme på 155 × 233,5 × 1 mm til arket. Avlangt hull øverst for å dytte arket ut nedenfra (bare her, ikke i hoveddelen) |
 | Pinne | `pinne.stl` | 12,5 × 101 × 16 mm. Ligger på den største flaten med lengden i y-retning, så den får plass ved siden av hoveddelen, papirbrettet eller sidedelene. Bøyes bakover og slippes for å skyte ut kula |
 
 * Filene er eksportert fra SolidCraft og er ikke parametriske i appen. De er snudd slik de skal skrives ut. `place` i `app/config/models/marble_game.php` setter dem på plass i 3D-visningen. Endres modellen, eksporteres STL-ene på nytt, og hullkoordinatene i samme fil oppdateres.
@@ -863,6 +863,7 @@ Tre kulespill, A, B og C, tegnet i SolidCraft (`kulespill_v6.sc`, `kulespill_v6_
 * **Pinnen** har et svalehaleformet feste med 5° skråning på hver side, som hakket i hoveddelen. Festet er tegnet 0,05 mm for bredt per side, så det kiler seg fast ca. 0,6 mm høyere enn tegnet. Det er 3,5 mm luft under festet, så det kan synke og fortsatt klemme til hakket er ca. 0,3 mm for vidt per side. Støtteplaten (24 mm bred) ligger mot forveggen og hindrer at pinnen vipper når den bøyes.
 * **Støteren** er 5,7 mm høy med flat tupp og toppen 11,2 mm over undersiden av hoveddelen. En klinkekule på 17 mm ligger med midten 10,5 mm oppe, så den treffes midt på, også om pinnen sitter litt høyere eller lavere. Hullet i veggen er Ø10 mm, og støteren går klar av det fra 2,5 mm lavere til 0,6 mm høyere enn tegnet, også når pinnen er bøyd 8 mm bakover.
 * Papirbrettet slutter 0,7 mm over stopperne på sidedelene når det er tegnet, og hviler på dem når spillet står på bordet.
+* **Stoppere på papirbrettet:** en stopper på hver side stikker 4 mm ut, rett ovenfor den øvre enden av sideveggen, så papirbrettet ikke kan skli nedover. Klaringen til veggen er 0,05 mm øverst og 0,4 mm nederst, siden veggenden er skrå. Papirbrettet må skyves inn fra den runde siden.
 * **Kulebanen** er lik på A, B og C. Kula følger den runde toppen til venstre. Der begynner en *ledekurve* (innvendig radius 34 mm, fra 150° til 238°), som svinger kula inn mot midten av brettet. Skilleveggen langs utskytingsbanen går opp til den runde toppen og 15° videre, så kula ikke går tilbake samme vei. Ingen pinner står i selve kulebanen.
 * **Hull og pinner** er plassert med en todimensjonal simulering av kula, og er ulike på de tre brettene. Koordinatene (mm, origo i sentrum av den runde toppen) står i `layouts` i `app/config/models/marble_game.php`. Simuleringen brukte kuler på 16–17,5 mm, ulik fart, sprett og friksjon og 0,4 mm avvik i plasseringene. Resultatet er regnet, ikke målt på utskrifter:
 
@@ -874,7 +875,7 @@ Tre kulespill, A, B og C, tegnet i SolidCraft (`kulespill_v6.sc`, `kulespill_v6_
 
   De gamle brettene med kantpinne fikk i samme simulering 68 % tilbake, og fem av de ni hullene på A fikk under 1 % hver.
 * Koppen rundt hvert hull er 1,8 mm tykk og 13 mm høy, med åpning på 140° oppover. Pinnene er Ø3,5 mm og går opp til 15 mm, med 2 mm fas mot gulvet.
-* v6 er laget fra v5 ved å fjerne alt inne på banen, tette de gamle hullene og bygge opp på nytt (fra «Rydd bane» i tidslinjen). Sidedeler, papirbrett og pinne er de samme som i v5. Hullark til de gamle brettene passer ikke.
+* v6 er laget fra v5 ved å fjerne alt inne på banen, tette de gamle hullene og bygge opp på nytt (fra «Rydd bane» i tidslinjen). Sidedeler og pinne er de samme som i v5. Papirbrettet har fått stoppere («Papirbrett stoppere» i tidslinjen). Hullark til de gamle brettene passer ikke.
 
 ### Arkene
 
@@ -1304,7 +1305,7 @@ Regn med Lego:
 
 Kulespill:
 
-- [ ] Skriv ut alle fem delene. Festene skal gli ned i hakkene på sidedelene, papirbrettet skal gli inn på hyllene, og spillet skal stå stødig.
+- [ ] Skriv ut alle fem delene. Festene skal gli ned i hakkene på sidedelene, papirbrettet skal gli inn på hyllene til stopperne ligger mot sideveggene, og spillet skal stå stødig.
 - [ ] Sett pinnen i hakket, gjerne med deler fra to ulike printere. Den skal sitte fast uten slark, og støteren skal gå fritt i hullet.
 - [ ] Skyt ut kula 50 ganger: pinnen skal ikke sprekke eller løsne. Kontroller at støteren treffer kula (17 mm) midt på.
 - [ ] Legg arket (154 × 232,5 mm) i papirbrettet. Det skal ligge flatt i lomma.
