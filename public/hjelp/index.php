@@ -421,8 +421,9 @@ $shown = static fn(string $slug): bool => isset($site['pages'][$slug]);
                 Skriv gjerne ut brikkene i fire farger, en farge om gangen.</li>
             <li>Katapultene skal ligge på siden når de skrives ut, slik de kommer på byggeplaten. Reises de opp, knekker fjæra lett.</li>
             <li>Legg arket i bunnen med strekene mot sporene, legg ringene oppå, og sett katapultene ned i festene.</li>
+            <li>Katapultene kan dreies 30° til hver side i festet. Elevene må både sikte og trykke passe hardt.</li>
             <li>Nye poeng: Trykk «Nye tall», skriv ut et nytt blinkark i 100 % og bytt arket under ringene.</li>
-            <li>Går ikke katapultene ned i festene, øker du klaringen og skriver ut bunnen på nytt.</li></ul>
+            <li>Går ikke katapultene ned i festene, eller er de trege å dreie, øker du klaringen og skriver ut bunnen på nytt.</li></ul>
     </article>
 <?php endif; ?>
 </section>

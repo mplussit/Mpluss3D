@@ -246,11 +246,54 @@ test('blinkspill: katapulten når alle feltene før stopperen, uten å tøye fj�
                 // PLA tåler ca. 2 % før det gir seg
                 $far = $target->shot($p, 2 * $target->trayOuter($p));
                 ok($far['strain'] * $d['stop'] / $far['draw'] < 0.015, "$name: tøyning ved stopperen " . $far['strain'] * $d['stop'] / $far['draw']);
-                // Foten rekker lenger ut enn fingerplaten når fjæra er trukket helt ned
+                // Foten rekker forbi midten av fingerplaten når fjæra er trukket helt ned
                 $c = $target->catapult($p);
                 $def = $target->definition()['catapult'];
-                $end = $def['taper'] + $def['length'] + $def['rest'] + $piece + $def['tab'];
+                $end = $def['taper'] + $def['length'] + $def['rest'] + $piece + $def['tab'] / 2;
                 ok($c['foot'][8] > $target->catapultPoint($p, $end, 0, $def['stop'])[0], "$name: foten er for kort");
+            }
+        }
+    }
+});
+
+test('blinkspill: katapulten er ca. 70 mm lang, og kan dreies i et dypt feste mot alle feltene', function () use ($target) {
+    $def = $target->definition();
+    [$t, $c] = [$def['tray'], $def['catapult']];
+    foreach (range(140, 180, 10) as $size) {
+        foreach ([3, 4, 5] as $rings) {
+            foreach ([12, 16, 18] as $piece) {
+                try {
+                    $p = $target->validate(compact('size', 'rings', 'piece'));
+                } catch (ValidationException) {
+                    continue;
+                }
+                $name = "$size/$rings/$piece";
+                $parts = array_column($target->parts($p), null, 'key');
+                $b = $parts['catapult']['bounds'];
+                near(70, $b['max'][0] - $b['min'][0], 3, "$name: lengde");
+                $v = $parts['catapult']['variables'];
+                [$x, $r, $from, $to] = $v['peg'];
+                ok($t['dock_h'] - $from >= 9.5, "$name: tappen er for kort");
+                ok($to > $t['dock_h'], "$name: foten går ned i festet");
+                near($parts['tray']['variables']['hole_r'], $r + $p['clearance'], 1e-9, "$name: klaring");
+                near($t['pivot'], $x, 1e-9, "$name: tappen står ikke midt i hullet");
+                // Uten støtte: overhenget på den runde tappen er høyst 45°
+                ok($c['width'] / 2 / $r <= M_SQRT1_2 + 1e-9, "$name: for mye overheng");
+                // Foten går klar av veggen rundt hullet i alle stillinger
+                ok($v['foot'][12] - $x > $t['dock_r'], "$name: foten tar i festet");
+                // Midten av hvert felt er innenfor dreiningen for den nærmeste, og for de andre katapultene
+                $d = $target->trayOuter($p) + $t['pivot'];
+                for ($ring = 1; $ring < $rings; $ring++) {
+                    $m = ($ring + 0.5) * $target->ringWidth($p);
+                    for ($q = 0; $q < 4; $q++) {
+                        // Et sted i feltet er nok; ekene står 45° fra midten av feltet
+                        $best = min(array_map(function ($a) use ($m, $q, $d) {
+                            $phi = deg2rad(-90 + 90 * $q + $a);
+                            return abs(rad2deg(atan2($m * cos($phi), $d + $m * sin($phi))));
+                        }, range(-30, 30, 5)));
+                        ok($best < $c['turn'] - 3, "$name: ring $ring felt $q krever {$best}°");
+                    }
+                }
             }
         }
     }

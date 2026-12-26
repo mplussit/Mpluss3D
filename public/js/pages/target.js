@@ -244,7 +244,8 @@ async function generate() {
         $('#model-info').innerHTML = `Bunn <span class="num">${fmt(m.edge * 2)} mm</span> · med katapulter <span class="num">${fmt(m.span)} mm</span> · `
             + `<span class="valid">${CHECK_ICON}lukkede og målriktige deler</span>`;
         $('#draw-help').textContent = `Beregnet: Trykk katapulten ca. ${fmt(m.catapult.draw.middle)} mm ned for å treffe midten, `
-            + `og ca. ${fmt(m.catapult.draw.far)} mm for å nå kanten på den andre siden.`;
+            + `og ca. ${fmt(m.catapult.draw.far)} mm for å nå kanten på den andre siden. `
+            + `Den kan dreies ${fmt(m.catapult.turn)}° til hver side for å sikte.`;
         $('#shoot').disabled = !viewer;
         setStatus(null);
     } catch (err) {

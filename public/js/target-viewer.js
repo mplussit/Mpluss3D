@@ -2,7 +2,8 @@
  * 3D-visning av blinkspillet: bunn, ark, ringer og fire katapulter satt sammen.
  * shoot() skyter en runde fra én av katapultene og sier hvilke felt brikkene landet i.
  *
- * Banen er en kasteparabel med riktig utskytingsvinkel. Hvor brikkene lander, er tilfeldig.
+ * Katapulten dreies i festet mot stedet der brikken skal lande. Banen er en kasteparabel med riktig
+ * utskytingsvinkel. Hvor brikkene lander, er tilfeldig, men alltid innenfor det katapulten kan dreies.
  */
 import * as THREE from 'three';
 import { ModelViewer } from './viewer.js';
@@ -25,7 +26,9 @@ export const PLAYERS = [
 const PAPER = 0.1;              // arkets tykkelse
 const PX_PER_MM = 8;
 const FLIGHT_MS = 750;
-const GAP_MS = 450;             // mellom to skudd
+const GAP_MS = 600;             // mellom to skudd
+const AIM_MS = 300;             // så lenge katapulten dreies før skuddet
+const UP = new THREE.Vector3(0, 0, 1);
 
 export class TargetViewer extends ModelViewer {
     constructor(container) {
@@ -78,13 +81,13 @@ export class TargetViewer extends ModelViewer {
 
         // Katapulten er skrevet ut på siden: x ut fra blinken, y opp og z bredden.
         const catapult = load('catapult');
-        for (let q = 0; q < 4; q++) {
-            const { out, side } = axes(q);
+        this.catapults = PLAYERS.map((_, q) => {
             const mesh = add(q ? catapult.clone() : catapult, this.playerMats[q]);
             mesh.matrixAutoUpdate = false;
-            mesh.matrix.makeBasis(out, new THREE.Vector3(0, 0, 1), side)
-                .setPosition(out.clone().multiplyScalar(model.edge).addScaledVector(side, -model.catapult.width / 2));
-        }
+            return mesh;
+        });
+        this.turns = PLAYERS.map(() => 0);
+        PLAYERS.forEach((_, q) => this.turnCatapult(q, 0));
 
         this.pieceGeometry = load('piece');
         this.placeReady();
@@ -131,27 +134,47 @@ export class TargetViewer extends ModelViewer {
         return mesh;
     }
 
-    /** Midten av undersiden på brikken når den ligger på katapulten til spiller q. */
-    seat(q) {
-        const [x, y] = this.model.catapult.seat;
-        const p = axes(q).out.multiplyScalar(this.model.edge + x);
+    /** Midten av festet til spiller q. Katapulten dreies rundt en loddrett akse her. */
+    pivot(q) {
+        return axes(q).out.multiplyScalar(this.model.edge + this.model.catapult.pivot);
+    }
+
+    /** Dreier katapulten til spiller q, i radianer mot klokka fra rett mot midten. */
+    turnCatapult(q, turn) {
+        const { pivot, width } = this.model.catapult;
+        const { out, side } = axes(q, turn);
+        this.turns[q] = turn;
+        this.catapults[q].matrix.makeBasis(out, UP, side)
+            .setPosition(this.pivot(q).addScaledVector(out, -pivot).addScaledVector(side, -width / 2));
+        this.catapults[q].matrixWorldNeedsUpdate = true;
+    }
+
+    /** Midten av undersiden på brikken når den ligger på katapulten til spiller q, dreid $turn. */
+    seat(q, turn) {
+        const { seat: [x, y], pivot } = this.model.catapult;
+        const p = this.pivot(q).addScaledVector(axes(q, turn).out, x - pivot);
         p.z = y;
         return p;
     }
 
     /** Dreiningen når brikken er vippet $tilt radianer bakover mot spilleren (rundt sideaksen). */
-    lean(mesh, q, tilt) {
-        mesh.quaternion.setFromAxisAngle(axes(q).side, tilt);
+    lean(mesh, q, tilt, turn) {
+        mesh.quaternion.setFromAxisAngle(axes(q, turn).side, tilt);
     }
 
     /** En brikke klar på hver katapult. */
     placeReady() {
         this.ready = PLAYERS.map((_, q) => {
             const mesh = this.addPiece(q);
-            mesh.position.copy(this.seat(q));
-            this.lean(mesh, q, this.restTilt());
+            this.setReady(mesh, q);
             return mesh;
         });
+    }
+
+    /** Legger brikken på katapulten slik den er dreid nå. */
+    setReady(mesh, q) {
+        mesh.position.copy(this.seat(q, this.turns[q]));
+        this.lean(mesh, q, this.restTilt(), this.turns[q]);
     }
 
     restTilt() { return THREE.MathUtils.degToRad(90 - this.model.catapult.angle); }
@@ -174,16 +197,19 @@ export class TargetViewer extends ModelViewer {
         this.clearShots();
         this.placeReady();
         const count = this.model.piece.per_player;
-        for (let i = 0; i < count; i++) this.landed.push(randomSpot(this.model, this.landed));
+        for (let i = 0; i < count; i++) this.landed.push(randomSpot(this.model, this.landed, q));
         const cells = this.landed.map((s) => s.cell);
         const z = this.model.floor + PAPER;
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             for (const s of this.landed) this.addPiece(q).position.set(s.x, s.y, z);
+            this.turnCatapult(q, this.landed.at(-1).turn);
+            this.setReady(this.ready[q], q);
             return Promise.resolve(cells);
         }
-        const start = performance.now() + 100;
+        const start = performance.now() + 100 + AIM_MS;
         this.flights = this.landed.map((s, i) => ({
-            q, start: start + i * GAP_MS, from: this.seat(q), to: new THREE.Vector3(s.x, s.y, z), mesh: null,
+            q, start: start + i * GAP_MS, turn: s.turn, before: i ? this.landed[i - 1].turn : this.turns[q],
+            from: this.seat(q, s.turn), to: new THREE.Vector3(s.x, s.y, z), mesh: null,
         }));
         return new Promise((resolve) => { this.done = (finished) => resolve(finished ? cells : null); });
     }
@@ -194,11 +220,16 @@ export class TargetViewer extends ModelViewer {
     }
 
     fly(now) {
+        // Katapulten dreies mot neste mål rett før skuddet
+        const next = this.flights.find((f) => now < f.start) ?? this.flights.at(-1);
+        const aim = THREE.MathUtils.smoothstep(now, next.start - AIM_MS, next.start);
+        this.turnCatapult(next.q, THREE.MathUtils.lerp(next.before, next.turn, aim));
+        this.setReady(this.ready[next.q], next.q);
         const slope = Math.tan(THREE.MathUtils.degToRad(this.model.catapult.angle));
         const { q } = this.flights[0];
         // Brikken på katapulten kommer på plass igjen mellom skuddene.
         const last = this.flights.findLast((f) => now >= f.start);
-        this.ready[q].visible = !last || (last !== this.flights.at(-1) && now - last.start > GAP_MS * 0.6);
+        this.ready[q].visible = !last || (last !== this.flights.at(-1) && now - last.start > GAP_MS - AIM_MS);
         for (const f of this.flights) {
             if (now < f.start) continue;
             f.mesh ??= this.addPiece(q);
@@ -206,7 +237,7 @@ export class TargetViewer extends ModelViewer {
             const d = Math.hypot(f.to.x - f.from.x, f.to.y - f.from.y);
             f.mesh.position.lerpVectors(f.from, f.to, t);
             f.mesh.position.z = f.from.z + d * slope * t - (f.from.z + d * slope - f.to.z) * t * t;
-            this.lean(f.mesh, q, this.restTilt() * (1 - t) - 2 * Math.PI * t);
+            this.lean(f.mesh, q, this.restTilt() * (1 - t) - 2 * Math.PI * t, f.turn);
         }
         if (now >= this.flights.at(-1).start + FLIGHT_MS) {
             this.flights = [];
@@ -217,9 +248,9 @@ export class TargetViewer extends ModelViewer {
     }
 }
 
-/** Retningen ut fra blinken og til siden for katapult q (0 er foran, så mot klokka). */
-function axes(q) {
-    const a = -Math.PI / 2 + q * Math.PI / 2;
+/** Retningen ut fra blinken og til siden for katapult q (0 er foran, så mot klokka), dreid $turn radianer i festet. */
+function axes(q, turn = 0) {
+    const a = -Math.PI / 2 + q * Math.PI / 2 + turn;
     return {
         out: new THREE.Vector3(Math.cos(a), Math.sin(a), 0),
         side: new THREE.Vector3(Math.sin(a), -Math.cos(a), 0),
@@ -227,10 +258,14 @@ function axes(q) {
 }
 
 /**
- * Et tilfeldig sted der brikken ligger flatt i ett felt og ikke oppå en annen brikke.
- * @returns {{x: number, y: number, cell: {ring: number, q: number|null}}}
+ * Et tilfeldig sted der brikken ligger flatt i ett felt og ikke oppå en annen brikke, og som
+ * katapulten til spiller $player kan dreies mot. turn er dreiningen (radianer).
+ * @returns {{x: number, y: number, turn: number, cell: {ring: number, q: number|null}}}
  */
-export function randomSpot(model, taken, random = Math.random) {
+export function randomSpot(model, taken, player = 0, random = Math.random) {
+    const max = THREE.MathUtils.degToRad(model.catapult.turn);
+    const { out, side } = axes(player);
+    const distance = model.edge + model.catapult.pivot;
     const r = model.piece.diameter / 2 + model.wall / 2 + 0.2;     // så langt må midten være fra midten av en vegg
     const outer = model.walls.at(-1);
     let spot = null;
@@ -243,9 +278,12 @@ export function randomSpot(model, taken, random = Math.random) {
         if (ring < 0 || radius > model.walls[ring] - r) continue;
         // Avstanden til ekene på diagonalene
         if (ring > 0 && (radius < model.walls[ring - 1] + r || Math.min(Math.abs(x - y), Math.abs(x + y)) / Math.SQRT2 < r)) continue;
+        // Fra festet mot stedet, regnet fra retningen mot midten
+        const turn = Math.atan2(x * side.x + y * side.y, distance - x * out.x - y * out.y);
+        if (Math.abs(turn) > max) continue;
         const q = ring === 0 ? null : Math.round((angle + Math.PI / 2) / (Math.PI / 2)) % 4;
-        spot = { x, y, cell: { ring, q } };
+        spot = { x, y, turn, cell: { ring, q } };
         if (taken.every((t) => Math.hypot(t.x - x, t.y - y) > model.piece.diameter)) return spot;
     }
-    return spot ?? { x: 0, y: 0, cell: { ring: 0, q: null } };
+    return spot ?? { x: 0, y: 0, turn: 0, cell: { ring: 0, q: null } };
 }

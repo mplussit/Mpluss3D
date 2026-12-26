@@ -250,18 +250,20 @@ final class TargetModel implements ParametricModel
         $at = fn(float $s, float $n, float $draw = 0.0): array => $this->catapultPoint($p, $s, $n, $draw);
         $flat = fn(array $pts): array => array_merge(...$pts);
 
-        // Foten går forbi fingerplaten når fjæra er trukket helt ned, så katapulten ikke vipper.
-        $footEnd = ceil($at($last, 0, $c['stop'])[0]) + 2;
-        $bottom = $t['dock_t'] + 0.2;
+        // Foten går forbi midten av fingerplaten når fjæra er trukket helt ned, så katapulten ikke vipper.
+        $footEnd = ceil($at($last - $c['tab'] / 2, 0, $c['stop'])[0]) + 2;
+        // Foten ligger over festet og går ned til bordet utenfor det.
+        $bottom = $t['dock_h'] + 0.3;
         $top = $c['root'][1];
-        $step = $t['dock_len'] + 0.6;
+        $front = $t['pivot'] - $c['peg_r'];
+        $step = $t['pivot'] + $t['dock_r'] + 0.6;
         $sr = $p['piece'] / 2 + 0.4;
         $stop = $at($seat, -$head, $c['stop']);
         return [
-            'foot'   => [1.0, $bottom, 1.0, $top, 18.0, $top, 26.0, 4.0, $footEnd, 4.0, $footEnd, 0.0, $step, 0.0, $step, $bottom],
-            'peg'    => [$t['peg_from'], $t['peg_to'], 0.4, $bottom],
-            'arm'    => $flat([$at(-3, 2), $at($c['taper'], $half), $at($end, $half), $at($end + 2, $head), $at($last - 6, $head),
-                               $at($last - 6, -$head), $at($end + 2, -$head), $at($end, -$half), $at($c['taper'], -$half), $at(-3, -2)]),
+            'foot'   => [$front, $bottom, $front, $top, $step + 3, $top, $step + 13, 4.0, $footEnd, 4.0, $footEnd, 0.0, $step, 0.0, $step, $bottom],
+            'peg'    => [$t['pivot'], $c['peg_r'], 0.4, $bottom],
+            'arm'    => $flat([$at(-1, 2), $at($c['taper'], $half), $at($end, $half), $at($end + 2, $head), $at($last - 6, $head),
+                               $at($last - 6, -$head), $at($end + 2, -$head), $at($end, -$half), $at($c['taper'], -$half), $at(-1, -2)]),
             'tip'    => [...$at($last - $r, $r - $head), $r],
             'tip_in' => [...$at($last - 7, 0), $head],
             'stop'   => [...$stop, 1.5],
@@ -345,9 +347,9 @@ final class TargetModel implements ParametricModel
         ];
         $tray = [
             'r_in' => $r, 'rim' => $t['rim'], 'floor_t' => $t['floor'], 'rim_h' => $t['rim_h'], 'push_hole' => $t['push_hole'],
-            'dock_len' => $t['dock_len'], 'dock_w' => $t['dock_w'], 'dock_t' => $t['dock_t'],
-            'peg_from' => $t['peg_from'] - $p['clearance'], 'peg_to' => $t['peg_to'] + $p['clearance'],
-            'peg_w' => $d['catapult']['width'] + 2 * $p['clearance'], 'slot_w' => $g['wall'] + 2 * $g['key'],
+            'pivot' => $t['pivot'], 'dock_h' => $t['dock_h'], 'dock_r' => $t['dock_r'], 'stop_r' => $t['stop_r'],
+            'hole_r' => $d['catapult']['peg_r'] + $p['clearance'], 'turn' => $d['catapult']['turn'],
+            'foot_w' => $d['catapult']['width'] + 0.6, 'slot_w' => $g['wall'] + 2 * $g['key'],
         ];
         $catapult = $this->catapult($p);
         $piece = ['d' => $p['piece'], 'h' => $d['piece']['height'], 'chamfer' => $d['piece']['chamfer']];
@@ -368,13 +370,16 @@ final class TargetModel implements ParametricModel
                 'info'      => ['label' => $label],
             ];
         };
+        // Ørene på festene kan rekke utenfor kanten på de minste blinkene. Hjørnet deres er der foten stopper.
+        $ear = $tray['turn'] + rad2deg(asin($tray['foot_w'] / 2 / $t['stop_r']));
+        $reach = max($out, ($out + $t['pivot']) * M_SQRT1_2 + $t['stop_r'] * cos(deg2rad(max(0, $ear - 45))));
         $s = $grid['spoke_to'];
         $holes = 1 + 4 * ($p['rings'] - 1);         // ett gjennomgående hull per felt
         $b = $p['piece'] / 2;
         return [
             $part('grid', $grid, [-$s, -$s, 0], [$s, $s, $g['height']], 2 - 2 * $holes, "ringer-{$size}mm-{$p['rings']}-felt", 1, 'Ringer'),
-            $part('tray', $tray, [-$out, -$out, 0], [$out, $out, $t['floor'] + $t['rim_h']], 2 - 2 * 5, "bunn-{$size}mm", 1, 'Bunn'),
-            $part('catapult', $catapult, [1, 0, 0], [$catapult['foot'][8], $catapult['tip'][1] + $catapult['tip'][2], $catapult['width']], 2,
+            $part('tray', $tray, [-$reach, -$reach, 0], [$reach, $reach, $t['dock_h']], 2 - 2 * 5, "bunn-{$size}mm", 1, 'Bunn'),
+            $part('catapult', $catapult, [$catapult['foot'][0], 0, 0], [$catapult['foot'][8], $catapult['tip'][1] + $catapult['tip'][2], $catapult['width']], 2,
                 "katapult-{$n($p['piece'])}mm-fjaer-{$n($p['spring'])}mm", 4, 'Katapult'),
             $part('piece', $piece, [-$b, -$b, 0], [$b, $b, $piece['h']], 2, "brikke-{$n($p['piece'])}mm", 4 * $p['pieces'], 'Brikke'),
         ];
@@ -412,6 +417,7 @@ final class TargetModel implements ParametricModel
             'piece'    => ['diameter' => $p['piece'], 'height' => $d['piece']['height'], 'per_player' => $p['pieces']],
             'catapult' => [
                 'width' => $c['width'], 'angle' => $c['angle'], 'seat' => [round($seat[0], 3), round($seat[1], 3)],
+                'pivot' => $d['tray']['pivot'], 'turn' => $c['turn'],
                 'draw' => $this->describeShots($p),
             ],
             'content'  => $p['content'],

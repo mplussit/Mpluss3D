@@ -983,16 +983,18 @@ Alle målene står i `app/config/models/target_game.php`.
 
 | Del | Fil i `models/target/` | Antall | |
 |---|---|---|---|
-| Bunn | `tray.scad` | 1 | Flat skål til arket, med kant, hull til å dytte arket ut, og fire fester på diagonalene i utskriftsretning |
+| Bunn | `tray.scad` | 1 | Flat skål til arket, med kant, hull til å dytte arket ut, og fire dype, runde fester på diagonalene i utskriftsretning |
 | Ringer | `grid.scad` | 1 | Ringer og fire eker, 8 mm høye. Ligger oppå arket. Ekene går ned i spor i kanten på bunnen |
-| Katapult | `catapult.scad` | 4 | Fot, fjær, brikkeholder og stopper i ett. Tappen settes ned i festet |
+| Katapult | `catapult.scad` | 4 | Fot, fjær, brikkeholder og stopper i ett, ca. 70 mm lang. Tappen settes ned i festet og kan dreies |
 | Brikke | `piece.scad` | 3–8 per spiller | Rund, 4 mm tykk |
 
 * **Koordinater:** Midten er i origo. Ring 0 er midten. De andre ringene har fire felt, og felt 0 er det fremste (mot −y).
 * **Bredden på feltene** er radien på arket delt på antall felt. Brikken må være minst 1 mm smalere enn det smaleste feltet (`freeWidth()`), ellers avvises valget.
 * **Katapulten skrives ut liggende på siden,** så lagene følger fjæra. Står den, bøyes fjæra på tvers av lagene og knekker lett.
-* **Stopperen** tar imot fjæra etter 28 mm. Foten rekker lenger ut enn fingerplaten når fjæra er trukket helt ned, så katapulten ikke vipper.
-* **Skuddet** regnes ut i `TargetModel::shot()`: fjæra som en bjelke av PLA, uten friksjon og luftmotstand. Med standardvalgene må brikken trekkes ca. 10 mm for den nærmeste kanten, 16 mm for midten og 21 mm for kanten lengst unna. Fjæra tøyes under 1,5 % ved stopperen. Tallene er **regnet, ikke målt**.
+* **Festet** er et rundt hull som er 10 mm dypt. Tappen er en sylinder på Ø17 mm, kuttet flatt i bredden på katapulten (12 mm). Den er buet foran og bak, så katapulten kan dreies og elevene må sikte. Buen dekker 45° til hver side, så tappen kan skrives ut liggende uten støtte.
+* **Dreiningen** stoppes av ørene på festet etter 30° til hver side (`turn`). Da kan hver katapult rettes mot alle feltene, men ikke mot spilleren ved siden av. Foten ligger over festet og går ned til bordet utenfor det.
+* **Stopperen** tar imot fjæra etter 18 mm. Foten rekker forbi midten av fingerplaten når fjæra er trukket helt ned, så katapulten ikke vipper.
+* **Skuddet** regnes ut i `TargetModel::shot()`: fjæra som en bjelke av PLA, uten friksjon og luftmotstand. Med standardvalgene må brikken trekkes ca. 5 mm for den nærmeste kanten, 10 mm for midten og 13 mm for kanten lengst unna. Fjæra er kort (46 mm), så 1 mm mer eller mindre flytter treffet ca. 20 mm. Fjæra tøyes under 1,5 % ved stopperen. Tallene er **regnet, ikke målt**.
 
 ### Arkene
 
@@ -1005,11 +1007,12 @@ Alle målene står i `app/config/models/target_game.php`.
 * **Poengskjemaet** har treff × poeng for hver ring og summen av runden.
 * **Oppgaver:** *Regn ut poengene* viser hvor brikkene ligger. *Finn treffene* gir summen, og elevene finner feltene. Fasiten viser én løsning og de andre under.
 * Sidene er de samme tegneelementene som i Kulespill. `SheetPages` er felles for `MarbleSheets` og `TargetSheets`.
-* **«Skyt en runde»** i 3D-visningen er en illustrasjon. Hvor brikkene lander, er tilfeldig og ikke regnet ut fra katapulten.
+* **«Skyt en runde»** i 3D-visningen er en illustrasjon. Hvor brikkene lander, er tilfeldig og ikke regnet ut fra katapulten, men katapulten dreies mot stedet før hvert skudd.
 
 Prøves for hånd før siden publiseres:
 
-- [ ] Skriv ut bunnen og én katapult. Går tappen ned i festet med 0,2 mm klaring, og sitter den støtt?
+- [ ] Skriv ut bunnen og én katapult. Går tappen helt ned i festet med 0,2 mm klaring, sitter den støtt, og er den lett å dreie til begge stopperne?
+- [ ] Er det lett nok å treffe med den korte fjæra (1 mm trykk er ca. 20 mm på blinken)?
 - [ ] Skyt 50 ganger med hver fjærtykkelse. Fjæra skal ikke sprekke eller bli stående bøyd.
 - [ ] Mål hvor langt fjæra må trekkes for å treffe midten og kantene, og sammenlign med tallene på siden.
 - [ ] Tell hvor mange brikker som blir liggende i et felt. Spretter mange ut, må ringene bli høyere eller brikkene tyngre.
@@ -1125,7 +1128,7 @@ php tests/run.php brøk     # bare tester med «brøk» i navnet
 php tests/run.php --del=2/4   # hver fjerde test; kjør 1/4–4/4 samtidig med hver sin MPLUS3D_STORAGE
 ```
 
-Testene dekker 228 tilfeller. De fleste kjører uten skoleskriften (`tests/fixtures/uten-skrift`), så resultatet er likt med og uten skriftfilene.
+Testene dekker 229 tilfeller. De fleste kjører uten skoleskriften (`tests/fixtures/uten-skrift`), så resultatet er likt med og uten skriftfilene.
 
 **Skoleskrift (4, i `tests/school.php`, og 1 i `tests/spinner.php`)**, hoppes over når skriftfilene mangler:
 
@@ -1139,13 +1142,13 @@ Testene dekker 228 tilfeller. De fleste kjører uten skoleskriften (`tests/fixtu
 * alle PDF-ene, også fasiten: ingen skrift under 8 pt, overskrift på 20 pt, logoen i margen og ingen røde svar
 * ekte minustegn, og skoleskriften i fasiten når skriftfilene finnes
 
-**Blinkspill (12, i `tests/target.php`):**
+**Blinkspill (13, i `tests/target.php`):**
 
 * validering, og at brikkene får plass i alle feltene som godtas
 * poengene stemmer med teksten i feltene, midten gir mest, og samme frø gir samme ark
 * riktige svar i «Regn ut poengene» og alle løsningene i «Finn treffene»
 * teksten holder seg i feltet sitt, og alt på sidene ligger innenfor A4
-* katapulten når alle feltene før stopperen, uten å tøye fjæra for mye (regnet)
+* katapulten når alle feltene før stopperen, uten å tøye fjæra for mye (regnet), og kan dreies mot alle feltene
 * STL-ene er lukkede og målriktige for fire sett mål
 * PDF: faner, sett og fasit
 

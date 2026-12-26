@@ -22,7 +22,7 @@ return [
         'spring'     => ['label' => 'Tykkelse på fjæra', 'unit' => 'mm', 'min' => 0.8, 'max' => 1.2, 'default' => 0.8, 'step' => 0.2,
                          'help' => 'Tynn fjær gir best kontroll. Tykk fjær skyter hardere.'],
         'clearance'  => ['label' => 'Klaring i festene', 'unit' => 'mm', 'min' => 0.1, 'max' => 0.4, 'default' => 0.2, 'step' => 0.05,
-                         'help' => 'Avstand på hver side. Velg mer hvis katapultene ikke går ned i hullene.'],
+                         'help' => 'Avstand på hver side. Velg mer hvis katapultene er trege å dreie eller ikke går ned i hullene.'],
         // Arkene
         'num_min'    => ['label' => 'Fra', 'unit' => '', 'min' => 0, 'max' => 999, 'default' => 1, 'step' => 1],
         'num_max'    => ['label' => 'Til', 'unit' => '', 'min' => 0, 'max' => 999, 'default' => 10, 'step' => 1],
@@ -61,11 +61,11 @@ return [
         'rim'       => 2.0,     // tykkelsen på kanten
         'rim_h'     => 5.0,     // over gulvet
         'push_hole' => 10.0,    // hullet midt i, til å dytte arket ut
-        'dock_len'  => 16.0,
-        'dock_w'    => 20.0,
-        'dock_t'    => 3.0,
-        'peg_from'  => 4.0,     // hullet i festet, målt fra kanten på bunnen
-        'peg_to'    => 12.0,
+        // Festene: et rundt, dypt hull som katapulten dreies i
+        'dock_h'    => 10.0,    // over bordet
+        'dock_r'    => 11.7,    // utsiden av veggen rundt hullet
+        'stop_r'    => 16.5,    // ørene på hver side, som stopper dreiningen
+        'pivot'     => 10.0,    // midten av hullet, målt fra kanten på bunnen
     ],
     // Ringene: ligger oppå arket. Fire eker holder dem sammen og går ned i spor i kanten på bunnen.
     'grid' => [
@@ -82,14 +82,16 @@ return [
     'catapult' => [
         'width'  => 12.0,
         'angle'  => 50.0,       // utskytingsvinkel over bordet (grader)
-        'root'   => [10.0, 7.0],
-        'taper'  => 4.0,        // fjæra er tykkere nederst
-        'length' => 62.0,       // den delen av fjæra som bøyes
-        'rest'   => 3.0,        // fra enden av fjæra til brikken
+        'peg_r'  => 8.5,        // tappen: en sylinder kuttet flatt i bredden, buet foran og bak
+        'turn'   => 30.0,       // så langt katapulten kan dreies til hver side (grader)
+        'root'   => [4.0, 15.0],
+        'taper'  => 2.5,        // fjæra er tykkere nederst
+        'length' => 46.0,       // den delen av fjæra som bøyes
+        'rest'   => 2.0,        // fra enden av fjæra til brikken
         'head_t' => 1.8,
         'ledge'  => 2.2,        // høyden på kanten som brikken hviler mot
-        'tab'    => 11.0,       // fingerplate bak brikken
-        'stop'   => 28.0,       // så langt fjæra kan trekkes før den treffer stopperen
+        'tab'    => 10.0,       // fingerplate bak brikken
+        'stop'   => 18.0,       // så langt fjæra kan trekkes før den treffer stopperen
     ],
     // Til beregningen av hvor hardt katapulten skyter (PLA). Regnet, ikke målt.
     'material' => ['e' => 2800.0, 'density' => 1.24e-6, 'fill' => 0.9],
