@@ -218,10 +218,12 @@ export function initCollect(source) {
 
     // Slår sammen PDF-ene og skriver «Merk ark med» på hver side.
     async function finish(parts) {
-        const { PDFDocument, StandardFonts, degrees, rgb } = await import(PDF_LIB);
+        const { PDFDocument, PrintScaling, StandardFonts, degrees, rgb } = await import(PDF_LIB);
         const out = await PDFDocument.create();
         out.setTitle(filename.value.trim() || 'M+ 3D');
         out.setCreator('M+ 3D');
+        // Skriv ut i 100 %, ikke «Tilpass til siden» (som i LabelPdf.php).
+        out.catalog.getOrCreateViewerPreferences().setPrintScaling(PrintScaling.None);
         for (const bytes of parts) {
             const src = await PDFDocument.load(bytes);
             const copied = await out.copyPages(src, src.getPageIndices());

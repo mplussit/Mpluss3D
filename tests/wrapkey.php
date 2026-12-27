@@ -151,7 +151,7 @@ test('regnenøkkel: PDF på én liggende A4 med meldingen og tekst innenfor side
     eq([297.0, 210.0], [$pages[0]['w'], $pages[0]['h']]);
     eq([], textOutside($pages[0]));
     ok(str_contains($pages[0]['c'], LabelPdf::enc('Regnenøkkel i M+.')), 'meldingen mangler');
-    ok(str_contains($pages[0]['c'], 'Kontrollinje: 100 mm'), 'kontrollinjen mangler');
+    ok(str_contains($pages[0]['c'], LabelPdf::enc(LabelPdf::RULER_TEXT)), 'kontrollinjen mangler');
     ok(str_contains($pages[0]['c'], LabelPdf::enc('svarene riktige.')), 'teksten er kuttet');
 });
 

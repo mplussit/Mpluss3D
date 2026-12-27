@@ -149,7 +149,7 @@ abstract class SheetPages
         for ($mm = 0; $mm <= 100; $mm += 5) {
             $items[] = ['k' => 'line', 'x1' => $x + $mm, 'y1' => $y, 'x2' => $x + $mm, 'y2' => $y - ($mm % 10 ? 1.8 : 3.0), 's' => self::INK, 'lw' => 0.2];
         }
-        $items[] = $this->plain(fn() => $this->text($x + 104, $y, 'Kontrollinje: skal være nøyaktig 100 mm', self::PT10, false, self::INK2));
+        $items[] = $this->plain(fn() => $this->text($x + 104, $y, LabelPdf::RULER_TEXT, self::PT10, false, self::INK2));
         return $items;
     }
 

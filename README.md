@@ -405,7 +405,8 @@ Tekniske feildetaljer, som OpenSCAD-logg og stier, skrives til `storage/logs/` o
 * en **OPP**-markering over hver etikett og en tekst om hvilken side OPP-kanten skal vende mot
 * en monteringsveiledning med utbrettet terning (kors) og en isometrisk tegning av hvordan terningen holdes
 * en tydelig beskjed om å skrive ut med «Faktisk størrelse» / 100 %
-* en målestokk på 100 mm med millimeterinndeling
+* en målestokk på 100 mm med millimeterinndeling og teksten «Kontrollinje skal være omtrent 100 mm» (`LabelPdf::RULER_TEXT`, lik i alle modellene)
+* feltet `PrintScaling: None`, som ber utskriftsprogrammet om 100 % i stedet for «Tilpass til siden». `LabelPdf` legger det i alle PDF-ene, og `collect.js` i PDF-er med valgte sider og i oppsamlings-PDF-en. Ikke alle programmer følger det, så kontrollinjen trengs fortsatt.
 * en bunnlinje med modell, mål og etikettstørrelse
 
 Dekortyper: `pips` (prikker), `numbers` (tall) og `blank` (tomme etiketter).
@@ -1161,7 +1162,7 @@ Testene dekker 233 tilfeller. De fleste kjører uten skoleskriften (`tests/fixtu
 
 **Stilen på arkene (12, i `tests/style.php`):**
 
-* alle PDF-ene, også fasiten: ingen skrift under 8 pt, overskrift på 20 pt, logoen i margen og ingen røde svar
+* alle PDF-ene, også fasiten: ber om utskrift i 100 %, ingen skrift under 8 pt, overskrift på 20 pt, logoen i margen og ingen røde svar
 * ekte minustegn, og skoleskriften i fasiten når skriftfilene finnes
 
 **Blinkspill (17, i `tests/target.php`):**

@@ -9,12 +9,16 @@ declare(strict_types=1);
  */
 final class LabelPdf extends FPDF
 {
+    /** Teksten ved kontrollinjen på 100 mm, lik på alle arkene. */
+    public const RULER_TEXT = 'Kontrollinje skal være omtrent 100 mm';
+
     public function __construct(string $orientation = 'P', string $format = 'A4')
     {
         parent::__construct($orientation, 'mm', $format);
         $this->SetAutoPageBreak(false);
         $this->SetMargins(0, 0, 0);
         $this->SetCompression(true);
+        $this->PDFVersion = '1.6';     // PrintScaling kom i PDF 1.6
     }
 
     /** @var array<int,string> Kort navn per side (fanene i forhåndsvisningen). */
@@ -64,6 +68,13 @@ final class LabelPdf extends FPDF
         sort($answers);
         self::$lastAnswerPages = $answers;
         return parent::Output($dest, $name, $isUTF8);
+    }
+
+    /** Ber utskriftsdialogen om 100 % i stedet for «Tilpass til siden». Ikke alle programmer følger det. */
+    protected function _putcatalog()
+    {
+        parent::_putcatalog();
+        $this->_put('/ViewerPreferences <</PrintScaling /None>>');
     }
 
     /* ------------------------------------------------------- Ekte minustegn */

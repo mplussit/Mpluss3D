@@ -362,8 +362,8 @@ final class RodPdfGenerator extends WorksheetPdf
         // Kontroll av utskriftsstørrelsen
         $ry = $this->bottom() - 4;
         if ($scale === 1.0) {
-            $pdf->Ruler100(self::M, $ry, 'Kontroller utskriften', sprintf(
-                'Linjalen skal være nøyaktig 100 mm, og banene %s mm brede. Skriv ut i 100 %% (ikke «tilpass til side»).', RodModel::fmt($u)));
+            $pdf->Ruler100(self::M, $ry, LabelPdf::RULER_TEXT, sprintf(
+                'Banene skal være %s mm brede. Skriv ut i 100 %% (ikke «tilpass til side»).', RodModel::fmt($u)));
         } else {
             $pdf->SetFont('Helvetica', 'B', 11);
             $pdf->SetTextColor(...self::INK);

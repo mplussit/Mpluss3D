@@ -66,8 +66,8 @@ final class WrapKeyPdf extends WorksheetPdf
             ['h', 'Kontroller utskriften'],
             ['p', 'Teststrimmelen nederst viser om nøkkelen passer til målene du har valgt. Den viser ikke om '
                 . 'oppgavearket fra M+ er skrevet ut riktig. Blir arket krympet til 97 %, står det siste uttrykket ca. 4 mm feil.'],
-            ['box', 27.0, fn(float $x, float $y) => $pdf->Ruler100($x, $y + 22, 'Kontrollinje: 100 mm',
-                'Mål linjen. Er den ikke 100 mm, skriver du ut på nytt i 100 %.', true)],
+            ['box', 27.0, fn(float $x, float $y) => $pdf->Ruler100($x, $y + 22, LabelPdf::RULER_TEXT,
+                'Mål linjen. Stemmer det ikke, skriver du ut på nytt i 100 %.', true)],
         ];
         $w = 74.0;
         $x3 = self::M + 2 * ($w + self::COLUMN_GAP);

@@ -186,7 +186,7 @@ final class FractionPdfGenerator extends WorksheetPdf
     {
         $pdf = $this->pdf;
         $lead = 'Legg brikkene på sirklene. Skriv brøkuttrykket du har laget på linjene, for eksempel 1/4 + 1/4 = 1/2.';
-        $help = 'Linjalen skal være nøyaktig 100 mm. Er den ikke det, skriver du ut på nytt med «Faktisk størrelse» / 100 %, ikke «Tilpass til side».';
+        $help = 'Er den ikke det, skriver du ut på nytt med «Faktisk størrelse» / 100 %, ikke «Tilpass til side».';
         $W = $this->contentW();
         $D = (float) $this->p['diameter'];
         $rulerY = $this->bottom() - 4;
@@ -217,7 +217,7 @@ final class FractionPdfGenerator extends WorksheetPdf
                     }
                 }
             }
-            $pdf->Ruler100(self::M, $rulerY, 'Kontroller utskriften', $help);
+            $pdf->Ruler100(self::M, $rulerY, LabelPdf::RULER_TEXT, $help);
             $this->footer();
             return;
         }
@@ -240,7 +240,7 @@ final class FractionPdfGenerator extends WorksheetPdf
         for ($ly = $y + 11; $ly <= $rulerY - 27; $ly += 11) {
             $pdf->LineExact($px, $ly, $px + $pw, $ly);
         }
-        $pdf->Ruler100($px, $rulerY, 'Kontroller utskriften', $help, true);
+        $pdf->Ruler100($px, $rulerY, LabelPdf::RULER_TEXT, $help, true);
         $this->footer();
     }
 

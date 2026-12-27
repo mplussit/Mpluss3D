@@ -315,8 +315,8 @@ $shown = static fn(string $slug): bool => isset($site['pages'][$slug]);
         <p>Mange ark skal passe nøyaktig til figurene: utbrettingsfigurer, etiketter, arbeidsflater<?= $shown('kulespill') ? ', hullark' : '' ?> og
             arbeidsark. Blir arket forminsket, passer ikke figurene lenger.</p>
     </div>
-    <p>Ark i nøyaktig størrelse har en <strong>kontrollinje</strong> med lengden skrevet ved siden av (for eksempel 50 mm eller
-        100 mm). Mål den med en linjal etter utskrift. Er den kortere, er arket forminsket.</p>
+    <p>Ark i nøyaktig størrelse har en kontrollinje. <strong>Kontrollinje skal være omtrent 100 mm</strong> (50 mm på
+        utbrettingsfigurene). Mål den med en linjal etter utskrift. Er den tydelig kortere, er arket forminsket.</p>
     <p>Arkene er liggende A4. Skriveren snur dem selv.</p>
 </section>
 

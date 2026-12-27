@@ -32,6 +32,7 @@ foreach ($stCases as $key => $cases) {
             $p = $model->validate($in);
             foreach ([false, true] as $fasit) {
                 $pdf = $model->renderPdf($fasit ? $p + ['_fasit' => true] : $p);
+                ok(str_contains($pdf, '/ViewerPreferences <</PrintScaling /None>>'), 'PDF-en ber om utskrift i 100 %');
                 preg_match_all('/\/BaseFont \/([\w-]+)/', $pdf, $fonts);
                 eq([], array_values(array_diff($fonts[1], ['Helvetica', 'Helvetica-Bold', 'Helvetica-Oblique', 'Helvetica-BoldOblique', 'Symbol'])), 'skrifter');
                 foreach (pdfPages($pdf) as $i => $page) {

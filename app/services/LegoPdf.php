@@ -318,8 +318,8 @@ final class LegoPdf extends WorksheetPdf
         foreach ($placed as $it) {
             $this->drawItem($it);
         }
-        $pdf->Ruler100(self::M, $this->bottom() - 4, 'Kontrollinje 100 mm',
-            'Mål linjalen etter utskrift. Er den ikke 100 mm, passer ikke etikettene på rammene.');
+        $pdf->Ruler100(self::M, $this->bottom() - 4, LabelPdf::RULER_TEXT,
+            'Mål linjen etter utskrift. Stemmer det ikke, passer ikke etikettene på rammene.');
         $this->footer();
     }
 

@@ -355,7 +355,7 @@ final class TargetSheets extends SheetPages
         for ($mm = 0; $mm <= 100; $mm += 5) {
             $items[] = ['k' => 'line', 'x1' => $x, 'y1' => $y0 + $mm, 'x2' => $x + ($mm % 10 ? 1.8 : 3.0), 'y2' => $y0 + $mm, 's' => self::INK, 'lw' => 0.2];
         }
-        foreach (['Kontrollinje: skal', 'være nøyaktig', '100 mm'] as $i => $line) {
+        foreach (['Kontrollinje skal', 'være omtrent', '100 mm'] as $i => $line) {
             $items[] = $this->plain(fn() => $this->text(self::RIGHT, $y0 + 106 + 4.7 * $i, $line, self::PT10, false, self::INK2, 'R'));
         }
         $this->addPage('target', $this->pageName('Blinkark', $num), $num, $items);

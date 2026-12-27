@@ -100,7 +100,7 @@ final class SpinnerPdf extends WorksheetPdf
                 $this->disc($x0 + $c * ($size + $gap), $y + $size / 2 + $r * ($size + $gap));
             }
         }
-        $this->pdf->Ruler100(self::M, $this->bottom() - 4, 'Kontrollinje: 100 mm', 'Skriv ut i 100 % (faktisk størrelse).');
+        $this->pdf->Ruler100(self::M, $this->bottom() - 4, LabelPdf::RULER_TEXT, 'Skriv ut i 100 % (faktisk størrelse).');
         $this->footer();
     }
 

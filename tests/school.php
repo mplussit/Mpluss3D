@@ -62,7 +62,7 @@ test('skoleskrift: all tekst på elevsidene, og Helvetica på sidene for lærere
             ['target', ['task_calc' => true, 'task_find' => true, 'ring_type' => 'C'], []], ['target', ['content' => 'expressions', 'expr_max' => 100] + $plain, []], ['wrapkey', [], []],
         ];
         // Margen, FASIT og det som gjelder utskriften. π og √ finnes ikke i skriften.
-        $allowed = '/^(FASIT|0|50|100|[pÖ»£³]|M\+ 3D .*|.*Side \d+ av \d+|.*Ark \d+ av \d+|.*\d\d\.\d\d\.\d{4}.*|Målestokk.*|Kontroll.*|være nøyaktig|100 mm|Linjalen.*|Mål linjen.*|Skriv ut i 100.*|«Tilpass.*)$/u';
+        $allowed = '/^(FASIT|0|50|100|[pÖ»£³]|M\+ 3D .*|.*Side \d+ av \d+|.*Ark \d+ av \d+|.*\d\d\.\d\d\.\d{4}.*|Målestokk.*|Kontroll.*|være omtrent|100 mm|Er den ikke.*|Banene.*|Mål linjen.*|Skriv ut i 100.*|«Tilpass.*)$/u';
         foreach ($cases as [$key, $in, $teacher]) {
             $model = $scRegistry->get($key);
             $pdf = $model->renderPdf($model->validate($in) + ['_fasit' => true]);

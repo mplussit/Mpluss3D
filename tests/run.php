@@ -1808,7 +1808,7 @@ test('PDF: sidene, tegneoppgaver bare når settet mangler staver, arbeidsark i f
         $w = pdfContent($rods->renderPdf($rods->validate(['unit' => $u])));
         $h = sprintf('%.3F', -$u * $k);
         ok((bool) preg_match('/ [\d.]+ ' . preg_quote($h, '/') . ' re B/', $w), "bane med høyde $u mm finnes ikke");
-        ok(str_contains($w, '(Kontroller utskriften) Tj'), 'linjal for kontroll av utskriften');
+        ok(str_contains($w, LabelPdf::enc('(' . LabelPdf::RULER_TEXT . ') Tj')), 'linjal for kontroll av utskriften');
     }
 });
 
