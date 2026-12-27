@@ -50,6 +50,12 @@ return [
         ? array_values(array_filter(array_map('trim', explode(',', (string) getenv('MPLUS_RETURN_HOSTS')))))
         : ['app.mpluss.no', 'apptest.mpluss.no', 'test.mpluss.no', 'localhost', '127.0.0.1'],
 
+    // M+ som hører til dette miljøet, for lenker til sider i M+. Bare produksjon
+    // (3d.mpluss.no) bruker app. Testmiljøet og lokale kjøringer bruker apptest.
+    'mplus_url' => strtolower(explode(':', (string) ($_SERVER['HTTP_HOST'] ?? ''))[0]) === '3d.mpluss.no'
+        ? 'https://app.mpluss.no'
+        : 'https://apptest.mpluss.no',
+
     // Hjelp-knappen øverst til høyre lenker hit (public/hjelp/: hvordan 3MF- og
     // PDF-filene lages og brukes). På modellsidene legges #side til (f.eks. #base10),
     // så hjelpesiden åpnes ved avsnittet om modellen. Kan overstyres med M3D_HELP_URL.

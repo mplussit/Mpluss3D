@@ -96,6 +96,7 @@ p { margin: 0; }
     cursor: pointer;
 }
 .link-btn:hover { color: var(--accent-hover); }
+a.link-btn { padding: 0; }   /* lenke i løpende tekst: på linje med teksten */
 
 /* ------------------------------------------------------------ Hovedlayout */
 .layout {

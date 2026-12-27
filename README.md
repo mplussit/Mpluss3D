@@ -940,6 +940,8 @@ API: `POST api.php?action=describe&model=marble` og `POST api.php?action=pdf&mod
 
 En plate med ti hakk på hver langside. Oppgavene lages ikke her: de skrives ut fra M+ (S389 og S389C). Siden er utkast (`draft`) til målene er prøvd på utskrevne ark.
 
+Lenken «Lag oppgavene i M+» åpner S389C i en ny fane, så innstillingene til modellen ikke går tapt. Adressen til M+ er `mplus_url` i `app/config/config.php`: `app.mpluss.no` på `3d.mpluss.no`, ellers `apptest.mpluss.no`.
+
 * **Mål:** `app/config/models/wrap_key.php`. De er regnet ut fra M+-koden. Ikke endre dem uten å måle arkene på nytt.
 * **Form:** `WrapKeyShape` regner ut omrisset. `models/wrapkey/key.scad` gjør det om til en plate med 0,4 mm fas og to hull.
 * **Koordinater:** x = 0 er brettekanten, og håndtaket ligger mot +x. Forsiden er +z. Snorhullet ligger på −y. Modellen må ikke speilvendes.

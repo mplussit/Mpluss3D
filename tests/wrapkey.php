@@ -145,6 +145,26 @@ test('regnenøkkel: snorhullet ligger på −y, og begge hullene har gods rundt'
     }
 });
 
+test('regnenøkkel: lenken til S389C åpnes i ny fane, i M+ som hører til miljøet', function () {
+    $old = $_SERVER['HTTP_HOST'] ?? null;
+    $e = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');   // som i public/index.php
+    try {
+        foreach (['3d.mpluss.no' => 'app', '3dtest.mpluss.no' => 'apptest', 'localhost:8000' => 'apptest', '127.0.0.1:8095' => 'apptest'] as $host => $mplus) {
+            $_SERVER['HTTP_HOST'] = $host;
+            ob_start();
+            require __DIR__ . '/../templates/pages/wrapkey.php';
+            ok(preg_match('~<a [^>]*href="([^"]*)" target="_blank" rel="noopener"[^>]*>Lag oppgavene i M\+</a>~', (string) ob_get_clean(), $m) === 1, "$host: lenken mangler");
+            eq("https://$mplus.mpluss.no/index.html?side=S389C&fag=math", html_entity_decode($m[1]), $host);
+        }
+    } finally {
+        if ($old === null) {
+            unset($_SERVER['HTTP_HOST']);
+        } else {
+            $_SERVER['HTTP_HOST'] = $old;
+        }
+    }
+});
+
 test('regnenøkkel: PDF på én liggende A4 med meldingen og tekst innenfor siden', function () use ($wk) {
     $pages = pdfPages($wk->renderPdf($wk->validate([])));
     eq(1, count($pages));

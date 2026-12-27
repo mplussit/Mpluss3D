@@ -1,4 +1,7 @@
-<?php /** Regnenøkkel. Tas inn av public/index.php. */ ?>
+<?php
+/** Regnenøkkel. Tas inn av public/index.php. */
+$tasksHref = (require __DIR__ . '/../../app/config/config.php')['mplus_url'] . '/index.html?side=S389C&fag=math';
+?>
 <main class="layout">
     <section class="viewer-wrap" aria-label="3D-forhåndsvisning">
         <nav id="sheet-tabs" class="sheet-tabs"></nav>
@@ -60,6 +63,7 @@
         </form>
 
         <p class="hint">Oppgavene skriver du ut fra siden Regnenøkkel i M+, i 100 % (faktisk størrelse).</p>
+        <p><a class="link-btn" href="<?= $e($tasksHref) ?>" target="_blank" rel="noopener" title="Åpnes i ny fane">Lag oppgavene i M+</a></p>
         <div id="message" class="message" role="alert" hidden></div>
     </aside>
 </main>
