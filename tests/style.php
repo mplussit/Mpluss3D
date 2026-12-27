@@ -10,7 +10,8 @@ $stRegistry = new ModelRegistry(__DIR__ . '/../app/config');
 $stFrame = ['rows' => ['1111', '1111'], 'field' => 'label', 'copies' => 1, 'operator' => '×'];
 $stPlain = ['numbered' => false, 'task_calc' => true, 'task_find' => true];       // blinkspill uten tall på brikkene, med oppgaver
 $stCases = [
-    'dice'      => [[], ['size' => 15, 'decor' => 'blank'], ['size' => 50, 'corner_radius' => 4, 'pip_diameter' => 5, 'decor' => 'numbers']],
+    'dice'      => [[], ['size' => 15, 'decor' => 'blank'], ['size' => 50, 'corner_radius' => 4, 'pip_diameter' => 5, 'decor' => 'numbers'],
+                    ['decor' => 'letters', 'points' => 1], ['decor' => 'letters', 'letters' => 'ÆØÅCWQ', 'points' => 1, 'label' => 9], ['decor' => 'letters', 'size' => 15]],
     'fractions' => [[], ['denominators' => range(1, 12)], ['diameter' => 150, 'denominators' => [1]]],
     'base10'    => [[], ['types' => 'ener', 'count_ener' => 12], ['types' => 'ener,tier,hundrer,tusener', 'count_tusener' => 9]],
     'rods'      => [[], ['unit' => 20, 'grid' => 1, 'labels' => 1], ['unit' => 6]],

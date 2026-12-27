@@ -33,6 +33,15 @@
 
             <h2 class="panel-heading">Dekor (PDF)</h2>
             <div id="decor-options" class="segmented" role="radiogroup" aria-label="Dekor"></div>
+            <div class="field" id="letter-field" data-field="letters" hidden>
+                <p class="field-label" id="letter-label">Bokstaver</p>
+                <p class="field-help letter-help">Trykk på plassen du vil endre, og velg en bokstav under.</p>
+                <div id="letter-slots" class="den-grid" role="group" aria-labelledby="letter-label"></div>
+                <div id="letter-keys" class="letter-keys" role="group" aria-label="Alfabetet"></div>
+                <p class="field-error" data-error-for="letters"></p>
+                <label class="check"><input type="checkbox" id="letter-points"> Vis Scrabble-poeng</label>
+                <p class="field-help letter-note" id="letter-note" role="status" hidden></p>
+            </div>
             <div id="sheet-preview" class="sheet-preview" aria-hidden="true"></div>
             <label class="check">
                 <input type="checkbox" id="label-auto" checked>

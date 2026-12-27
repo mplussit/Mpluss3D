@@ -326,8 +326,9 @@ $shown = static fn(string $slug): bool => isset($site['pages'][$slug]);
 
     <article id="terning" class="model">
         <h3>Terning</h3>
-        <p>En seksidet terning med prikker. Velg størrelse og runde hjørner. PDF-en har etiketter med prikker eller tall som
-            kan limes på – fint når elevene skal lage egne terninger med andre tall.</p>
+        <p>En seksidet terning med prikker. Velg størrelse og runde hjørner. PDF-en har etiketter med prikker, tall eller bokstaver
+            som kan limes på. Velger du bokstaver, kan du velge seks fra alfabetet og ta med poengene fra norsk Scrabble.
+            Med tomme etiketter kan elevene lage egne terninger.</p>
     </article>
 
     <article id="broeksirkler" class="model">

@@ -60,9 +60,22 @@ return [
         'decor'     => [
             'pips'    => 'Prikker',
             'numbers' => 'Tall',
+            'letters' => 'Bokstaver',
             'blank'   => 'Tomme etiketter',
         ],
         'default_decor' => 'pips',
+
+        // Bokstaver: én per side, i samme rekkefølge som etikettene på arket.
+        'alphabet'        => 'ABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅ',
+        'default_letters' => 'AEKRST',
+        'letter_faces'    => ['top', 'front', 'right', 'left', 'back', 'bottom'],
+        // Poeng i norsk Scrabble. Q, X og Z finnes ikke i den norske utgaven.
+        'letter_points'   => [
+            'A' => 1, 'B' => 4, 'C' => 10, 'D' => 1, 'E' => 1, 'F' => 2, 'G' => 2, 'H' => 3, 'I' => 1, 'J' => 4,
+            'K' => 2, 'L' => 1, 'M' => 2, 'N' => 1, 'O' => 2, 'P' => 4, 'R' => 1, 'S' => 1, 'T' => 1, 'U' => 4,
+            'V' => 4, 'W' => 8, 'Y' => 6, 'Æ' => 6, 'Ø' => 5, 'Å' => 4,
+        ],
+        'min_points_label' => 9,    // mm. På mindre etiketter er det ikke plass til poeng i 8 pt
     ],
 
     // Kryssvalidering (mm)

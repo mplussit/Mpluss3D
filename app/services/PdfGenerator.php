@@ -54,6 +54,11 @@ final class PdfGenerator
         $contentW = $this->tpl['content_width'];
         $L = (float) $params['label_size'];
         $dims = $this->dims($desc);
+        $letters = $params['decor'] === 'letters' ? $this->model->letterFaces($params) : [];
+        $content = $letters ? array_map(fn($f) => $f['text'], $letters) : $desc['faces'];
+        $showPoints = $this->model->showPoints($params);
+        // Tallet er antall prikker på siden av terningen. Uten prikker sier det ingenting om hvor bokstaven skal.
+        $showNumber = !$letters || $params['pip_depth'] > 0;
 
         $pdf = new LabelPdf($this->tpl['page']['orientation'], $this->tpl['page']['format']);
         $pdf->SetTitle(LabelPdf::enc(str_replace('{dims}', $dims, $t['title'])));
@@ -99,12 +104,12 @@ final class PdfGenerator
             $row = intdiv($i, $cols);
             $lx = $x0 + $col * ($L + $gapX);
             $ly = $y + 5 + $out + $row * $rowPitch;
-            $this->drawLabel($pdf, $lx, $ly, $L, $desc['faces'][$face], $params['decor'], true);
+            $this->drawLabel($pdf, $lx, $ly, $L, $content[$face], $params['decor'], true, $showPoints ? $letters[$face]['points'] : null);
             $this->drawUpMarker($pdf, $lx + $L / 2, $ly, $out > 0);
 
             $pdf->SetTextColor(0, 0, 0);
             $pdf->SetFont('Helvetica', 'B', 10);
-            $pdf->TextCentered($lx + $L / 2, $ly + $L + 5.4 + $out, $desc['faces'][$face] . '  ' . $this->tpl['face_names'][$face]);
+            $pdf->TextCentered($lx + $L / 2, $ly + $L + 5.4 + $out, ($showNumber ? $desc['faces'][$face] . '  ' : '') . $this->tpl['face_names'][$face]);
             $pdf->SetFont('Helvetica', '', 8);
             $pdf->SetTextColor(68, 68, 68);
             $towards = $this->tpl['face_names'][$this->tpl['up_towards'][$face]];
@@ -123,9 +128,9 @@ final class PdfGenerator
         $y += 8;
 
         $s = max(13.5, min(17.0, ($wR - 36) / 4));   // rutestørrelse i korset
-        $this->drawNet($pdf, $xR, $y, $s, $desc['faces'], $params['decor']);
+        $this->drawNet($pdf, $xR, $y, $s, $content, $params['decor']);
         $isoX = min($xR + 4 * $s + 22, $xR + $wR - 13);
-        $this->drawIsoCube($pdf, $isoX, $y + 1.5 * $s, 14.5, $desc['faces']);
+        $this->drawIsoCube($pdf, $isoX, $y + 1.5 * $s, 14.5, $showNumber ? $desc['faces'] : $content);
         $y += 3 * $s + 5;
         $pdf->SetFont('Helvetica', '', 10);
         $pdf->SetTextColor(68, 68, 68);
@@ -176,7 +181,7 @@ final class PdfGenerator
     }
 
     /** Tegner én etikett med øvre venstre hjørne i (x, y). */
-    private function drawLabel(LabelPdf $pdf, float $x, float $y, float $L, string $content, string $decor, bool $cutMarks): void
+    private function drawLabel(LabelPdf $pdf, float $x, float $y, float $L, string $content, string $decor, bool $cutMarks, ?int $points = null): void
     {
         // Klippelinje
         $pdf->SetDrawColor(0, 0, 0);
@@ -193,10 +198,20 @@ final class PdfGenerator
                 $pdf->LineExact($cx, $cy + $dy * $o, $cx, $cy + $dy * ($o + $len));
             }
         }
-        $this->drawContent($pdf, $x + $L / 2, $y + $L / 2, $L, $content, $decor);
+        if ($points === null) {
+            $this->drawContent($pdf, $x + $L / 2, $y + $L / 2, $L, $content, $decor);
+            return;
+        }
+        // Poeng nederst til høyre, som på en Scrabble-brikke. Bokstaven flyttes litt opp.
+        $this->drawContent($pdf, $x + $L / 2, $y + 0.45 * $L, $L, $content, $decor);
+        $pt = max(8.0, 0.15 * $L / 0.718 * 72 / 25.4);
+        $pdf->SchoolText(true);
+        $pdf->SetFont('Helvetica', 'B', $pt);
+        $pdf->TextUtf8($x + 0.93 * $L - $pdf->GetStringWidth((string) $points), $y + 0.93 * $L, (string) $points);
+        $pdf->SchoolText(false);
     }
 
-    /** Tegner innholdet (prikker, tall eller ingenting) sentrert i (cx, cy). */
+    /** Tegner innholdet (prikker, tall, bokstav eller ingenting) sentrert i (cx, cy). */
     private function drawContent(LabelPdf $pdf, float $cx, float $cy, float $L, string $content, string $decor): void
     {
         $pdf->SetFillColor(0, 0, 0);
@@ -208,7 +223,7 @@ final class PdfGenerator
                 // v peker opp på siden, men ned på arket (y øker nedover).
                 $pdf->Circle($cx + $u * $a, $cy - $v * $a, $r, 'F');
             }
-        } elseif ($decor === 'numbers' || $decor === 'pips') {
+        } elseif ($decor !== 'blank') {
             $capHeight = 0.5 * $L;                                  // mm
             $pt = $capHeight / 0.718 * 72 / 25.4;                   // Helvetica: versalhøyde ≈ 0,718 em
             $pdf->SchoolText(true);

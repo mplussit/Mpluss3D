@@ -20,6 +20,9 @@ const state = {
     schema: null,
     values: {},          // geometriparametere
     decor: 'pips',
+    letters: [],         // seks bokstaver, i rekkefølgen til letter_faces
+    slot: 0,             // plassen neste bokstav havner i
+    points: false,       // Scrabble-poeng på etikettene
     labelAuto: true,
     labelSize: null,
     current: null,       // siste vellykkede generering
@@ -55,6 +58,8 @@ async function init() {
     const d = state.schema.defaults;
     for (const key of Object.keys(state.schema.parameters)) state.values[key] = d[key];
     state.decor = d.decor;
+    state.letters = [...d.letters];
+    state.points = d.points;
 
     buildForm();
     bindEvents();
@@ -94,6 +99,7 @@ function buildForm() {
         lab.querySelector('input').checked = value === state.decor;
         decorBox.appendChild(lab);
     }
+    buildLetters();
     renderSheetPreview();
     const ls = $('#label-size');
     ls.min = state.schema.label.min;
@@ -104,8 +110,15 @@ function buildForm() {
 function bindEvents() {
     $('#decor-options').addEventListener('change', (e) => {
         state.decor = e.target.value;
+        renderLetters();
         renderSheetPreview();
-        updateButtons();
+        scheduleGenerate();      // advarslene avhenger av dekoren
+    });
+    $('#letter-points').addEventListener('change', (e) => {
+        state.points = e.target.checked;
+        renderLetters();
+        renderSheetPreview();
+        scheduleGenerate();
     });
     bindHelpDialog();
     $('#label-auto').addEventListener('change', (e) => {
@@ -148,7 +161,7 @@ async function generate() {
         const res = await fetch(`${API}?action=generate`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ...state.values, decor: state.decor, label: labelValue() }),
+            body: JSON.stringify({ ...state.values, ...decorValues(), label: labelValue() }),
             signal: state.abort.signal,
         });
         const data = await res.json().catch(() => ({ ok: false, error: 'Ugyldig svar fra serveren.' }));
@@ -205,6 +218,52 @@ function updateInfo(data) {
     $('#label-auto-value').textContent = `(${fmt(data.params.label_size)} mm)`;
 }
 
+/* ---------------------------------------------------------------- Bokstaver */
+
+function buildLetters() {
+    const button = (html) => `<button type="button" class="letter-btn"${html}</button>`;
+    $('#letter-slots').innerHTML = state.letters.map((_, i) => button(` data-slot="${i}">`)).join('');
+    $('#letter-keys').innerHTML = state.schema.label.alphabet.map((c) => button(` data-letter="${c}">`)).join('');
+    $('#letter-points').checked = state.points;
+    $('#letter-slots').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-slot]');
+        if (!b) return;
+        state.slot = Number(b.dataset.slot);
+        renderLetters();
+    });
+    $('#letter-keys').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-letter]');
+        if (!b) return;
+        state.letters[state.slot] = b.dataset.letter;
+        state.slot = (state.slot + 1) % state.letters.length;
+        renderLetters();
+        renderSheetPreview();
+        updateButtons();
+    });
+    renderLetters();
+}
+
+function renderLetters() {
+    const points = state.schema.label.letter_points;
+    $('#letter-field').hidden = state.decor !== 'letters';
+    document.querySelectorAll('[data-slot]').forEach((b) => {
+        const i = Number(b.dataset.slot);
+        b.textContent = state.letters[i];
+        b.setAttribute('aria-pressed', String(i === state.slot));
+        b.setAttribute('aria-label', `Plass ${i + 1}: ${state.letters[i]}`);
+    });
+    document.querySelectorAll('[data-letter]').forEach((b) => {
+        const c = b.dataset.letter;
+        const p = state.points ? points[c] : undefined;
+        b.innerHTML = c + (p ? `<small>${p}</small>` : '');
+        b.setAttribute('aria-label', p ? `${c}, ${p} poeng` : c);
+    });
+    const missing = [...new Set(state.letters.filter((c) => !points[c]))];
+    const note = $('#letter-note');
+    note.hidden = !state.points || !missing.length;
+    note.textContent = note.hidden ? '' : `${missing.join(', ')} finnes ikke i norsk Scrabble og får ingen poeng.`;
+}
+
 /** Lite forhåndsbilde av etikettarket: 6 ruter med stiplet klippekant. */
 function renderSheetPreview() {
     const PIPS = {   // samme mønstre som cube.scad og PdfGenerator
@@ -213,23 +272,33 @@ function renderSheetPreview() {
         6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]],
     };
     const faces = state.schema.faces;
-    const order = ['top', 'front', 'right', 'left', 'back', 'bottom'];
-    $('#sheet-preview').innerHTML = order.map((face) => {
-        const v = faces[face];
+    const { letter_faces: order, letter_points: points } = state.schema.label;
+    $('#sheet-preview').innerHTML = order.map((face, i) => {
+        const letters = state.decor === 'letters';
+        const p = letters && state.points ? points[state.letters[i]] : undefined;
+        const v = letters ? state.letters[i] : faces[face];
         let inner = '';
         if (state.decor === 'pips' && PIPS[v]) {
             inner = PIPS[v].map(([u, w]) => `<circle cx="${50 + u * 25}" cy="${50 - w * 25}" r="8" fill="#000"/>`).join('');
-        } else if (state.decor === 'numbers' || state.decor === 'pips') {
-            inner = `<text x="50" y="50" dy=".35em" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="56" fill="#000">${escapeHtml(v)}</text>`;
+        } else if (state.decor !== 'blank') {
+            inner = `<text x="50" y="${p ? 45 : 50}" dy=".35em" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="56" fill="#000">${escapeHtml(v)}</text>`;
         }
+        if (p) inner += `<text x="93" y="93" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="21" fill="#000">${p}</text>`;
         return `<svg viewBox="-4 -4 108 108"><rect x="0" y="0" width="100" height="100" fill="#fff" stroke="#000" stroke-width="2" stroke-dasharray="6 5"/>${inner}</svg>`;
     }).join('');
 }
 
 /* ------------------------------------------------------------ Hjelpefunksjoner */
 
+/** Dekorvalgene til API-et. Bokstavene sendes bare når de brukes. */
+function decorValues() {
+    return state.decor === 'letters'
+        ? { decor: 'letters', letters: state.letters.join(''), points: state.points ? '1' : '0' }
+        : { decor: state.decor };
+}
+
 function pdfQuery() {
-    const q = new URLSearchParams({ action: 'pdf', download: '1', decor: state.decor });
+    const q = new URLSearchParams({ action: 'pdf', download: '1', ...decorValues() });
     for (const [k, v] of Object.entries(state.values)) q.set(k, v);
     q.set('label', labelValue());
     return q;

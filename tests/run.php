@@ -278,7 +278,7 @@ test('etikettstørrelse og dekor valideres', function () use ($model) {
     rejects($model, ['label' => 50.1], 'label');
     rejects($model, ['label' => 'stor'], 'label');
     rejects($model, ['decor' => 'emoji'], 'decor');
-    foreach (['pips', 'numbers', 'blank'] as $d) {
+    foreach (['pips', 'numbers', 'letters', 'blank'] as $d) {
         eq($d, $model->validate(['decor' => $d])['decor']);
     }
 });
@@ -286,6 +286,33 @@ test('etikettstørrelse og dekor valideres', function () use ($model) {
 test('advarsel når etiketten dekker avrundede kanter', function () use ($model) {
     eq([], $model->warnings($model->validate([])));
     ok(count($model->warnings($model->validate(['label' => 29.4]))) === 1);
+});
+
+test('bokstaver: seks fra alfabetet, også små og like, og alt annet avvises', function () use ($model) {
+    eq('AEKRST', $model->validate(['decor' => 'letters'])['letters']);
+    eq('ÆØÅAAZ', $model->validate(['letters' => 'æøåaaz'])['letters']);
+    foreach (['ABCDE', 'ABCDEFG', 'ABCDE1', 'ABC DE', 'ABCDEÉ', "A\nBCDE", "ABCDEF'", "\xFF\xFE", ['A', 'B'], 123456] as $bad) {
+        rejects($model, ['letters' => $bad], 'letters');
+    }
+    eq(true, $model->validate(['points' => '1'])['points']);
+    eq(false, $model->validate([])['points']);
+    rejects($model, ['points' => 'kanskje'], 'points');
+});
+
+test('bokstaver: poengene er fra norsk Scrabble, og Q, X og Z har ingen', function () use ($model) {
+    $label = $model->definition()['label'];
+    // Antall brikker i den norske utgaven: 98 med bokstav (og to blanke)
+    $tiles = ['E' => 9, 'A' => 7, 'N' => 6, 'R' => 6, 'S' => 6, 'T' => 6, 'D' => 5, 'I' => 5, 'L' => 5, 'F' => 4, 'G' => 4, 'K' => 4, 'O' => 4,
+        'M' => 3, 'H' => 3, 'B' => 3, 'U' => 3, 'V' => 3, 'J' => 2, 'P' => 2, 'Å' => 2, 'Ø' => 2, 'Y' => 1, 'Æ' => 1, 'W' => 1, 'C' => 1];
+    eq(98, array_sum($tiles));
+    eq([], array_merge(array_diff_key($tiles, $label['letter_points']), array_diff_key($label['letter_points'], $tiles)));
+    eq(['Q', 'X', 'Z'], array_values(array_diff(mb_str_split($label['alphabet']), array_keys($label['letter_points']))));
+    $faces = $model->letterFaces($model->validate(['letters' => 'CWØQAH']));
+    eq([10, 8, 5, null, 1, 3], array_column($faces, 'points'));
+    eq(['top', 'front', 'right', 'left', 'back', 'bottom'], array_keys($faces));
+    $d = $model->describe($model->validate(['decor' => 'letters', 'letters' => 'CWØQAH', 'points' => 1]));
+    eq(['text' => 'C', 'points' => 10], $d['label']['faces']['top']);
+    eq('1', $d['faces']['top'], 'prikkene på terningen er de samme');
 });
 
 test('modellbeskrivelse (JSON) har avtalt struktur', function () use ($model) {
@@ -535,6 +562,31 @@ test('PDF med tall og tomme etiketter genereres', function () use ($model) {
     $blank = pdfContent((new PdfGenerator($model))->render($model->validate(['decor' => 'blank'])));
     preg_match_all('/ c\nf\n/', $blank, $m);
     eq(0, count($m[0]), 'tomme etiketter skal ikke ha prikker');
+});
+
+test('PDF med bokstaver: hver bokstav på etiketten og i korset, og poeng bare når de er valgt', function () use ($model) {
+    $texts = function (array $in) use ($model): array {
+        $c = pdfContent((new PdfGenerator($model))->render($model->validate($in + ['decor' => 'letters', 'letters' => 'CWØQAH'])));
+        preg_match_all('/\(((?:\\\\.|[^\\\\)])*)\) Tj/s', $c, $m);
+        return array_count_values($m[1]);
+    };
+    $plain = $texts([]);
+    $with = $texts(['points' => 1]);
+    foreach (['C', 'W', LabelPdf::enc('Ø'), 'Q', 'A', 'H'] as $c) {
+        eq(2, $plain[$c] ?? 0, "«{$c}» uten poeng");
+        eq(2, $with[$c] ?? 0, "«{$c}» med poeng");
+    }
+    ok(!isset($plain['10']) && !isset($plain['8']), 'poeng som ikke er valgt');
+    eq([1, 1], [$with['10'] ?? 0, $with['8'] ?? 0]);
+    ok(isset($plain['1  TOPP']) && isset($texts(['pip_depth' => 0])['TOPP']), 'tallet på siden bare når terningen har prikker');
+});
+
+test('bokstaver: for liten etikett gir ingen poeng, men en advarsel', function () use ($model) {
+    $p = $model->validate(['decor' => 'letters', 'points' => 1, 'label' => 8.9]);
+    ok(!$model->showPoints($p) && count($model->warnings($p)) === 1);
+    $p = $model->validate(['decor' => 'letters', 'points' => 1, 'label' => 9]);
+    ok($model->showPoints($p) && $model->warnings($p) === []);
+    eq([], $model->warnings($model->validate(['decor' => 'pips', 'points' => 1, 'label' => 6])));
 });
 
 test('PDF-mønstre er identiske med SCAD-mønstrene', function () {

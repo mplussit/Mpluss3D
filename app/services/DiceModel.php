@@ -46,6 +46,9 @@ final class DiceModel implements ParametricModel
                 'step'  => $def['label']['step'],
                 'decor' => $def['label']['decor'],
                 'default_decor' => $def['label']['default_decor'],
+                'alphabet'      => mb_str_split($def['label']['alphabet']),
+                'letter_faces'  => $def['label']['letter_faces'],
+                'letter_points' => $def['label']['letter_points'],
             ],
             'defaults'   => $this->defaults(),
         ];
@@ -88,7 +91,7 @@ final class DiceModel implements ParametricModel
 
     public function queryKeys(): array
     {
-        return array_merge(array_keys($this->definition['parameters']), ['size', 'label', 'decor']);
+        return array_merge(array_keys($this->definition['parameters']), ['size', 'label', 'decor', 'letters', 'points']);
     }
 
     public function definition(): array
@@ -106,6 +109,8 @@ final class DiceModel implements ParametricModel
         $p['label_size'] = $this->autoLabelSize($p);
         $p['label_auto'] = true;
         $p['decor'] = $this->definition['label']['default_decor'];
+        $p['letters'] = $this->definition['label']['default_letters'];
+        $p['points'] = false;
         return $p;
     }
 
@@ -116,7 +121,9 @@ final class DiceModel implements ParametricModel
      *   size              kortform som setter width, height og depth
      *   width/height/depth/corner_radius/pip_diameter/pip_depth
      *   label             "auto" eller tall i mm
-     *   decor             pips | numbers | blank
+     *   decor             pips | numbers | letters | blank
+     *   letters           seks bokstaver, f.eks. "AEKRST" (rekkefølge: letter_faces)
+     *   points            Scrabble-poeng ved bokstavene (ja/nei)
      * Ukjente nøkler ignoreres. Tekst sendes aldri videre til OpenSCAD.
      *
      * @param array<string,mixed> $input
@@ -169,9 +176,22 @@ final class DiceModel implements ParametricModel
         }
         $params['decor'] = is_string($decor) ? $decor : '';
 
+        // Bokstaver på etikettene (brukes når dekoren er «letters»)
+        $labelSpec = $this->definition['label'];
+        $letters = $input['letters'] ?? '';
+        $letters = $letters === '' ? $labelSpec['default_letters'] : $letters;
+        $letters = is_string($letters) ? mb_strtoupper(trim($letters), 'UTF-8') : '';
+        if (!preg_match('/^[' . $labelSpec['alphabet'] . ']{6}$/uD', $letters)) {
+            $errors[] = ['field' => 'letters', 'message' => 'Velg seks bokstaver fra A til Å.'];
+        }
+        $params['letters'] = $letters;
+        $params['points'] = ParameterValidator::toBool($input['points'] ?? false);
+        if ($params['points'] === null) {
+            $errors[] = ['field' => 'points', 'message' => 'Poeng må være ja eller nei.'];
+        }
+
         // Etikettstørrelse
         $label = $input['label'] ?? 'auto';
-        $labelSpec = $this->definition['label'];
         if ($label === 'auto' || $label === '' || $label === null) {
             $params['label_size'] = $this->autoLabelSize($params);
             $params['label_auto'] = true;
@@ -253,7 +273,32 @@ final class DiceModel implements ParametricModel
                 self::fmt($p['label_size']), self::fmt($flat)
             );
         }
+        if ($p['decor'] === 'letters' && $p['points'] && !$this->showPoints($p)) {
+            $w[] = sprintf(
+                'Etiketten er for liten til poeng. Poengene kommer med når etiketten er minst %s mm.',
+                self::fmt($this->definition['label']['min_points_label'])
+            );
+        }
         return $w;
+    }
+
+    /** Skal poengene stå på etikettene? */
+    public function showPoints(array $p): bool
+    {
+        return $p['decor'] === 'letters' && $p['points'] && $p['label_size'] >= $this->definition['label']['min_points_label'];
+    }
+
+    /**
+     * Bokstaven på hver side og poengene i norsk Scrabble (null = finnes ikke der).
+     * @return array<string,array{text:string,points:?int}>
+     */
+    public function letterFaces(array $p): array
+    {
+        $out = [];
+        foreach (mb_str_split($p['letters']) as $i => $c) {
+            $out[$this->definition['label']['letter_faces'][$i]] = ['text' => $c, 'points' => $this->definition['label']['letter_points'][$c] ?? null];
+        }
+        return $out;
     }
 
     /**
@@ -320,7 +365,7 @@ final class DiceModel implements ParametricModel
                 'width'  => $p['label_size'],
                 'height' => $p['label_size'],
                 'decor'  => $p['decor'],
-            ],
+            ] + ($p['decor'] === 'letters' ? ['faces' => $this->letterFaces($p), 'points' => $p['points']] : []),
         ];
     }
 

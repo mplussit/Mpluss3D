@@ -271,6 +271,26 @@ a.link-btn { padding: 0; }   /* lenke i løpende tekst: på linje med teksten */
 .segmented label:has(input:checked) { background: var(--accent); border-color: var(--accent); color: #fff; }
 .segmented label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* Seks plasser og alfabetet, når etikettene har bokstaver */
+.letter-help { margin: 0 0 8px; }
+.letter-note { margin: 0; }
+.letter-btn {
+    min-width: 0;
+    min-height: var(--tap);
+    padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-ctl);
+    font: 700 15px var(--font);
+    cursor: pointer;
+}
+.letter-btn:hover { border-color: var(--accent); color: var(--accent); }
+.letter-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.letter-btn small { margin-left: 2px; font-size: 11px; font-weight: 500; vertical-align: sub; }
+#letter-slots .letter-btn { font-size: 20px; }
+.letter-keys { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-top: 10px; }
+
 /* Lite forhåndsbilde av etikettarket */
 .sheet-preview {
     display: grid;

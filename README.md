@@ -9,7 +9,7 @@ Modellene i dag:
 
 | Side | Modell | STL | PDF |
 |---|---|---|---|
-| **Terning** (`?side=terning`) | `dice` | én terning | seks etiketter med prikker eller tall |
+| **Terning** (`?side=terning`) | `dice` | én terning | seks etiketter med prikker, tall eller bokstaver |
 | **Brøksirkler** (`?side=broeksirkler`) | `fractions` | én fil per brøk + ZIP | oversikt, oppgaver og arbeidsflate (4 sider) |
 | **Base 10** (`?side=base10`) | `base10` | én fil per objekttype + ZIP | oversikt, bygg tall, veksling, regning og plassverditabell (6 sider) |
 | **Tallstaver** (`?side=tallstaver`) | `rods` | én fil per stavlengde + ZIP | lærerveiledning, tall, regning, brøk og arbeidsark (7 sider) |
@@ -409,7 +409,9 @@ Tekniske feildetaljer, som OpenSCAD-logg og stier, skrives til `storage/logs/` o
 * feltet `PrintScaling: None`, som ber utskriftsprogrammet om 100 % i stedet for «Tilpass til siden». `LabelPdf` legger det i alle PDF-ene, og `collect.js` i PDF-er med valgte sider og i oppsamlings-PDF-en. Ikke alle programmer følger det, så kontrollinjen trengs fortsatt.
 * en bunnlinje med modell, mål og etikettstørrelse
 
-Dekortyper: `pips` (prikker), `numbers` (tall) og `blank` (tomme etiketter).
+Dekortyper: `pips` (prikker), `numbers` (tall), `letters` (bokstaver) og `blank` (tomme etiketter).
+
+Med `letters` velger læreren seks bokstaver (`letters=AEKRST`, i rekkefølgen TOPP, FRONT, HØYRE, VENSTRE, BAK, BUNN). Samme bokstav kan brukes flere ganger. Med `points=1` står poenget i norsk Scrabble nederst til høyre på etiketten. Q, X og Z finnes ikke i den norske utgaven og får ikke noe tall. Poengene står i minst 8 pt, så på etiketter under 9 mm utelates de, med en advarsel. Alfabetet, poengene og grensen ligger under `label` i `dice_cube.php`. Tallet under etiketten er antall prikker på siden den skal limes på. Det utelates når terningen er blank.
 
 Etikettstørrelsen er `auto` som standard: den flate delen av siden (`størrelse − 2 × hjørneradius`) minus 0,3 mm klaring per side. Det gir 25,4 mm for en 30 mm terning med radius 2, og 29,4 mm med skarpe hjørner. Etiketten kan settes manuelt fra 5 til 50 mm. Er den større enn den flate delen, vises en advarsel både i grensesnittet og på PDF-en.
 
@@ -1063,6 +1065,7 @@ Prøves for hånd før siden publiseres:
 
 * `version` økes når betydningen av feltene endres.
 * `faces` er tekst, slik at senere innhold som tall, symboler og bilde-ID-er får plass uten å endre strukturen.
+* Med bokstaver har `label` i tillegg `points` (av/på) og `faces`, med `text` og `points` for hver side. `faces` på toppnivå er fortsatt prikkene på selve terningen.
 * `pips.style` er `recessed` eller `none`. Senere kan `raised` komme til.
 * Det finnes ingen direkte avhengighet til eksisterende M+.
 
@@ -1087,6 +1090,8 @@ POST api.php?action=generate&model=fractions
      {"diameter":100,"thickness":3,"clearance":0.3,"edge_radius":0.5,"labels":true,"label_depth":0.4,"denominators":[2,3,4]}
 GET  api.php?action=zip&model=fractions&diameter=100&denominators=2,3,4&labels=1
 GET  api.php?action=pdf&model=fractions&diameter=100&denominators=2,3,4
+
+GET  api.php?action=pdf&decor=letters&letters=AEKRST&points=1
 
 POST api.php?action=generate&model=base10
      {"unit":10,"edge_radius":0.3,"grid":true,"groove_depth":0.4,"groove_width":0.6,"hollow":true,"wall":2,
@@ -1153,7 +1158,7 @@ php tests/run.php brøk     # bare tester med «brøk» i navnet
 php tests/run.php --del=2/4   # hver fjerde test; kjør 1/4–4/4 samtidig med hver sin MPLUS3D_STORAGE
 ```
 
-Testene dekker 233 tilfeller. De fleste kjører uten skoleskriften (`tests/fixtures/uten-skrift`), så resultatet er likt med og uten skriftfilene.
+Testene dekker 238 tilfeller. De fleste kjører uten skoleskriften (`tests/fixtures/uten-skrift`), så resultatet er likt med og uten skriftfilene.
 
 **Skoleskrift (4, i `tests/school.php`, og 1 i `tests/spinner.php`)**, hoppes over når skriftfilene mangler:
 
