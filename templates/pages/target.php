@@ -26,8 +26,19 @@
 
     <aside class="panel" aria-label="Innstillinger">
         <form id="controls" novalidate>
-            <h2 class="panel-heading" id="content-heading">1 · Poeng på arket</h2>
-            <div id="content-options" class="segmented segmented-compact content-options" role="radiogroup" aria-labelledby="content-heading"></div>
+            <div class="panel-top">
+                <h2 class="panel-heading" id="ring-label">1 · Blink</h2>
+                <label class="switch"><span>Avansert</span> <input type="checkbox" role="switch" id="advanced"></label>
+            </div>
+            <div id="ring-options" class="segmented segmented-compact" role="radiogroup" aria-labelledby="ring-label"></div>
+            <p class="field-help">Alle ringene passer til samme bunn. Bokstaven står på ringene og på blinkarket.</p>
+            <p class="field-error" data-error-for="ring_type"></p>
+            <div id="board-fields" data-advanced hidden><p class="muted">Laster …</p></div>
+
+            <hr class="rule">
+
+            <h2 class="panel-heading" id="content-heading">2 · Poeng på arket</h2>
+            <div id="content-options" data-advanced hidden class="segmented segmented-compact content-options" role="radiogroup" aria-labelledby="content-heading"></div>
             <p class="field-help" id="content-help"></p>
             <p class="field-error" data-error-for="content"></p>
 
@@ -58,66 +69,59 @@
                 <span class="control-label">Svar opptil</span>
                 <div id="max-options" class="segmented segmented-compact" role="radiogroup" aria-label="Svar opptil"></div>
             </div>
-            <button type="button" class="btn btn-secondary make-btn" id="make-new">
+            <button type="button" class="btn btn-secondary make-btn" id="make-new" data-advanced hidden>
                 <span class="btn-title" id="make-title">Nye tall</span><span class="btn-sub" id="make-sub">Nytt blinkark og nye oppgaver</span>
             </button>
 
             <hr class="rule">
 
-            <h2 class="panel-heading">2 · Ark til elevene</h2>
-            <div class="task-block">
-                <label class="check"><input type="checkbox" id="f-task_score"> <span><strong>Poengskjema</strong> – regnestykkene og summen</span></label>
-            </div>
-            <div class="task-block">
-                <label class="check"><input type="checkbox" id="f-task_calc"> <span><strong>Regn ut poengene</strong> – hvor mye ga runden?</span></label>
-                <div class="sub-fields" id="sub-calc">
-                    <label class="type-count"><span>Antall oppgaver</span>
-                        <input type="number" id="f-calc_count" min="1" max="8" step="1" inputmode="numeric"></label>
-                    <p class="field-error" data-error-for="calc_count"></p>
-                </div>
-            </div>
-            <div class="task-block">
-                <label class="check"><input type="checkbox" id="f-task_find"> <span><strong>Finn treffene</strong> – hvilke felt gir summen?</span></label>
-                <div class="sub-fields" id="sub-find">
-                    <label class="type-count"><span>Antall oppgaver</span>
-                        <input type="number" id="f-find_count" min="1" max="8" step="1" inputmode="numeric"></label>
-                    <span class="control-label">Brikker per oppgave</span>
-                    <div id="find-size" class="segmented segmented-compact" role="radiogroup" aria-label="Brikker per oppgave">
-                        <label><input type="radio" name="find_size" value="2"> To</label>
-                        <label><input type="radio" name="find_size" value="3"> Tre</label>
-                    </div>
-                    <p class="field-error" data-error-for="find_count"></p>
-                </div>
-            </div>
-            <label class="type-count"><span>Antall sett med ulike tall</span>
-                <input type="number" id="f-variants" min="1" max="10" step="1" inputmode="numeric"></label>
-            <p class="field-error" data-error-for="variants"></p>
-
-            <hr class="rule">
-
-            <h2 class="panel-heading">3 · Blinken</h2>
-            <span class="control-label" id="ring-label">Ringer</span>
-            <div id="ring-options" class="segmented segmented-compact" role="radiogroup" aria-labelledby="ring-label"></div>
-            <p class="field-help">Alle ringene passer til samme bunn. Bokstaven står på ringene og på blinkarket.</p>
-            <p class="field-error" data-error-for="ring_type"></p>
-            <div id="board-fields"><p class="muted">Laster …</p></div>
-
-            <hr class="rule">
-
-            <h2 class="panel-heading">4 · Brikker og katapulter</h2>
+            <h2 class="panel-heading">3 · Brikker<span data-advanced hidden> og katapulter</span></h2>
             <div class="task-block">
                 <label class="check"><input type="checkbox" id="f-numbered"> <span><strong>Tall på brikkene</strong> – poeng = brikken · feltet</span></label>
                 <div class="sub-fields" id="sub-numbered">
                     <span class="control-label">Hvilke tall?</span>
                     <div id="piece-values" class="segmented segmented-compact op-options" role="group" aria-label="Tall på brikkene"></div>
                     <p class="field-error" data-error-for="piece_values"></p>
-                    <div id="each-fields"></div>
+                    <div id="each-fields" data-advanced hidden></div>
                     <p class="field-help" id="stock-help"></p>
                 </div>
             </div>
             <div id="count-fields"></div>
-            <div id="piece-fields"></div>
-            <p class="field-help" id="draw-help"></p>
+            <div id="piece-fields" data-advanced hidden></div>
+            <p class="field-help" id="draw-help" data-advanced hidden></p>
+
+            <hr class="rule">
+
+            <h2 class="panel-heading">4 · Ark til elevene</h2>
+            <div class="task-block">
+                <label class="check"><input type="checkbox" id="f-task_score"> <span><strong>Poengskjema</strong> – regnestykkene og summen</span></label>
+            </div>
+            <div data-advanced hidden>
+                <div class="task-block">
+                    <label class="check"><input type="checkbox" id="f-task_calc"> <span><strong>Regn ut poengene</strong> – hvor mye ga runden?</span></label>
+                    <div class="sub-fields" id="sub-calc">
+                        <label class="type-count"><span>Antall oppgaver</span>
+                            <input type="number" id="f-calc_count" min="1" max="8" step="1" inputmode="numeric"></label>
+                        <p class="field-error" data-error-for="calc_count"></p>
+                    </div>
+                </div>
+                <div class="task-block">
+                    <label class="check"><input type="checkbox" id="f-task_find"> <span><strong>Finn treffene</strong> – hvilke felt gir summen?</span></label>
+                    <div class="sub-fields" id="sub-find">
+                        <label class="type-count"><span>Antall oppgaver</span>
+                            <input type="number" id="f-find_count" min="1" max="8" step="1" inputmode="numeric"></label>
+                        <span class="control-label">Brikker per oppgave</span>
+                        <div id="find-size" class="segmented segmented-compact" role="radiogroup" aria-label="Brikker per oppgave">
+                            <label><input type="radio" name="find_size" value="2"> To</label>
+                            <label><input type="radio" name="find_size" value="3"> Tre</label>
+                        </div>
+                        <p class="field-error" data-error-for="find_count"></p>
+                    </div>
+                </div>
+                <label class="type-count"><span>Antall sett med ulike tall</span>
+                    <input type="number" id="f-variants" min="1" max="10" step="1" inputmode="numeric"></label>
+                <p class="field-error" data-error-for="variants"></p>
+            </div>
         </form>
 
         <div id="message" class="message" role="alert" hidden></div>

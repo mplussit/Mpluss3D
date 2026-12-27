@@ -55,17 +55,18 @@ return [
     'piece_values' => 6,            // så mange ulike tall kan velges
     'piece_total'  => [3, 12],      // brikker til hver spiller
 
+    // Standardvalgene er også «enkelt oppsett» på siden: valgene som er skjult der, har alltid disse verdiene.
     'defaults' => [
         'ring_type'    => 'B',
-        'numbered'     => false,            // tall på brikkene: poengene er brikken ganger feltet
+        'numbered'     => true,             // tall på brikkene: poengene er brikken ganger feltet
         'piece_values' => [2, 3, 4],
         'content'    => 'numbers',
         'values'     => [],                 // egne tall fra midten og ut (når content er custom)
         'ops'        => ['+', '*'],
         'expr_max'   => 50,
         'task_score' => true,
-        'task_calc'  => true,
-        'task_find'  => true,
+        'task_calc'  => false,
+        'task_find'  => false,
         'seed'       => 1,
     ],
 

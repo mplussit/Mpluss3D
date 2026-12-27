@@ -46,6 +46,7 @@ final class TargetModel implements ParametricModel
             'custom_max'     => $d['custom_max'],
             'ring_types'     => $d['ring_types'],
             'piece_max'      => $d['piece_max'],
+            'piece_total'    => $d['piece_total'],
             'defaults'       => $this->validate([]),
         ];
     }

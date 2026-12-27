@@ -1,5 +1,6 @@
 /**
  * M+ 3D – Blinkspill. Valgene sendes til serveren, som lager delene og arkene.
+ * Enkelt oppsett viser bare valgene i SIMPLE. Resten har standardverdiene til læreren slår på «Avansert».
  * «Skyt en runde» viser tilfeldige treff i 3D og regnestykket som gir poengene.
  */
 import { TargetViewer, PLAYERS } from '../target-viewer.js';
@@ -13,6 +14,8 @@ const MODEL = 'target';
 const DEBOUNCE_MS = 350;
 const NUMBERS = ['num_min', 'num_max', 'factor_max', 'calc_count', 'find_count', 'variants'];
 const CHECKS = ['numbered', 'task_score', 'task_calc', 'task_find'];
+// Valgene i enkelt oppsett. Frøet er med, så arket er det samme når «Avansert» slås på.
+const SIMPLE = ['ring_type', 'num_min', 'num_max', 'numbered', 'piece_values', 'task_score', 'seed'];
 const OP_LABELS = { '+': '+', '*': '·' };
 const CUSTOM_START = [50, 25, 10, 5, 1];        // egne tall når læreren begynner
 const HELP = {
@@ -28,13 +31,13 @@ const HELP_NUMBERED = {
     custom: 'Skriv poengene selv, for eksempel tallene i en gangetabell. Elevene ganger dem med tallet på brikken.',
 };
 
-const state = { schema: null, values: {}, current: null, stlUrls: '', player: 0, answer: '', seq: 0, abort: null };
+const state = { schema: null, values: {}, advanced: false, current: null, stlUrls: '', player: 0, answer: '', seq: 0, abort: null };
 let viewer = null;
 let debounceTimer;
 
 const sheets = initSheets({
     threeD: { label: 'Blinkspillet' },
-    docs: [{ key: 'pdf', request: () => ({ url: `${API}?action=pdf&model=${MODEL}&download=1`, body: state.values }) }],
+    docs: [{ key: 'pdf', request: () => ({ url: `${API}?action=pdf&model=${MODEL}&download=1`, body: settings() }) }],
     stl: () => (state.current?.parts ?? []).map((p) => ({ ...p, label: partLabel(p) })),
 });
 
@@ -54,6 +57,19 @@ async function init() {
     bindEvents();
     sync();
     generate();
+}
+
+/** Valgene som gjelder nå. De skjulte valgene i state.values huskes til «Avansert» slås på igjen. */
+function settings() {
+    const v = state.values;
+    if (state.advanced) return v;
+    const simple = Object.fromEntries(SIMPLE.map((k) => [k, v[k]]));
+    return { ...state.schema.defaults, ...simple, piece_each: enoughEach(state.schema.defaults.piece_each) };
+}
+
+/** Så mange av hvert tall at spilleren får nok brikker, også når det bare er valgt ett tall. */
+function enoughEach(each) {
+    return Math.max(each, Math.ceil(state.schema.piece_total[0] / Math.max(1, state.values.piece_values.length)));
 }
 
 function newSeed() {
@@ -104,7 +120,8 @@ function renderValues() {
 
 /** «Hver spiller får 6 brikker. Skriv ut 24.» */
 function renderStock() {
-    const n = state.values.piece_values.length * state.values.piece_each;
+    const s = settings();
+    const n = s.piece_values.length * s.piece_each;
     $('#stock-help').textContent = `Hver spiller begynner med ${n} brikker, til sammen ${4 * n}. `
         + 'Havner en brikke i feltet foran katapulten til en annen, skifter den eier.';
 }
@@ -112,6 +129,9 @@ function renderStock() {
 /** Setter kontrollene fra state.values og viser bare det som gjelder. */
 function sync() {
     const v = state.values;
+    const s = settings();
+    $('#advanced').checked = state.advanced;
+    document.querySelectorAll('#controls [data-advanced]').forEach((el) => { el.hidden = !state.advanced; });
     const pick = (name, value) => document.querySelectorAll(`input[name="${name}"]`).forEach((el) => { el.checked = el.value === String(value); });
     pick('content', v.content);
     pick('ring_type', v.ring_type);
@@ -123,13 +143,13 @@ function sync() {
     document.querySelectorAll('input[name="piece_values"]').forEach((el) => { el.checked = v.piece_values.includes(Number(el.value)); });
     renderValues();
     renderStock();
-    $('#content-help').textContent = (v.numbered ? HELP_NUMBERED : HELP)[v.content];
-    $('#sub-numbered').hidden = !v.numbered;
-    $('#count-fields').hidden = v.numbered;
-    $('#opt-range').hidden = !['numbers', 'factors'].includes(v.content);
-    $('#opt-factor').hidden = v.content !== 'factors';
-    $('#opt-custom').hidden = v.content !== 'custom';
-    $('#opt-expressions').hidden = v.content !== 'expressions';
+    $('#content-help').textContent = (s.numbered ? HELP_NUMBERED : HELP)[s.content];
+    $('#sub-numbered').hidden = !s.numbered;
+    $('#count-fields').hidden = !state.advanced || s.numbered;
+    $('#opt-range').hidden = !['numbers', 'factors'].includes(s.content);
+    $('#opt-factor').hidden = s.content !== 'factors';
+    $('#opt-custom').hidden = s.content !== 'custom';
+    $('#opt-expressions').hidden = s.content !== 'expressions';
     $('#sub-calc').hidden = !v.task_calc;
     $('#sub-find').hidden = !v.task_find;
     const custom = v.content === 'custom';
@@ -145,7 +165,13 @@ function bindEvents() {
     form.addEventListener('change', (e) => {
         const t = e.target;
         const v = state.values;
-        if (t.name === 'content') v.content = t.value;
+        if (t.id === 'advanced') {
+            state.advanced = t.checked;
+            if (t.checked) {
+                v.piece_each = enoughEach(v.piece_each);
+                fields('#each-fields', ['piece_each']);
+            }
+        } else if (t.name === 'content') v.content = t.value;
         else if (t.name === 'ops') v.ops = [...document.querySelectorAll('input[name="ops"]:checked')].map((el) => el.value);
         else if (t.name === 'piece_values') v.piece_values = [...document.querySelectorAll('input[name="piece_values"]:checked')].map((el) => Number(el.value));
         else if (t.name === 'ring_type') {
@@ -240,7 +266,7 @@ async function generate() {
         const res = await fetch(`${API}?action=generate&model=${MODEL}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(state.values),
+            body: JSON.stringify(settings()),
             signal,
         });
         const data = await res.json().catch(() => ({ ok: false, error: 'Ugyldig svar fra serveren.' }));
@@ -294,7 +320,7 @@ async function generate() {
 }
 
 function partLabel(part) {
-    const v = state.values;
+    const v = settings();
     const value = part.key.startsWith('piece-') ? part.key.slice(6) : null;
     if (value) return `Brikke med ${value}, ${fmt(v.piece)} mm`;
     return {

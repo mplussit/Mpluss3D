@@ -52,12 +52,14 @@ $scText = function (string $pdf): array {
 
 test('skoleskrift: all tekst på elevsidene, og Helvetica på sidene for læreren', function () use ($scRegistry, $withSchool, $scText) {
     $withSchool(function () use ($scRegistry, $scText) {
+        $plain = ['numbered' => false, 'task_calc' => true, 'task_find' => true];      // blinkspill uten tall på brikkene, med oppgaver
         // modell => [innstillinger, sidene som er for læreren]
         $cases = [
             ['fractions', [], [1]], ['fractions', ['denominators' => range(1, 12)], [1]], ['base10', [], [1]], ['rods', [], [1]],
             ['solids', ['document' => 'tasks', 'level' => 3, 'shape' => 'cylinder'], []], ['solids', ['document' => 'net', 'shape' => 'pyramid'], []],
             ['marble', [], []], ['marble', ['content' => 'expressions', 'expr_max' => 100, 'variants' => 2], []],
-            ['spinner', [], [1]], ['target', [], []], ['target', ['numbered' => true, 'ring_type' => 'C'], []], ['target', ['content' => 'expressions', 'expr_max' => 100], []], ['wrapkey', [], []],
+            ['spinner', [], [1]], ['target', [], []], ['target', $plain, []],
+            ['target', ['task_calc' => true, 'task_find' => true, 'ring_type' => 'C'], []], ['target', ['content' => 'expressions', 'expr_max' => 100] + $plain, []], ['wrapkey', [], []],
         ];
         // Margen, FASIT og det som gjelder utskriften. π og √ finnes ikke i skriften.
         $allowed = '/^(FASIT|0|50|100|[pÖ»£³]|M\+ 3D .*|.*Side \d+ av \d+|.*Ark \d+ av \d+|.*\d\d\.\d\d\.\d{4}.*|Målestokk.*|Kontroll.*|være nøyaktig|100 mm|Linjalen.*|Mål linjen.*|Skriv ut i 100.*|«Tilpass.*)$/u';

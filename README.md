@@ -997,6 +997,21 @@ Alle målene står i `app/config/models/target_game.php`.
 * **Stopperen** tar imot fjæra etter 18 mm. Foten rekker forbi midten av fingerplaten når fjæra er trukket helt ned, så katapulten ikke vipper.
 * **Skuddet** regnes ut i `TargetModel::shot()`: fjæra som en bjelke av PLA, uten friksjon og luftmotstand. Med standardvalgene må brikken trekkes ca. 5 mm for den nærmeste kanten, 10 mm for midten og 13 mm for kanten lengst unna. Fjæra er kort (46 mm), så 1 mm mer eller mindre flytter treffet ca. 20 mm. Fjæra tøyes under 1,5 % ved stopperen. Tallene er **regnet, ikke målt**.
 
+### Enkelt og avansert oppsett
+
+Siden åpnes i enkelt oppsett. Skyveknappen «Avansert» øverst til høyre i panelet viser resten av valgene, i samme rekkefølge:
+
+| | Enkelt | I tillegg i avansert |
+|---|---|---|
+| 1 · Blink | A, B eller C | diameter på arket, klaring i festene |
+| 2 · Poeng på arket | tall fra–til | gange, regnestykker, egne tall, «Nye tall» |
+| 3 · Brikker | tall på brikkene (på som standard), og hvilke | antall brikker, diameter, tykkelse på fjæra |
+| 4 · Ark til elevene | poengskjema | oppgaver, antall sett |
+
+* Valgene som er skjult, har standardverdiene i `defaults` og `parameters` i `target_game.php`, også når de er endret i avansert oppsett (`settings()` i `target.js`). Endringene huskes til «Avansert» slås på igjen.
+* Er det valgt bare ett tall i enkelt oppsett, får hver spiller tre brikker med det tallet, siden tre er minst.
+* Elementene med `data-advanced` i `templates/pages/target.php` vises bare i avansert oppsett.
+
 ### Arkene
 
 * **Poeng** (`content`):
@@ -1135,7 +1150,7 @@ php tests/run.php brøk     # bare tester med «brøk» i navnet
 php tests/run.php --del=2/4   # hver fjerde test; kjør 1/4–4/4 samtidig med hver sin MPLUS3D_STORAGE
 ```
 
-Testene dekker 232 tilfeller. De fleste kjører uten skoleskriften (`tests/fixtures/uten-skrift`), så resultatet er likt med og uten skriftfilene.
+Testene dekker 233 tilfeller. De fleste kjører uten skoleskriften (`tests/fixtures/uten-skrift`), så resultatet er likt med og uten skriftfilene.
 
 **Skoleskrift (4, i `tests/school.php`, og 1 i `tests/spinner.php`)**, hoppes over når skriftfilene mangler:
 
@@ -1149,9 +1164,10 @@ Testene dekker 232 tilfeller. De fleste kjører uten skoleskriften (`tests/fixtu
 * alle PDF-ene, også fasiten: ingen skrift under 8 pt, overskrift på 20 pt, logoen i margen og ingen røde svar
 * ekte minustegn, og skoleskriften i fasiten når skriftfilene finnes
 
-**Blinkspill (16, i `tests/target.php`):**
+**Blinkspill (17, i `tests/target.php`):**
 
 * validering, og at brikkene får plass i alle feltene som godtas
+* enkelt oppsett: standardvalgene passer til A, B og C, og gir ingen oppgaver
 * poengene stemmer med teksten i feltene, midten gir mest, og samme frø gir samme ark
 * riktige svar i «Regn ut poengene» og alle løsningene i «Finn treffene»
 * teksten holder seg i feltet sitt, og alt på sidene ligger innenfor A4

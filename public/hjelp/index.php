@@ -413,13 +413,14 @@ $shown = static fn(string $slug): bool => isset($site['pages'][$slug]);
 <?php if ($shown('blinkspill')): ?>
     <article id="blinkspill" class="model">
         <h3>Blinkspill</h3>
-        <p>En rund blink med ringer og fire katapulter. Et ark ligger under ringene og viser poengene. Elevene teller treff,
-            ganger med poengene og legger sammen. Velg tall, gangestykker, regnestykker eller egne tall.
-            PDF-en har veiledning, blinkark, poengskjema, oppgaver og fasit.</p>
-        <ul><li>Ringene finnes i tre typer: A har 9 rom, B har 13 og C har 17. Alle passer til samme bunn, brikker og katapulter,
+        <p>En rund blink med ringer og fire katapulter. Et ark ligger under ringene og viser poengene. Elevene ganger
+            tallet på brikken med tallet i feltet og legger sammen. PDF-en har veiledning, blinkark og poengskjema.</p>
+        <ul><li>Velg blink, tallene på arket, tallene på brikkene og om du vil ha poengskjema. Slå på <em>Avansert</em> øverst til høyre
+                for gangestykker, regnestykker, egne tall, oppgaver med fasit og mål på delene. Slår du det av igjen, brukes standardvalgene.</li>
+            <li>Ringene finnes i tre typer: A har 9 rom, B har 13 og C har 17. Alle passer til samme bunn, brikker og katapulter,
                 men hver type har sitt eget blinkark. Bokstaven står på håndtaket på ringene og på arket.</li>
-            <li>Kryss av for «Tall på brikkene» når elevene skal gange tallet på brikken med tallet i feltet. Velg hvilke tall, og hvor mange
-                brikker av hvert tall hver elev begynner med. Havner en brikke i det ytterste feltet foran katapulten til en annen elev,
+            <li>Fjern krysset for «Tall på brikkene» når elevene skal telle treffene og gange med poengene i stedet. Med tall på brikkene
+                kan du velge hvor mange av hvert tall hver elev begynner med, under <em>Avansert</em>. Havner en brikke i det ytterste feltet foran katapulten til en annen elev,
                 skifter den eier, og den eleven får poengene. Reglene står i veiledningen.</li>
             <li>Skriv ut én bunn, ett sett ringer, fire katapulter og brikker til alle. Største blink trenger en byggeplate på minst 200 × 200 mm.
                 Alt får ikke plass på én plate, så legg for eksempel bunnen, ringene og katapultene på hver sin.
@@ -427,8 +428,8 @@ $shown = static fn(string $slug): bool => isset($site['pages'][$slug]);
             <li>Katapultene skal ligge på siden når de skrives ut, slik de kommer på byggeplaten. Reises de opp, knekker fjæra lett.</li>
             <li>Legg arket i bunnen med strekene mot sporene, legg ringene oppå, og sett katapultene ned i festene.</li>
             <li>Katapultene kan dreies 30° til hver side i festet. Elevene må både sikte og trykke passe hardt.</li>
-            <li>Nye poeng: Trykk «Nye tall», skriv ut et nytt blinkark i 100 % og bytt arket under ringene.</li>
-            <li>Går ikke katapultene ned i festene, eller er de trege å dreie, øker du klaringen og skriver ut bunnen på nytt.</li></ul>
+            <li>Nye poeng: Slå på <em>Avansert</em> og trykk «Nye tall», skriv ut et nytt blinkark i 100 % og bytt arket under ringene.</li>
+            <li>Går ikke katapultene ned i festene, eller er de trege å dreie, øker du klaringen under <em>Avansert</em> og skriver ut bunnen på nytt.</li></ul>
     </article>
 <?php endif; ?>
 </section>

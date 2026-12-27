@@ -25,12 +25,12 @@ $tgContents = [
     'begge'       => ['content' => 'expressions'],
     'egne'        => ['content' => 'custom'],
 ];
-/** Validerte valg for et innhold og et sett mål. Egne tall fylles ut etter antall felt. */
+/** Validerte valg for et innhold og et sett mål, med oppgaver og uten tall på brikkene. Egne tall fylles ut etter antall felt. */
 $tp = function (array $in) use ($target): array {
     if (($in['content'] ?? '') === 'custom') {
         $in += ['values' => array_slice([100, 50, 25, 10], 0, ($in['ring_type'] ?? '') === 'A' ? 3 : 4)];
     }
-    return $target->validate($in);
+    return $target->validate($in + ['numbered' => false, 'task_calc' => true, 'task_find' => true]);
 };
 
 /** Tegneelementene på en side uten grupper: hvert punkt på A4 i mm. @return list<array{k:string,pts:list<array{float,float}>,t:?string}> */
@@ -80,6 +80,23 @@ test('blinkspill: standardverdier og ugyldige valg', function () use ($target) {
     rejects($target, ['content' => 'expressions', 'ops' => ''], 'ops');
     foreach ([null, '1,2,3', '1,2,3,x', '1,2,3,1000', '1,2,3,-1', [1, 2, 3, 1.5], [1, 2, 3, [4]]] as $values) {
         rejects($target, ['content' => 'custom', 'values' => $values], 'values');
+    }
+});
+
+test('blinkspill: enkelt oppsett – standardvalgene passer til A, B og C, med tall på brikkene og uten oppgaver', function () use ($target) {
+    $d = $target->schema();
+    eq([3, 12], $d['piece_total']);
+    foreach (['A', 'B', 'C'] as $type) {
+        // Fra ett til så mange tall som kan velges. Siden øker antallet når det bare er ett tall (enoughEach i target.js).
+        foreach ([[5], [2, 3], [2, 3, 4], [1, 2, 3, 4, 5, 6]] as $values) {
+            foreach ([true, false] as $score) {
+                $each = max($d['defaults']['piece_each'], (int) ceil($d['piece_total'][0] / count($values)));
+                $p = $target->validate(['ring_type' => $type, 'piece_values' => $values, 'piece_each' => $each, 'task_score' => $score]);
+                ok($p['numbered'] && $p['content'] === 'numbers');
+                eq(array_merge(['Veiledning', "Blinkark $type"], $score ? ["Poengskjema $type"] : []), array_column($target->sheets($p)->build()['pages'], 'label'));
+            }
+        }
+        $target->validate(['ring_type' => $type, 'numbered' => false]);
     }
 });
 

@@ -8,6 +8,7 @@ echo "\nStil på arkene\n";
 
 $stRegistry = new ModelRegistry(__DIR__ . '/../app/config');
 $stFrame = ['rows' => ['1111', '1111'], 'field' => 'label', 'copies' => 1, 'operator' => '×'];
+$stPlain = ['numbered' => false, 'task_calc' => true, 'task_find' => true];       // blinkspill uten tall på brikkene, med oppgaver
 $stCases = [
     'dice'      => [[], ['size' => 15, 'decor' => 'blank'], ['size' => 50, 'corner_radius' => 4, 'pip_diameter' => 5, 'decor' => 'numbers']],
     'fractions' => [[], ['denominators' => range(1, 12)], ['diameter' => 150, 'denominators' => [1]]],
@@ -20,8 +21,8 @@ $stCases = [
                     ['content' => 'expressions', 'ops' => ['+', '-', '*', '/'], 'expr_max' => 100]],
     'wrapkey'   => [[]],
     'spinner'   => [[], ['sides' => 3], ['sides' => 12, 'size' => 80]],
-    'target'    => [[], ['numbered' => true, 'ring_type' => 'C'], ['numbered' => true, 'content' => 'factors', 'factor_max' => 10],
-        ['content' => 'factors'], ['content' => 'expressions', 'expr_max' => 100, 'variants' => 2]],
+    'target'    => [[], $stPlain, ['task_calc' => true, 'task_find' => true, 'ring_type' => 'C'], ['task_calc' => true, 'task_find' => true, 'content' => 'factors', 'factor_max' => 10],
+        ['content' => 'factors'] + $stPlain, ['content' => 'expressions', 'expr_max' => 100, 'variants' => 2] + $stPlain],
 ];
 
 foreach ($stCases as $key => $cases) {
