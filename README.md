@@ -940,7 +940,7 @@ API: `POST api.php?action=describe&model=marble` og `POST api.php?action=pdf&mod
 
 ## Regnenøkkel
 
-En plate med ti hakk på hver langside. Oppgavene lages ikke her: de skrives ut fra M+ (S389 og S389C). Siden er utkast (`draft`) til målene er prøvd på utskrevne ark.
+En plate med ti hakk på hver langside. Oppgavene lages ikke her: de skrives ut fra M+ (S389 og S389C).
 
 Lenken «Lag oppgavene i M+» åpner S389C i en ny fane, så innstillingene til modellen ikke går tapt. Adressen til M+ er `mplus_url` i `app/config/config.php`: `app.mpluss.no` på `3d.mpluss.no`, ellers `apptest.mpluss.no`.
 
@@ -961,7 +961,7 @@ Prøves for hånd før siden publiseres:
 
 ## Snurrebass
 
-En flat mangekant med 3 til 12 kanter på en sekskantet pinne, brukt som terning. Verdien står i feltet med kanten ned mot bordet. Siden er utkast (`draft`) til pinnen og hullet er prøvd på en printer.
+En flat mangekant med 3 til 12 kanter på en sekskantet pinne, brukt som terning. Verdien står i feltet med kanten ned mot bordet.
 
 * **Mål:** `app/config/models/spinner_top.php`. Størrelsen er diameteren på sirkelen gjennom hjørnene, før de rundes av.
 * **Koordinater:** Midten er i origo. Felt 1 har kanten mot −y, og feltene går med klokka. Symbolene står med foten mot kanten.
@@ -980,7 +980,7 @@ Prøves for hånd før siden publiseres:
 
 ## Blinkspill
 
-En rund blink med ringer og fire katapulter. Fire elever skyter brikker inn i blinken og regner ut poengene med gange og pluss. Et ark under ringene viser poengene, så de kan byttes uten ny utskrift, som i Kulespill. Siden er utkast (`draft`) til katapultene og festene er prøvd på en printer.
+En rund blink med ringer og fire katapulter. Fire elever skyter brikker inn i blinken og regner ut poengene med gange og pluss. Et ark under ringene viser poengene, så de kan byttes uten ny utskrift, som i Kulespill.
 
 ### Delene
 
@@ -1409,7 +1409,7 @@ M+ 3D kjører som to Docker Swarm-stakker på samme server som M+. HAProxy sende
 
 * `docker/Dockerfile` lager bildet `mplus3d/php-fpm:1`: PHP 8.2-FPM med `gd` og `zip`, Composer og OpenSCAD (AppImage, låst versjon kontrollert mot SHA256, Manifold).
 * `docker-compose.yml` har nginx, php-fpm (maks 4 CPU og 4 GB) og `cleanup`, som kjører `bin/cleanup.php` hvert kvarter. Koden monteres inn fra git-klonen, så `git pull` oppdaterer appen direkte.
-* Sider som ikke er ferdige, har `'draft' => true` i `app/config/pages.php` (i dag Kulespill). De vises bare når `M3D_SHOW_DRAFTS=1`, som `deploy.sh test` setter. I produksjon er de borte fra menyen og hjelpesiden, og adressen gir 404. Når siden er ferdig, fjernes linjen, og siden legges inn i `o_pages` i M+ (`docs/mpluss3d-o_pages.sql` i M+-repoet).
+* Sider som ikke er ferdige, har `'draft' => true` i `app/config/pages.php` (ingen i dag). De vises bare når `M3D_SHOW_DRAFTS=1`, som `deploy.sh test` setter. I produksjon er de borte fra menyen og hjelpesiden, og adressen gir 404. Når siden er ferdig, fjernes linjen, og siden legges inn i `o_pages` i M+ (`docs/mpluss3d-o_pages.sql` i M+-repoet).
 * Hvert miljø har sin egen klone på serveren, for eksempel `~/mplus3d` (greinen `main`) og `~/mplus3d-test` (greinen `test`). Oppdatering: `docker/deploy.sh prod` eller `docker/deploy.sh test` fra klonen. Skriptet kjører `git pull`, bygger bildet hvis det mangler, installerer avhengigheter, gir PHP skrivetilgang til `storage/` og ruller ut stakken. Er `docker/nginx.conf` endret, startes nginx på nytt.
 * Ny OpenSCAD-versjon: endre `OPENSCAD_VERSION` og `OPENSCAD_SHA256` i `docker/Dockerfile`, øk taggen (`:2`) der og i `docker-compose.yml` og `deploy.sh`, og kjør `deploy.sh` på nytt.
 * Teste lokalt: `MPLUS3D_PORT=8095 MPLUS_RETURN_HOSTS=localhost docker compose -p mplus3d-local up -d` (etter `docker build -t mplus3d/php-fpm:1 docker`), og åpne <http://127.0.0.1:8095>. Stopp med `docker compose -p mplus3d-local down`.

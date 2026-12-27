@@ -117,8 +117,6 @@ return [
             'script'      => 'js/pages/lego.js',
         ],
         'kulespill' => [
-            // Ikke ferdig: vises bare der M3D_SHOW_DRAFTS=1 (testmiljøet), ikke i produksjon.
-            'draft'       => true,
             'model'       => 'marble',
             'title'       => 'Kulespill',
             'h1'          => 'Kulespill med ark',
@@ -132,8 +130,6 @@ return [
             'script'      => 'js/pages/marble.js',
         ],
         'regnenokkel' => [
-            // Vises bare på test til målene er prøvd på utskrevne ark fra M+.
-            'draft'       => true,
             'model'       => 'wrapkey',
             'title'       => 'Regnenøkkel',
             'h1'          => 'Regnenøkkel',
@@ -146,8 +142,6 @@ return [
             'script'      => 'js/pages/wrapkey.js',
         ],
         'snurrebass' => [
-            // Vises bare på test til pinnen og hullet er prøvd på en printer.
-            'draft'       => true,
             'model'       => 'spinner',
             'title'       => 'Snurrebass',
             'h1'          => 'Lag din egen snurrebass',
@@ -160,8 +154,6 @@ return [
             'script'      => 'js/pages/spinner.js',
         ],
         'blinkspill' => [
-            // Vises bare på test til katapultene og festene er prøvd på en printer.
-            'draft'       => true,
             'model'       => 'target',
             'title'       => 'Blinkspill',
             'h1'          => 'Blinkspill med katapulter',
